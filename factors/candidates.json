@@ -1,0 +1,625 @@
+{
+  "factor_count": 19,
+  "factors": [
+    {
+      "ast_hash": "6c70ca6e42bccc010f923ecb94359175b5918e648dd4b5772fa41ee8bbe7200d",
+      "definition": {
+        "clock": "close",
+        "code": "import numpy as np\n\ndef factor_ret_var_ratio_5_20_close(df):\n    '''5-day vs 20-day close-to-close return variance ratio.\n    Formula: Var(r,5) / Var(r,20), where r = close.pct_change().\n    Removed redundant groupby because each input frame is a single stock.\n    '''\n    df_copy = df.copy()\n    df_copy['ret'] = df_copy['close'].pct_change(fill_method=None).replace([np.inf, -np.inf], np.nan)\n    df_copy['v5'] = df_copy['ret'].rolling(5, min_periods=5).var()\n    df_copy['v20'] = df_copy['ret'].rolling(20, min_periods=20).var()\n    ratio = df_copy['v5'] / df_copy['v20'].replace(0, np.nan)\n    ratio = ratio.replace([np.inf, -np.inf], np.nan)\n    ratio.name = 'factor_ret_var_ratio_5_20_close'\n    return ratio\n",
+        "fields": [
+          "close"
+        ],
+        "kind": "STOCK_CROSS_SECTIONAL",
+        "mechanism": "Computes the ratio of 5-day to 20-day variance of close-to-close returns: Var(r,5)/Var(r,20). A high ratio indicates that very recent daily return volatility is elevated relative to the trailing 20-day volatility, capturing short-term volatility expansion/contraction and potential changes in return dynamics; a low ratio indicates recent volatility is subdued versus the medium-term regime.",
+        "timing": null,
+        "window": 20
+      },
+      "evidence": [
+        {
+          "dataset": "CSI500",
+          "horizon": 10,
+          "model": "deepseek-v4-pro",
+          "phase": "repair",
+          "run": "acl-v1-search-23f1a9b0e8315be4817c",
+          "trial_status": "REJECTED",
+          "development_period": [
+            "2011-01-01",
+            "2019-12-31"
+          ]
+        }
+      ],
+      "factor_id": "factor_00732bf3726bbbae",
+      "source_sha256": "6a1db9190c653d9a4b22ee7674d1274360a6af23c3bd9220e3fd75d26cd9cd5f",
+      "static_validation": "PASSED",
+      "status": "ARCHIVED_CANDIDATE"
+    },
+    {
+      "definition": {
+        "clock": "close",
+        "code": "import numpy as np\nimport pandas as pd\n\ndef volume_burst_asymmetry(df, short_win=5, long_win=60, clip_q=3.0):\n    \"\"\"Asymmetry of short-window volume bursts vs robust log-volume baseline.\n    Steps: log1p -> rolling median/IQR baseline -> clipped z -> short-window up/down max -> diff.\n    Extra steps (beyond 3) justified: log stabilizes volume scale; IQR baseline is robust to spikes.\"\"\"\n    def per_inst(v):\n        logv = np.log1p(v.clip(lower=0.0))\n        mp = max(long_win // 2, 1)\n        base = logv.rolling(long_win, min_periods=mp).median()\n        q75 = logv.rolling(long_win, min_periods=mp).quantile(0.75)\n        q25 = logv.rolling(long_win, min_periods=mp).quantile(0.25)\n        scale = (q75 - q25).replace(0.0, np.nan)\n        z = ((logv - base) / scale).clip(-clip_q, clip_q)\n        smp = max(short_win // 2, 1)\n        up = z.clip(lower=0.0).rolling(short_win, min_periods=smp).max()\n        down = (-z.clip(upper=0.0)).rolling(short_win, min_periods=smp).max()\n        return up - down\n\n    vol = df['volume'].astype(float)\n    out = vol.groupby(level='instrument_id', group_keys=False).apply(per_inst)\n    return out\n",
+        "fields": [
+          "volume"
+        ],
+        "kind": "STOCK_CROSS_SECTIONAL",
+        "mechanism": "Log volume is normalized by a robust rolling median and IQR baseline over a long window, clipped to bound outliers. Short-window max of positive deviations minus max of negative deviations captures asymmetry between volume up-bursts and down-bursts. Positive values indicate recent volume surges relative to baseline; negative values indicate volume collapses.",
+        "timing": null,
+        "window": 60
+      },
+      "evidence": [
+        {
+          "dataset": "CSI300",
+          "horizon": 10,
+          "model": "deepseek-v4-pro",
+          "phase": "repair",
+          "run": "public-pilot-20261211",
+          "trial_status": "REJECTED",
+          "development_period": [
+            "2017-01-01",
+            "2019-12-31"
+          ]
+        }
+      ],
+      "factor_id": "factor_028428cb18c544ca",
+      "source_sha256": "1ee45caa4e559ba543b8dfaf03d1c9ee4a63f1121ee4b38ec27446697992fb64",
+      "static_validation": "FAILED",
+      "status": "ARCHIVED_CANDIDATE"
+    },
+    {
+      "ast_hash": "8d2c052f4514749aeb99c16a2eb42f3bac6d244ef57c036b203429726cc9aca8",
+      "definition": {
+        "clock": "close",
+        "code": "def factor_trend_smoothness_20_close(df):\n    \"\"\"Trend smoothness / information ratio: mean of daily close changes divided by their standard deviation over 20 days.\n    High absolute values indicate persistent directional moves; near-zero values indicate noisy, mean-reverting price action.\"\"\"\n    df_copy = df.copy()\n    df_copy['dclose'] = df_copy.groupby(level='instrument_id')['close'].diff()\n    df_copy['mean_d'] = df_copy.groupby(level='instrument_id')['dclose'].transform(lambda s: s.rolling(20, min_periods=20).mean())\n    df_copy['std_d'] = df_copy.groupby(level='instrument_id')['dclose'].transform(lambda s: s.rolling(20, min_periods=20).std())\n    df_copy['factor_trend_smoothness_20_close'] = (df_copy['mean_d'] / df_copy['std_d'].replace(0, np.nan)).replace([np.inf, -np.inf], np.nan)\n    return df_copy['factor_trend_smoothness_20_close']",
+        "fields": [
+          "close"
+        ],
+        "kind": "STOCK_CROSS_SECTIONAL",
+        "mechanism": "Trend smoothness: mean(ΔP)/std(ΔP) over 20 days. Quantifies directional persistence. High absolute values indicate smooth, consistent trends; near-zero values indicate choppy, unstable price paths.",
+        "timing": null,
+        "window": 21
+      },
+      "evidence": [
+        {
+          "dataset": "CSI500",
+          "horizon": 10,
+          "model": "deepseek-v4-pro",
+          "phase": "generation",
+          "run": "acl-v1-search-23f1a9b0e8315be4817c",
+          "trial_status": "REPAIR_PARENT",
+          "development_period": [
+            "2011-01-01",
+            "2019-12-31"
+          ]
+        }
+      ],
+      "factor_id": "factor_08d987413f62afe3",
+      "source_sha256": "a48ee8a60e7b422bae0659a29a177e8a9439c346fcdcce50f9388aaef859c2c2",
+      "static_validation": "PASSED",
+      "status": "ARCHIVED_CANDIDATE"
+    },
+    {
+      "ast_hash": "2271302eecda8afbebb11c2d391b2c14e19aa0b1aeb0536b98ba95bd376e74b7",
+      "definition": {
+        "clock": "close",
+        "code": "def factor_volofvol_ar1_20_close(df):\n    \"\"\"AR(1) persistence of short-term volatility: first-order autocorrelation of the 5-day rolling standard deviation of returns over 20 days.\n    High positive values indicate persistent volatility regimes (vol clusters); negative values indicate mean-reverting volatility (stability).\"\"\"\n    df_copy = df.copy()\n    df_copy['ret'] = df_copy.groupby(level='instrument_id')['close'].pct_change()\n    df_copy['vol5'] = df_copy.groupby(level='instrument_id')['ret'].transform(lambda s: s.rolling(5, min_periods=5).std())\n    df_copy['vol5_lag1'] = df_copy.groupby(level='instrument_id')['vol5'].shift(1)\n    df_copy['xy'] = df_copy['vol5'] * df_copy['vol5_lag1']\n    df_copy['x2'] = df_copy['vol5'] ** 2\n    df_copy['y2'] = df_copy['vol5_lag1'] ** 2\n    mean_x = df_copy.groupby(level='instrument_id')['vol5'].transform(lambda s: s.rolling(20, min_periods=20).mean())\n    mean_y = df_copy.groupby(level='instrument_id')['vol5_lag1'].transform(lambda s: s.rolling(20, min_periods=20).mean())\n    mean_xy = df_copy.groupby(level='instrument_id')['xy'].transform(lambda s: s.rolling(20, min_periods=20).mean())\n    mean_x2 = df_copy.groupby(level='instrument_id')['x2'].transform(lambda s: s.rolling(20, min_periods=20).mean())\n    mean_y2 = df_copy.groupby(level='instrument_id')['y2'].transform(lambda s: s.rolling(20, min_periods=20).mean())\n    cov = mean_xy - mean_x * mean_y\n    var_y = mean_y2 - mean_y ** 2\n    df_copy['factor_volofvol_ar1_20_close'] = (cov / var_y.replace(0, np.nan)).replace([np.inf, -np.inf], np.nan)\n    return df_copy['factor_volofvol_ar1_20_close']",
+        "fields": [
+          "close"
+        ],
+        "kind": "STOCK_CROSS_SECTIONAL",
+        "mechanism": "AR(1) coefficient of 5-day realized volatility over a 20-day window. Cov(vol_t, vol_{t-1}) / Var(vol_{t-1}). High positive values indicate persistent volatility clustering; negative values indicate mean-reverting volatility stability.",
+        "timing": null,
+        "window": 25
+      },
+      "evidence": [
+        {
+          "dataset": "CSI500",
+          "horizon": 10,
+          "model": "deepseek-v4-pro",
+          "phase": "generation",
+          "run": "acl-v1-search-23f1a9b0e8315be4817c",
+          "trial_status": "RESPONSE_ONLY",
+          "development_period": [
+            "2011-01-01",
+            "2019-12-31"
+          ]
+        }
+      ],
+      "factor_id": "factor_1ead890f35cf5e38",
+      "source_sha256": "de1c20f66a8b7501ee26121cdcbf8f0fa957eeae6e26823a2fd9717d35365390",
+      "static_validation": "PASSED",
+      "status": "ARCHIVED_CANDIDATE"
+    },
+    {
+      "ast_hash": "25fb39f4a72993a7c5e2b543d3458b923be1e90d2d2b055c546533a6703ae809",
+      "definition": {
+        "clock": "close",
+        "code": "def factor_price_efficiency_20_close(df):\n    \"\"\"Kaufman efficiency ratio over 20 days: absolute net close change divided by the sum of absolute daily close changes.\n    Ranges [0,1]; values near 1 indicate a smooth, efficient trend, while values near 0 indicate noisy, mean-reverting paths.\"\"\"\n    df_copy = df.copy()\n    df_copy['dclose'] = df_copy.groupby(level='instrument_id')['close'].diff()\n    df_copy['abs_dclose'] = df_copy['dclose'].abs()\n    df_copy['net_change'] = (df_copy['close'] - df_copy.groupby(level='instrument_id')['close'].shift(20)).abs()\n    df_copy['path_sum'] = df_copy.groupby(level='instrument_id')['abs_dclose'].transform(lambda s: s.rolling(20, min_periods=20).sum())\n    df_copy['factor_price_efficiency_20_close'] = (df_copy['net_change'] / df_copy['path_sum'].replace(0, np.nan)).replace([np.inf, -np.inf], np.nan)\n    return df_copy['factor_price_efficiency_20_close']",
+        "fields": [
+          "close"
+        ],
+        "kind": "STOCK_CROSS_SECTIONAL",
+        "mechanism": "Kaufman efficiency ratio: |P_t - P_{t-20}| / sum_{i=0}^{19}|P_{t-i} - P_{t-i-1}|. Measures how directly price moves over 20 days. High values indicate smooth trends, low values noisy paths.",
+        "timing": null,
+        "window": 21
+      },
+      "evidence": [
+        {
+          "dataset": "CSI500",
+          "horizon": 10,
+          "model": "deepseek-v4-pro",
+          "phase": "generation",
+          "run": "acl-v1-search-23f1a9b0e8315be4817c",
+          "trial_status": "RESPONSE_ONLY",
+          "development_period": [
+            "2011-01-01",
+            "2019-12-31"
+          ]
+        }
+      ],
+      "factor_id": "factor_442689c18d14a092",
+      "source_sha256": "4122696ab158076e05f1250a80911c4f8f23bed717dd6490d72a43f6ebf2755c",
+      "static_validation": "PASSED",
+      "status": "ARCHIVED_CANDIDATE"
+    },
+    {
+      "definition": {
+        "clock": "close",
+        "code": "import numpy as np\nimport pandas as pd\n\ndef volume_burst_asymmetry(df, short_win=5, long_win=60, clip_q=0.95):\n    \"\"\"Burstiness and asymmetry of volume spikes relative to a robust baseline.\"\"\"\n    vol = df['volume'].astype(float)\n\n    def per_instrument(sub):\n        v = sub['volume'].astype(float)\n        logv = np.log1p(v.clip(lower=0.0))\n        # robust baseline via rolling median of log volume\n        base = logv.rolling(long_win, min_periods=long_win // 2).median()\n        # rolling IQR-ish scale (robust to spikes)\n        q75 = logv.rolling(long_win, min_periods=long_win // 2).quantile(0.75)\n        q25 = logv.rolling(long_win, min_periods=long_win // 2).quantile(0.25)\n        scale = (q75 - q25).replace(0.0, np.nan)\n        z = (logv - base) / scale\n        z = z.clip(-clip_q, clip_q)\n        # upside vs downside burstiness over the short window\n        up = z.clip(lower=0.0).rolling(short_win, min_periods=short_win // 2).max()\n        down = (-z.clip(upper=0.0)).rolling(short_win, min_periods=short_win // 2).max()\n        # asymmetry: net upside burst strength minus net downside burst strength\n        asym = up - down\n        return asym\n\n    out = df.groupby(level='instrument_id', group_keys=False).apply(lambda s: per_instrument(s))\n    return out\n",
+        "fields": [
+          "volume"
+        ],
+        "kind": "STOCK_CROSS_SECTIONAL",
+        "mechanism": "Computed on log volume. For each stock we build a robust baseline (rolling median over 60d) and robust scale (rolling IQR), then a clipped z-score of volume activity. Over a short 5d window we take the max positive excursion (upside burst) and max negative excursion (downside burst) of the robust z, and take their difference: up_burst - down_burst = max(z_t,5) - max(-z_t,5). Volume spikes on accumulation days (above-baseline activity) versus distribution days (below-baseline activity). Stocks whose recent activity is dominated by upward surprise bursts (accumulation) tend to show positive 10d forward drift relative to stocks dominated by downside bursts (drying up / capitulation asymmetry). Clipping stabilizes tails, IQR scaling prevents heavy-tailed volume from dominating.",
+        "timing": null,
+        "window": 60
+      },
+      "evidence": [
+        {
+          "dataset": "CSI300",
+          "horizon": 10,
+          "model": "deepseek-v4-pro",
+          "phase": "generation",
+          "run": "public-pilot-20261211",
+          "trial_status": "REPAIR_PARENT",
+          "development_period": [
+            "2017-01-01",
+            "2019-12-31"
+          ]
+        }
+      ],
+      "factor_id": "factor_471de1d9c60adf34",
+      "source_sha256": "165f72521f5c1d73f3322d0ec7e3f525880db580c2c27aa55c6a4b3b47fe206e",
+      "static_validation": "FAILED",
+      "status": "ARCHIVED_CANDIDATE"
+    },
+    {
+      "ast_hash": "1d1e881ed19251f6d8cccd372ee2811710ef2e45c8cbeccd5c173addb33fa87a",
+      "definition": {
+        "clock": "close",
+        "code": "def vol_shape_asymmetry(df):\n    import numpy as np\n    import pandas as pd\n    w = 20\n    eps = 1e-12\n    g = df.groupby(level='instrument_id', sort=False)\n    v = df['volume'].astype(float)\n    med = g['volume'].transform(lambda s: s.rolling(w, min_periods=w).median())\n    mad = g['volume'].transform(lambda s: (s - s.rolling(w, min_periods=w).median()).abs().rolling(w, min_periods=w).median())\n    z = (v - med) / (mad + eps)\n    z = z.clip(-5, 5)\n    pos = z.clip(lower=0)\n    neg = (-z).clip(lower=0)\n    up = pos.rolling(w, min_periods=w).sum()\n    dn = neg.rolling(w, min_periods=w).sum()\n    raw = (up - dn) / (up + dn + eps)\n    cs = raw.groupby(level='date', sort=False).transform(lambda x: (x - x.mean()) / (x.std() + eps))\n    return cs\n",
+        "fields": [
+          "volume"
+        ],
+        "kind": "STOCK_CROSS_SECTIONAL",
+        "mechanism": "Volume-shock asymmetry: daily volume is standardized against a robust rolling median/MAD baseline, then positive and negative volume shocks are accumulated separately over 20 days. The normalized difference (up-shock mass minus down-shock mass) captures whether recent activity bursts are skewed toward accumulation or distribution. Cross-sectional z-scoring makes it a relative participation-asymmetry signal; persistent positive asymmetry tends to precede positive 10-day forward returns.",
+        "timing": null,
+        "window": 40
+      },
+      "evidence": [
+        {
+          "dataset": "CSI300",
+          "horizon": 10,
+          "model": "deepseek-v4-pro",
+          "phase": "generation",
+          "run": "public-pilot-contract-20261211",
+          "trial_status": "REPAIR_PARENT",
+          "development_period": [
+            "2017-01-01",
+            "2019-12-31"
+          ]
+        }
+      ],
+      "factor_id": "factor_667fb9781aa2fc31",
+      "source_sha256": "71d9a99227e89654fe7bf57e005d378f8bb43323f7cf778d4a3e459bb82398d5",
+      "static_validation": "PASSED",
+      "status": "ARCHIVED_CANDIDATE"
+    },
+    {
+      "ast_hash": "d32524fbe291f6297045cf43700e77df6c6e4a694af8a90996669621ba587e79",
+      "definition": {
+        "clock": "close",
+        "code": "def factor_ret_var_ratio_5_20_close(df):\n    \"\"\"Rolling variance ratio of close-to-close returns: 5-day variance / 20-day variance.\n    Values >1 indicate recent volatility expansion relative to the longer window; <1 contraction.\n    Captures volatility regime stability and short-term instability.\"\"\"\n    df_copy = df.copy()\n    df_copy['ret'] = df_copy.groupby(level='instrument_id')['close'].pct_change()\n    df_copy['v5'] = df_copy.groupby(level='instrument_id')['ret'].transform(lambda s: s.rolling(5, min_periods=5).var())\n    df_copy['v20'] = df_copy.groupby(level='instrument_id')['ret'].transform(lambda s: s.rolling(20, min_periods=20).var())\n    df_copy['factor_ret_var_ratio_5_20_close'] = (df_copy['v5'] / df_copy['v20'].replace(0, np.nan)).replace([np.inf, -np.inf], np.nan)\n    return df_copy['factor_ret_var_ratio_5_20_close']",
+        "fields": [
+          "close"
+        ],
+        "kind": "STOCK_CROSS_SECTIONAL",
+        "mechanism": "Variance ratio: Var(r,5)/Var(r,20). Measures short-term volatility relative to a longer baseline. Values above 1 signal recent volatility expansion (instability), below 1 signal contraction (stability).",
+        "timing": null,
+        "window": 21
+      },
+      "evidence": [
+        {
+          "dataset": "CSI500",
+          "horizon": 10,
+          "model": "deepseek-v4-pro",
+          "phase": "generation",
+          "run": "acl-v1-search-23f1a9b0e8315be4817c",
+          "trial_status": "REPAIR_PARENT",
+          "development_period": [
+            "2011-01-01",
+            "2019-12-31"
+          ]
+        }
+      ],
+      "factor_id": "factor_74b617c4c4dc1c40",
+      "source_sha256": "0bdec3a769a184263b3101472e65f728de372cc6a58f9cb5115858273169155f",
+      "static_validation": "PASSED",
+      "status": "ARCHIVED_CANDIDATE"
+    },
+    {
+      "definition": {
+        "clock": "close",
+        "code": "import numpy as np\nimport pandas as pd\n\ndef volume_burst_asymmetry(df, short_win=5, long_win=60, clip_q=0.95):\n    \"\"\"Asymmetry of short-window volume bursts vs a robust log-volume baseline.\n    Steps: log1p -> rolling median/IQR baseline -> clipped z -> short-window up/down max -> diff.\"\"\"\n    def per_inst(v):\n        logv = np.log1p(v.clip(lower=0.0))\n        mp = max(long_win // 2, 1)\n        base = logv.rolling(long_win, min_periods=mp).median()\n        q75 = logv.rolling(long_win, min_periods=mp).quantile(0.75)\n        q25 = logv.rolling(long_win, min_periods=mp).quantile(0.25)\n        scale = (q75 - q25).replace(0.0, np.nan)\n        z = ((logv - base) / scale).clip(-clip_q, clip_q)\n        smp = max(short_win // 2, 1)\n        up = z.clip(lower=0.0).rolling(short_win, min_periods=smp).max()\n        down = (-z.clip(upper=0.0)).rolling(short_win, min_periods=smp).max()\n        return up - down\n\n    vol = df['volume'].astype(float)\n    out = vol.groupby(level='instrument_id', group_keys=False).apply(per_inst)\n    return out\n",
+        "fields": [
+          "volume"
+        ],
+        "kind": "STOCK_CROSS_SECTIONAL",
+        "mechanism": "Compute log(1+volume), subtract rolling median (60d) and divide by rolling IQR (60d) to get a robust z-score clipped to [-0.95,0.95]. Take short-window (5d) max of positive z (upside bursts) minus max of negative z magnitude (downside bursts). Positive values indicate volume-driven upside pressure; negative indicate downside bursts.",
+        "timing": null,
+        "window": 60
+      },
+      "evidence": [
+        {
+          "dataset": "CSI300",
+          "horizon": 10,
+          "model": "deepseek-v4-pro",
+          "phase": "repair",
+          "run": "public-pilot-20261211",
+          "trial_status": "REPAIR_PARENT",
+          "development_period": [
+            "2017-01-01",
+            "2019-12-31"
+          ]
+        }
+      ],
+      "factor_id": "factor_81e21329c6a8c245",
+      "source_sha256": "4fc748597be5ecfbd4fee73c0513557a2ce72872cf7cff74b64c2a55ca5a19ca",
+      "static_validation": "FAILED",
+      "status": "ARCHIVED_CANDIDATE"
+    },
+    {
+      "ast_hash": "63c2df34e076e2402e26f15cc9ca64b84ae195cedb4d148791b82407400981c0",
+      "definition": {
+        "clock": "close",
+        "code": "def vol_multi_horizon_balance(df):\n    import numpy as np\n    import pandas as pd\n    ws = 5\n    wl = 20\n    eps = 1e-12\n    g = df.groupby(level='instrument_id', sort=False)\n    v = df['volume'].astype(float)\n    short = g['volume'].transform(lambda s: s.rolling(ws, min_periods=ws).mean())\n    long = g['volume'].transform(lambda s: s.rolling(wl, min_periods=wl).mean())\n    ratio = short / (long + eps)\n    raw = np.log(ratio + eps)\n    cs = raw.groupby(level='date', sort=False).transform(lambda x: (x - x.mean()) / (x.std() + eps))\n    return cs\n",
+        "fields": [
+          "volume"
+        ],
+        "kind": "STOCK_CROSS_SECTIONAL",
+        "mechanism": "Multi-horizon activity balance: the ratio of 5-day to 20-day mean volume (log-transformed) measures whether short-term participation is expanding or contracting relative to the longer baseline. Positive values indicate recent volume acceleration (fresh attention/flow) while negative values indicate drying-up activity. Cross-sectional z-scoring yields a relative volume-momentum signal that captures the organization of participation across horizons and tends to predict 10-day forward returns.",
+        "timing": null,
+        "window": 25
+      },
+      "evidence": [
+        {
+          "dataset": "CSI300",
+          "horizon": 10,
+          "model": "deepseek-v4-pro",
+          "phase": "generation",
+          "run": "public-pilot-contract-20261211",
+          "trial_status": "EXCESS_RESPONSE",
+          "development_period": [
+            "2017-01-01",
+            "2019-12-31"
+          ]
+        }
+      ],
+      "factor_id": "factor_837f4eb96bd7b0ed",
+      "source_sha256": "1c51025ce834e5241197803e1b6c99de94a8adf11b862a717716466076cab323",
+      "static_validation": "PASSED",
+      "status": "ARCHIVED_CANDIDATE"
+    },
+    {
+      "ast_hash": "d056911fbe1dd87c8e27783559f88c949a30fc3926afb6ed95c24c5b16d7082a",
+      "definition": {
+        "clock": "close",
+        "code": "def factor_ret_sign_change_20_close(df):\n    \"\"\"Directional instability: fraction of days where the sign of the close-to-close return flips versus the previous day,\n    measured over a 20-day window. High values indicate erratic, alternating price moves; low values indicate persistent direction.\"\"\"\n    df_copy = df.copy()\n    df_copy['ret'] = df_copy.groupby(level='instrument_id')['close'].pct_change()\n    df_copy['sign'] = np.sign(df_copy['ret'])\n    df_copy['prev_sign'] = df_copy.groupby(level='instrument_id')['sign'].shift(1)\n    df_copy['sign_change'] = ((df_copy['sign'] != df_copy['prev_sign']) & df_copy['sign'].notna() & df_copy['prev_sign'].notna()).astype(float)\n    df_copy['factor_ret_sign_change_20_close'] = df_copy.groupby(level='instrument_id')['sign_change'].transform(lambda s: s.rolling(20, min_periods=20).mean())\n    return df_copy['factor_ret_sign_change_20_close']",
+        "fields": [
+          "close"
+        ],
+        "kind": "STOCK_CROSS_SECTIONAL",
+        "mechanism": "Sign-change frequency of returns over 20 days: fraction of days where sign(r_t) != sign(r_{t-1}). High values indicate directional instability and mean-reversion/choppiness; low values indicate persistent trends.",
+        "timing": null,
+        "window": 22
+      },
+      "evidence": [
+        {
+          "dataset": "CSI500",
+          "horizon": 10,
+          "model": "deepseek-v4-pro",
+          "phase": "generation",
+          "run": "acl-v1-search-23f1a9b0e8315be4817c",
+          "trial_status": "RESPONSE_ONLY",
+          "development_period": [
+            "2011-01-01",
+            "2019-12-31"
+          ]
+        }
+      ],
+      "factor_id": "factor_87884c122166f620",
+      "source_sha256": "eb7a63d1fdbd51ac0fdd33a9bd8b81de63d2edcaecf374d702b596a7d949ea7c",
+      "static_validation": "PASSED",
+      "status": "ARCHIVED_CANDIDATE"
+    },
+    {
+      "ast_hash": "d6ce7ad992b3f21c96cfd89969fb31552e65079d1063b587d2e0e6f9a1b74076",
+      "definition": {
+        "clock": "close",
+        "code": "def factor_range_autocorr_20_high_low(df):\n    \"\"\"Autocorrelation of daily high-low range over 20 days (lag-1).\n    Measures persistence of intraday range dynamics: high positive values indicate stable, predictable ranges; low or negative values indicate erratic range behavior.\"\"\"\n    df_copy = df.copy()\n    df_copy['range'] = df_copy['high'] - df_copy['low']\n    df_copy['range_lag1'] = df_copy.groupby(level='instrument_id')['range'].shift(1)\n    df_copy['xy'] = df_copy['range'] * df_copy['range_lag1']\n    df_copy['x2'] = df_copy['range'] ** 2\n    df_copy['y2'] = df_copy['range_lag1'] ** 2\n    mean_x = df_copy.groupby(level='instrument_id')['range'].transform(lambda s: s.rolling(20, min_periods=20).mean())\n    mean_y = df_copy.groupby(level='instrument_id')['range_lag1'].transform(lambda s: s.rolling(20, min_periods=20).mean())\n    mean_xy = df_copy.groupby(level='instrument_id')['xy'].transform(lambda s: s.rolling(20, min_periods=20).mean())\n    mean_x2 = df_copy.groupby(level='instrument_id')['x2'].transform(lambda s: s.rolling(20, min_periods=20).mean())\n    mean_y2 = df_copy.groupby(level='instrument_id')['y2'].transform(lambda s: s.rolling(20, min_periods=20).mean())\n    cov = mean_xy - mean_x * mean_y\n    var_x = mean_x2 - mean_x ** 2\n    var_y = mean_y2 - mean_y ** 2\n    denom = np.sqrt(np.maximum(var_x * var_y, 0.0))\n    df_copy['factor_range_autocorr_20_high_low'] = (cov / denom.replace(0, np.nan)).replace([np.inf, -np.inf], np.nan)\n    return df_copy['factor_range_autocorr_20_high_low']",
+        "fields": [
+          "high",
+          "low"
+        ],
+        "kind": "STOCK_CROSS_SECTIONAL",
+        "mechanism": "Lag-1 autocorrelation of daily high-low range over 20 days. Cov(range_t, range_{t-1}) / (std(range_t)*std(range_{t-1})). High positive values indicate stable, persistent range behavior; low/negative values indicate erratic volatility of intraday ranges.",
+        "timing": null,
+        "window": 21
+      },
+      "evidence": [
+        {
+          "dataset": "CSI500",
+          "horizon": 10,
+          "model": "deepseek-v4-pro",
+          "phase": "generation",
+          "run": "acl-v1-search-23f1a9b0e8315be4817c",
+          "trial_status": "RESPONSE_ONLY",
+          "development_period": [
+            "2011-01-01",
+            "2019-12-31"
+          ]
+        }
+      ],
+      "factor_id": "factor_9fff5dc57c1efe5c",
+      "source_sha256": "609adbefb503284d2fe2d3b80e0a2cea2719f6508a48466b4178161ba90f09c7",
+      "static_validation": "PASSED",
+      "status": "ARCHIVED_CANDIDATE"
+    },
+    {
+      "ast_hash": "a903d5f2b30e26db5c2552c155870676a562c51401dfcf9c867f2fbf4af16741",
+      "definition": {
+        "clock": "close",
+        "code": "import numpy as np\n\ndef factor_ret_var_ratio_5_20_close(df):\n    '''5-day vs 20-day close-to-close return variance ratio.\n    Formula: Var(r,5) / Var(r,20), where r = close.pct_change().\n    Extra steps justified: return construction, rolling variances, and safe ratio cleanup.\n    '''\n    df_copy = df.copy()\n    df_copy['ret'] = df_copy.groupby(level='instrument_id', sort=False)['close'].pct_change().replace([np.inf, -np.inf], np.nan)\n    df_copy['v5'] = df_copy.groupby(level='instrument_id', sort=False)['ret'].transform(lambda s: s.rolling(5, min_periods=5).var())\n    df_copy['v20'] = df_copy.groupby(level='instrument_id', sort=False)['ret'].transform(lambda s: s.rolling(20, min_periods=20).var())\n    ratio = df_copy['v5'] / df_copy['v20'].replace(0, np.nan)\n    ratio = ratio.replace([np.inf, -np.inf], np.nan)\n    ratio.name = 'factor_ret_var_ratio_5_20_close'\n    return ratio",
+        "fields": [
+          "close"
+        ],
+        "kind": "STOCK_CROSS_SECTIONAL",
+        "mechanism": "Formula: Var(close-to-close return over 5 days) / Var(close-to-close return over 20 days). Values > 1 indicate short-term volatility expansion relative to the longer window; < 1 indicates contraction. Fixes include importing numpy for np.nan/np.inf handling and grouping by the MultiIndex level instrument_id instead of the conflicting ticker level.",
+        "timing": null,
+        "window": 20
+      },
+      "evidence": [
+        {
+          "dataset": "CSI500",
+          "horizon": 10,
+          "model": "deepseek-v4-pro",
+          "phase": "repair",
+          "run": "acl-v1-search-23f1a9b0e8315be4817c",
+          "trial_status": "REPAIR_PARENT",
+          "development_period": [
+            "2011-01-01",
+            "2019-12-31"
+          ]
+        }
+      ],
+      "factor_id": "factor_ad5c4fe0ce1fab26",
+      "source_sha256": "8441673f6bc4d2b3aa4a8da6b0d963a9635d12084f15dbafabd019210d0298d6",
+      "static_validation": "PASSED",
+      "status": "ARCHIVED_CANDIDATE"
+    },
+    {
+      "ast_hash": "303331d7e807c5b6de1d6d88e59080fad97c38580b86efb5e37550364cf71ef5",
+      "definition": {
+        "clock": "close",
+        "code": "def vol_dispersion_inequality(df):\n    import numpy as np\n    import pandas as pd\n    w = 20\n    eps = 1e-12\n    g = df.groupby(level='instrument_id', sort=False)\n    v = df['volume'].astype(float)\n    mean = g['volume'].transform(lambda s: s.rolling(w, min_periods=w).mean())\n    std = g['volume'].transform(lambda s: s.rolling(w, min_periods=w).std())\n    cv = std / (mean + eps)\n    raw = -cv\n    cs = raw.groupby(level='date', sort=False).transform(lambda x: (x - x.mean()) / (x.std() + eps))\n    return cs\n",
+        "fields": [
+          "volume"
+        ],
+        "kind": "STOCK_CROSS_SECTIONAL",
+        "mechanism": "Volume dispersion/inequality: the coefficient of variation of daily volume over 20 days measures relative dispersion of participation. High CV means uneven, concentrated trading days (lumpy activity), while low CV means stable, evenly organized volume. The negated, cross-sectionally z-scored CV rewards smooth and consistent volume structure; steady participation tends to reflect persistent institutional interest and predicts positive 10-day forward returns.",
+        "timing": null,
+        "window": 40
+      },
+      "evidence": [
+        {
+          "dataset": "CSI300",
+          "horizon": 10,
+          "model": "deepseek-v4-pro",
+          "phase": "generation",
+          "run": "public-pilot-contract-20261211",
+          "trial_status": "EXCESS_RESPONSE",
+          "development_period": [
+            "2017-01-01",
+            "2019-12-31"
+          ]
+        }
+      ],
+      "factor_id": "factor_b2b1a9b5302a6cba",
+      "source_sha256": "f433485432863d07f10c4b6d534f2d35d005d1c47ec87f84844772c12b9c6cbe",
+      "static_validation": "PASSED",
+      "status": "ARCHIVED_CANDIDATE"
+    },
+    {
+      "ast_hash": "cc7a3bc10928a8b8e8287628aac88f71b752c42c5437f61f76ec3cada92c8fe9",
+      "definition": {
+        "clock": "close",
+        "code": "def vol_concentration_burstiness(df):\n    import numpy as np\n    import pandas as pd\n    w = 20\n    eps = 1e-12\n    g = df.groupby(level='instrument_id', sort=False)\n    v = df['volume'].astype(float)\n    mean = g['volume'].transform(lambda s: s.rolling(w, min_periods=w).mean())\n    p = v / (mean + eps)\n    p = p.clip(0, 10)\n    ent = -(p * np.log(p + eps)).rolling(w, min_periods=w).mean()\n    raw = -ent\n    cs = raw.groupby(level='date', sort=False).transform(lambda x: (x - x.mean()) / (x.std() + eps))\n    return cs\n",
+        "fields": [
+          "volume"
+        ],
+        "kind": "STOCK_CROSS_SECTIONAL",
+        "mechanism": "Volume concentration via normalized entropy: daily volume is scaled by its 20-day rolling mean to form a relative-activity ratio p. The mean of -p*log(p) over the window measures how concentrated activity is relative to the baseline; higher values mean a few days dominate volume (bursty, clustered participation) while lower values mean even activity. Cross-sectional z-scoring converts it to a relative concentration signal; concentrated bursts signal informed/event-driven flow that tends to predict near-term direction.",
+        "timing": null,
+        "window": 40
+      },
+      "evidence": [
+        {
+          "dataset": "CSI300",
+          "horizon": 10,
+          "model": "deepseek-v4-pro",
+          "phase": "generation",
+          "run": "public-pilot-contract-20261211",
+          "trial_status": "EXCESS_RESPONSE",
+          "development_period": [
+            "2017-01-01",
+            "2019-12-31"
+          ]
+        }
+      ],
+      "factor_id": "factor_b8efa416f4915fcf",
+      "source_sha256": "19f59b20fd5bf4920474e46b605b1fbceb3788e4ab870e71b6df560d52b10869",
+      "static_validation": "PASSED",
+      "status": "ARCHIVED_CANDIDATE"
+    },
+    {
+      "ast_hash": "ac29976dd99595d4b3c73b1139af6d4c3411d9de644edddeee829cb7a7d67468",
+      "definition": {
+        "clock": "close",
+        "code": "def vol_shape_asymmetry(df):\n    import numpy as np\n    import pandas as pd\n    w = 20\n    eps = 1e-12\n    v = df['volume'].astype(float)\n    med = v.groupby(level='instrument_id', sort=False).transform(lambda s: s.rolling(w, min_periods=w).median())\n    mad = v.groupby(level='instrument_id', sort=False).transform(lambda s: (s - s.rolling(w, min_periods=w).median()).abs().rolling(w, min_periods=w).median())\n    z = (v - med) / (mad + eps)\n    z = z.clip(-5, 5)\n    pos = z.clip(lower=0)\n    neg = (-z).clip(lower=0)\n    up = pos.groupby(level='instrument_id', sort=False).transform(lambda s: s.rolling(w, min_periods=w).sum())\n    dn = neg.groupby(level='instrument_id', sort=False).transform(lambda s: s.rolling(w, min_periods=w).sum())\n    raw = (up - dn) / (up + dn + eps)\n    cs = raw.groupby(level='date', sort=False).transform(lambda x: (x - x.mean()) / (x.std() + eps))\n    return cs.rename('vol_shape_asymmetry')\n",
+        "fields": [
+          "volume"
+        ],
+        "kind": "STOCK_CROSS_SECTIONAL",
+        "mechanism": "Volume-shape asymmetry: for each stock, compute a rolling median and MAD of volume over 20 sessions, standardize volume into a robust z-score (clipped at +/-5), then measure the ratio of positive to negative volume surprises over the same 20-session window: (sum(pos) - sum(neg)) / (sum(pos) + sum(neg)). A positive value indicates volume expansions dominate contractions (accumulation/participation), a negative value indicates the opposite. The ratio is cross-sectionally standardized by date so the factor is comparable across stocks and dates.",
+        "timing": null,
+        "window": 20
+      },
+      "evidence": [
+        {
+          "dataset": "CSI300",
+          "horizon": 10,
+          "model": "deepseek-v4-pro",
+          "phase": "repair",
+          "run": "public-pilot-contract-20261211",
+          "trial_status": "EVALUATED",
+          "development_period": [
+            "2017-01-01",
+            "2019-12-31"
+          ]
+        }
+      ],
+      "factor_id": "factor_c7eb2ce325a651fc",
+      "source_sha256": "791924f9fa6731b6830473fc7f564df77c5aea5ac18d8e7b940ddd42764aa651",
+      "static_validation": "PASSED",
+      "status": "DEVELOPMENT_EVALUATED"
+    },
+    {
+      "ast_hash": "774511c51859d6eb4f192b8948b77f69e88390afec65132771a7aebc617ba565",
+      "definition": {
+        "clock": "close",
+        "code": "def vol_tail_kurtosis(df):\n    import numpy as np\n    import pandas as pd\n    w = 20\n    eps = 1e-12\n    g = df.groupby(level='instrument_id', sort=False)\n    v = df['volume'].astype(float)\n    med = g['volume'].transform(lambda s: s.rolling(w, min_periods=w).median())\n    mad = g['volume'].transform(lambda s: (s - s.rolling(w, min_periods=w).median()).abs().rolling(w, min_periods=w).median())\n    z = (v - med) / (mad + eps)\n    z = z.clip(-6, 6)\n    m2 = (z * z).rolling(w, min_periods=w).mean()\n    m4 = (z ** 4).rolling(w, min_periods=w).mean()\n    kurt = m4 / (m2 * m2 + eps)\n    raw = -kurt\n    cs = raw.groupby(level='date', sort=False).transform(lambda x: (x - x.mean()) / (x.std() + eps))\n    return cs\n",
+        "fields": [
+          "volume"
+        ],
+        "kind": "STOCK_CROSS_SECTIONAL",
+        "mechanism": "Robust volume tail-heaviness: daily volume is standardized by rolling median/MAD and clipped, then the fourth moment relative to squared second moment (kurtosis-like ratio) measures how fat the tails of the volume distribution are. High kurtosis means rare extreme volume days dominate (spiky, tail-driven participation); low values mean smooth activity. The negated, cross-sectionally z-scored value rewards smooth, evenly organized volume structure, which historically is associated with steadier forward drift.",
+        "timing": null,
+        "window": 40
+      },
+      "evidence": [
+        {
+          "dataset": "CSI300",
+          "horizon": 10,
+          "model": "deepseek-v4-pro",
+          "phase": "generation",
+          "run": "public-pilot-contract-20261211",
+          "trial_status": "EXCESS_RESPONSE",
+          "development_period": [
+            "2017-01-01",
+            "2019-12-31"
+          ]
+        }
+      ],
+      "factor_id": "factor_e14de797a274f777",
+      "source_sha256": "45db9b03286af854d87927f3477e0d1cda2fd50a6f9abff896befa372dbbf18e",
+      "static_validation": "PASSED",
+      "status": "ARCHIVED_CANDIDATE"
+    },
+    {
+      "definition": {
+        "clock": "close",
+        "code": "def range_energy_ratio(df):\n    LOOKBACK_STD = 20\n    LOOKBACK_RANGE = 5\n    LOOKBACK_LONG = 60\n    EPS = 1e-9\n\n    g = df.groupby(level='instrument_id', sort=False)\n\n    high = df['high']\n    low = df['low']\n    close = df['close']\n\n    rng = (high - low)\n    prev_rng = g['high'].shift(1) - g['low'].shift(1)\n    prev_rng = prev_rng.replace(0, np.nan)\n\n    # normalized range change (signed log expansion)\n    norm_change = np.log((rng + EPS) / (prev_rng + EPS))\n    norm_change = norm_change.clip(-3.0, 3.0)\n\n    # recent compression: short vs long average range\n    short_rng = g.rolling(window=LOOKBACK_RANGE, min_periods=LOOKBACK_RANGE).mean()\n    long_rng = g.rolling(window=LOOKBACK_LONG, min_periods=LOOKBACK_LONG).mean()\n    # build via transform to keep index\n    short_avg = rng.groupby(level='instrument_id', sort=False).transform(\n        lambda s: s.rolling(window=LOOKBACK_RANGE, min_periods=LOOKBACK_RANGE).mean()\n    )\n    long_avg = rng.groupby(level='instrument_id', sort=False).transform(\n        lambda s: s.rolling(window=LOOKBACK_LONG, min_periods=LOOKBACK_LONG).mean()\n    )\n    compression = np.log((short_avg + EPS) / (long_avg + EPS))\n    compression = compression.clip(-2.0, 2.0)\n\n    # price std energy: range vs recent close std\n    close_std = close.groupby(level='instrument_id', sort=False).transform(\n        lambda s: s.rolling(window=LOOKBACK_STD, min_periods=LOOKBACK_STD).std()\n    )\n    energy = rng / (close_std + EPS)\n    energy = energy.replace([np.inf, -np.inf], np.nan)\n    energy_smooth = energy.groupby(level='instrument_id', sort=False).transform(\n        lambda s: s.rolling(window=3, min_periods=3).mean()\n    )\n\n    z_energy = energy_smooth.groupby(level='instrument_id', sort=False).transform(\n        lambda s: (s - s.rolling(window=LOOKBACK_LONG, min_periods=LOOKBACK_LONG).mean())\n        / (s.rolling(window=LOOKBACK_LONG, min_periods=LOOKBACK_LONG).std() + EPS)\n    )\n    z_energy = z_energy.clip(-4.0, 4.0)\n\n    # body-to-range directional bias\n    body = (close - df['open'])\n    body_ratio = body / (rng + EPS)\n    body_smooth = body_ratio.groupby(level='instrument_id', sort=False).transform(\n        lambda s: s.rolling(window=5, min_periods=5).mean()\n    )\n    body_smooth = body_smooth.clip(-1.0, 1.0)\n\n    # composite: expansion energy from compression, weighted by directional body\n    factor = (0.5 * norm_change + 0.5 * z_energy) + 0.75 * compression * (1.0 + 0.3 * body_smooth)\n\n    # cross-sectional neutralize by rank-based standardization each date\n    def _cs(series):\n        s = series.replace([np.inf, -np.inf], np.nan)\n        valid = s.notna()\n        out = pd.Series(np.nan, index=s.index, dtype=float)\n        if valid.sum() > 3:\n            ranked = s[valid].rank(pct=True)\n            out.loc[valid] = ranked - 0.5\n        return out\n\n    if isinstance(factor.index, pd.MultiIndex):\n        factor = factor.groupby(level='date', sort=False).transform(lambda x: _cs(x))\n    return factor\n",
+        "fields": [
+          "open",
+          "high",
+          "low",
+          "close",
+          "volume"
+        ],
+        "kind": "STOCK_CROSS_SECTIONAL",
+        "mechanism": "(high-low) range dynamics: (1) log normalized change of range vs previous day capped, (2) compression z-diff short(5d) vs long(60d) mean range, (3) range energy ratio range/std(close) z-scored over 60d, (4) body-to-range mean bias as directional weight. Composite favors expanding range after compression with aligned body, forecasting 10d return reversal/trend persistence from volatility cycles. Cross-sectionally ranked per date.",
+        "timing": null,
+        "window": 63
+      },
+      "evidence": [
+        {
+          "dataset": "CSI300",
+          "horizon": 10,
+          "model": "deepseek-v4-pro",
+          "phase": "generation",
+          "run": "public-pilot-contract-20261211",
+          "trial_status": "RESPONSE_ONLY",
+          "development_period": [
+            "2017-01-01",
+            "2019-12-31"
+          ]
+        }
+      ],
+      "factor_id": "factor_f19db255ad1aa945",
+      "source_sha256": "f23bf67579992bd25bf2314f470e26836423e8719324a025416d9c647538eea3",
+      "static_validation": "FAILED",
+      "status": "ARCHIVED_CANDIDATE"
+    },
+    {
+      "ast_hash": "cbba124d9551958a7bf914f5608edb00415f06a39e382c4bbf1620ddc74c251d",
+      "definition": {
+        "clock": "close",
+        "code": "def factor_trend_smoothness_20_close(df):\n    '''Trend smoothness (information ratio) over 20 sessions.\n\n    Formula: rolling_mean(close.diff(), 20) / rolling_std(close.diff(), 20).\n    Necessity of steps: (1) close.diff() gives daily directional change;\n    (2) the 20-day rolling mean captures persistent drift;\n    (3) the 20-day rolling std normalizes by noise/volatility;\n    (4) the ratio expresses trend smoothness and is scale-free.\n    '''\n    import numpy as np\n    close = df['close']\n    dclose = close.diff()\n    mean_d = dclose.rolling(window=20, min_periods=20).mean()\n    std_d = dclose.rolling(window=20, min_periods=20).std()\n    factor = mean_d / std_d.replace(0.0, np.nan)\n    factor = factor.replace([np.inf, -np.inf], np.nan)\n    factor.name = 'factor_trend_smoothness_20_close'\n    return factor",
+        "fields": [
+          "close"
+        ],
+        "kind": "STOCK_CROSS_SECTIONAL",
+        "mechanism": "Formula: rolling_mean(close.diff(), 20) / rolling_std(close.diff(), 20). The numerator measures average daily directional drift; the denominator measures daily noise. A high absolute ratio indicates a smoother, more persistent trend, while values near zero indicate noisy mean-reverting price action.",
+        "timing": null,
+        "window": 20
+      },
+      "evidence": [
+        {
+          "dataset": "CSI500",
+          "horizon": 10,
+          "model": "deepseek-v4-pro",
+          "phase": "repair",
+          "run": "acl-v1-search-23f1a9b0e8315be4817c",
+          "trial_status": "RESPONSE_ONLY",
+          "development_period": [
+            "2011-01-01",
+            "2019-12-31"
+          ]
+        }
+      ],
+      "factor_id": "factor_f5dfe5abffdaacb9",
+      "source_sha256": "408ad18f672727715b08db18f32ddbc966527d1acf0938bfc9c43feed6525374",
+      "static_validation": "PASSED",
+      "status": "ARCHIVED_CANDIDATE"
+    }
+  ],
+  "frozen_for_out_of_sample": 0,
+  "model": "deepseek-v4-pro",
+  "static_check_counts": {
+    "FAILED": 4,
+    "PASSED": 15
+  },
+  "status_counts": {
+    "ARCHIVED_CANDIDATE": 18,
+    "DEVELOPMENT_EVALUATED": 1
+  },
+  "version": 1
+}
