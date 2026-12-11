@@ -1,0 +1,40 @@
+{
+  "primary": {
+    "landing": "https://aclanthology.org/2026.acl-long.538/",
+    "url": "https://aclanthology.org/2026.acl-long.538.pdf",
+    "sha256": "c6fa623e4e4890d2497c8a75a76da286cbdbdc99c88387132873d0f1222bdc10",
+    "sections": [
+      "3.1–3.6",
+      "4.1–4.7",
+      "A.1–A.4",
+      "B.1–B.11",
+      "C.1–C.3"
+    ]
+  },
+  "secondary": {
+    "url": "https://arxiv.org/html/2511.18850v4",
+    "sha256": "d9cd3e60b8b4cc523e1790a8abb9d98726943a01fafc3ffa9686c94608605188"
+  },
+  "prompt_templates": {
+    "url": "https://github.com/OpenFinMind/CogAlpha_Prompt",
+    "commit": "69387e2e227b031d7a76c1f7533a1c874efa96f1",
+    "tree": "e5a5dcabda0477dc7e0d10f24d8c50c2b1798a59",
+    "license": "Apache-2.0",
+    "notice": "upstream/NOTICE",
+    "archive_sha256": "7205ea827c267c752233aedd81930ae73870828a4f1081f50696b9171d642b35"
+  },
+  "deepseek_docs": [
+    "https://api-docs.deepseek.com/",
+    "https://api-docs.deepseek.com/api/list-models/",
+    "https://api-docs.deepseek.com/zh-cn/quick_start/pricing/",
+    "https://api-docs.deepseek.com/guides/thinking_mode/"
+  ],
+  "data_sources": {
+    "qlib": "https://github.com/microsoft/qlib/blob/main/docs/component/data.rst",
+    "community_release": "https://github.com/chenditc/investment_data/releases/tag/2026-12-06",
+    "community_release_expected_asset_sha256": "75115a4cef2ed0db809e438419aa9086123912678f5ea4548c7a7ec1dfcae05a",
+    "yahoo": "https://finance.yahoo.com/",
+    "hsci": "https://www.hsi.com.hk/en-hk/indexes/all-indexes/index-details/?seriesCode=hsci",
+    "authorized_vendor_fallback": "Hermes ClickHouse + ZyQuant 2.0.10 local snapshot"
+  }
+}

@@ -1,0 +1,236 @@
+"""Versionable source contract and rootless numerical execution."""
+import ast
+from dataclasses import asdict, dataclass
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+import sysconfig
+import tempfile
+
+import numpy as np
+import pandas as pd
+
+from .data import KEYS, coverage
+from .state import Blocked, digest, write
+
+KINDS = {"STOCK_CROSS_SECTIONAL", "CONDITIONAL_STOCK", "TIMING_DAY"}
+DANGEROUS = {"eval", "exec", "compile", "getattr", "setattr", "delattr", "hasattr", "open", "input",
+             "globals", "locals", "vars", "dir", "breakpoint", "help", "exit", "quit", "get_ipython",
+             "load", "save", "loadtxt", "savetxt", "fromfile", "tofile", "memmap", "query",
+             "backfill", "bfill", "interpolate", "expanding", "system", "popen", "ctypes", "ctypeslib"}
+ALLOWED_IMPORTS = {"numpy", "pandas", "scipy.stats", "talib", "math"}
+BLOCKS = {"FunctionDef", "Lambda", "For", "ListComp", "DictComp", "SetComp", "GeneratorExp"}
+
+
+@dataclass(frozen=True)
+class Factor:
+    code: str
+    mechanism: str
+    fields: tuple
+    window: int
+    kind: str = "STOCK_CROSS_SECTIONAL"
+    clock: str = "close"
+    timing: str | None = None
+
+    def validate(self, allowed):
+        if (self.kind not in KINDS or not isinstance(self.mechanism, str) or not self.mechanism.strip() or
+                not isinstance(self.window, int) or not 1 <= self.window <= 1260 or
+                not self.fields or set(self.fields) - set(allowed) or self.clock not in {"close", "open"}):
+            raise ValueError("Invalid declared mechanism, fields, window or clock")
+        if self.kind == "TIMING_DAY" and self.timing is not None and not isinstance(self.timing, str):
+            raise ValueError("Timing classification must be text when supplied")
+        if self.kind != "TIMING_DAY" and self.timing is not None:
+            raise ValueError("Timing policy supplied for a stock factor")
+        return inspect(self.code)
+
+    @property
+    def ast_hash(self):
+        parsed, name = inspect(self.code)
+        function = next(node for node in parsed.body if isinstance(node, ast.FunctionDef))
+        function.name = "factor"
+        if ast.get_docstring(function):
+            function.body = function.body[1:]
+        for node in ast.walk(parsed):
+            if isinstance(node, ast.Constant) and node.value == name:
+                node.value = "factor"
+        return digest(ast.dump(parsed, include_attributes=False))
+
+    def registered(self):
+        return asdict(self) | {"ast_hash": self.ast_hash}
+
+    @classmethod
+    def from_dict(cls, value):
+        fields = tuple(value["fields"])
+        return cls(value["code"], value["mechanism"], fields, value["window"],
+                   value.get("kind", "STOCK_CROSS_SECTIONAL"), value.get("clock", "close"),
+                   value.get("timing"))
+
+
+def _literal_nonnegative(node):
+    return isinstance(node, ast.Constant) and type(node.value) is int and node.value >= 0
+
+
+def inspect(code):
+    if not isinstance(code, str) or len(code) > 40_000:
+        raise ValueError("Source must be a bounded Python string")
+    parsed = ast.parse(code)
+    functions = [n for n in parsed.body if isinstance(n, ast.FunctionDef)]
+    if len(functions) != 1 or any(not isinstance(n, (ast.FunctionDef, ast.Import, ast.ImportFrom)) for n in parsed.body):
+        raise ValueError("Expected one top-level factor function with allowlisted imports")
+    fn = functions[0]
+    args = fn.args
+    if (fn.decorator_list or fn.returns or args.defaults or args.kw_defaults or len(args.args) != 1
+            or args.posonlyargs or args.kwarg or args.vararg or args.args[0].annotation):
+        raise ValueError("Factor must accept one plain frame argument")
+    for node in ast.walk(parsed):
+        if isinstance(node, ast.Import) and any(a.name not in ALLOWED_IMPORTS for a in node.names):
+            raise ValueError("Import outside the allowed numerical libraries")
+        if isinstance(node, ast.ImportFrom) and (node.level or (node.module or "") != "scipy" or
+                                                [a.name for a in node.names] != ["stats"]):
+            raise ValueError("Import outside the allowed numerical libraries")
+        if isinstance(node, (ast.Global, ast.Nonlocal, ast.ClassDef, ast.AsyncFunctionDef, ast.While,
+                             ast.With, ast.AsyncWith, ast.Delete, ast.Try, ast.Yield, ast.YieldFrom)):
+            raise ValueError("Unsupported construct in factor")
+        if isinstance(node, ast.Name) and (node.id in DANGEROUS or node.id.startswith("_")):
+            raise ValueError("Disallowed name")
+        if isinstance(node, ast.Attribute) and (node.attr in DANGEROUS or node.attr.startswith("_")
+                                                or node.attr.startswith(("read_", "to_", "set_"))):
+            # Pure conversions frequently used by the original templates.
+            if node.attr not in {"to_numpy", "to_numeric", "to_frame", "to_datetime"}:
+                raise ValueError("Disallowed attribute")
+        if isinstance(node, (ast.For, ast.ListComp, ast.SetComp, ast.DictComp, ast.GeneratorExp)):
+            if any(type(child).__name__ in BLOCKS - {"Lambda", "FunctionDef"} for child in ast.walk(node) if child is not node):
+                raise ValueError("Nested iteration")
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute):
+            attr = node.func.attr
+            if attr in {"shift", "diff", "pct_change", "roll"}:
+                values = [k.value for k in node.keywords if k.arg in {"periods", "shift"}]
+                values += node.args[1:2] if attr == "roll" else node.args[:1]
+                if any(not _literal_nonnegative(value) for value in values):
+                    raise ValueError("Temporal offsets must be literal and nonnegative")
+            if any(k.arg == "center" and not (isinstance(k.value, ast.Constant) and k.value.value is False)
+                   for k in node.keywords):
+                raise ValueError("Centered windows are unavailable at the decision time")
+    return parsed, fn.name
+
+
+class Sandbox:
+    PACKAGES = ("numpy", "numpy.libs", "pandas", "pyarrow", "scipy", "scipy.libs", "talib", "ta_lib.libs",
+                "pytz", "dateutil", "tzdata", "six.py")
+
+    def __init__(self, root, timeout=180, memory_gib=4):
+        self.root = Path(root)
+        local = self.root / ".local/sandbox/usr/bin/bwrap"
+        self.binary = str(local) if local.exists() else shutil.which("bwrap")
+        self.timeout, self.memory = timeout, memory_gib * 1024**3
+        self.base = Path(sys.base_prefix)
+        libpath = self.base / "lib"
+        self.version = f"python{sys.version_info.major}.{sys.version_info.minor}"
+        self.site = Path(sysconfig.get_path("purelib", vars={"base": str(self.base)}))
+        self.libpath = libpath if (libpath / self.version).exists() else None
+
+    def command(self, work):
+        if not self.binary:
+            raise Blocked("BLOCKED_SANDBOX", "Install the project-local Bubblewrap runtime")
+        command = [self.binary, "--unshare-all", "--die-with-parent", "--new-session", "--clearenv",
+                   "--ro-bind", "/usr/lib", "/usr/lib", "--ro-bind", "/usr/lib64", "/usr/lib64",
+                   "--symlink", "usr/lib", "/lib", "--symlink", "usr/lib64", "/lib64",
+                   "--dev", "/dev", "--dir", "/packages", "--tmpfs", "/tmp",
+                   "--setenv", "OMP_NUM_THREADS", "1", "--setenv", "OPENBLAS_NUM_THREADS", "1",
+                   "--setenv", "TMPDIR", "/tmp", "--setenv", "PYTHONDONTWRITEBYTECODE", "1",
+                   "--ro-bind", str(Path(sys._base_executable).resolve()), "/runtime/bin/python3"]
+        if self.libpath:
+            command += ["--ro-bind", str(self.libpath), "/runtime/lib",
+                        "--tmpfs", f"/runtime/lib/{self.version}/site-packages"]
+        ta_lib = Path("/usr/local/lib/libta-lib.so.0")
+        if ta_lib.is_file():
+            command += ["--ro-bind", str(ta_lib.resolve()), "/native/libta-lib.so.0",
+                        "--setenv", "LD_LIBRARY_PATH", "/native:/runtime/lib"]
+        for name in self.PACKAGES:
+            target = self.site / name
+            if target.exists():
+                command += ["--ro-bind", str(target), f"/packages/{name}"]
+        command += ["--ro-bind", str(work / "in"), "/in", "--bind", str(work / "out"), "/out",
+                    "--ro-bind", str(Path(__file__).with_name("worker.py")), "/worker.py",
+                    "--chdir", "/tmp", "/runtime/bin/python3", "-I", "-S", "-B", "/worker.py"]
+        return command
+
+    def _run(self, work, *args):
+        return subprocess.run(self.command(work) + list(args), stdin=subprocess.DEVNULL,
+                              stdout=subprocess.PIPE if args == ("probe",) else subprocess.DEVNULL,
+                              stderr=subprocess.DEVNULL, timeout=self.timeout,
+                              env={"PATH": "/usr/bin:/bin"}, check=False)
+
+    def _area(self):
+        cache = self.root / ".local/sandbox-work"
+        cache.mkdir(mode=0o700, parents=True, exist_ok=True)
+        return tempfile.TemporaryDirectory(dir=cache)
+
+    def probe(self):
+        with self._area() as directory:
+            work = Path(directory)
+            (work / "in").mkdir()
+            (work / "out").mkdir()
+            (work / "in/probe").write_text("read only")
+            result = self._run(work, "probe")
+            expected = b"OK read-only-input no-host no-network no-process no-credentials\n"
+            if result.returncode or result.stdout != expected or not (work / "out/probe").is_file():
+                raise Blocked("BLOCKED_SANDBOX", f"Runtime isolation probe failed ({result.returncode})")
+        return "VERIFIED"
+
+    def compute(self, spec, frame):
+        keys = ["date"] if spec.kind == "TIMING_DAY" else KEYS
+        if set(keys + list(spec.fields)) - set(frame) or frame.duplicated(keys).any():
+            raise ValueError("Factor input does not match its declared keys and fields")
+        _, name = spec.validate(frame.columns)
+        data = frame[keys + list(spec.fields)].sort_values(keys).reset_index(drop=True)
+        with self._area() as directory:
+            work = Path(directory)
+            (work / "in").mkdir()
+            (work / "out").mkdir()
+            data.to_parquet(work / "in/input.parquet", index=False)
+            write(work / "in/spec.json", {"code": spec.code, "function": name, "keys": keys, "memory": self.memory})
+            try:
+                process = self._run(work, "factor")
+            except subprocess.TimeoutExpired:
+                raise ValueError("Factor exceeded execution timeout") from None
+            output = work / "out/values.npy"
+            if process.returncode or not output.is_file():
+                raise ValueError(f"Factor failed isolated execution ({process.returncode})")
+            with os.fdopen(os.open(output, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), "rb") as handle:
+                if os.fstat(handle.fileno()).st_size > len(data) * 8 + 4096:
+                    raise ValueError("Factor output exceeds its declared size")
+                values = np.load(handle, allow_pickle=False)
+            if values.shape != (len(data),) or values.dtype != np.dtype("float64") or np.isinf(values).any():
+                raise ValueError("Nonfinite or misaligned factor output")
+        return data[keys].assign(value=values)
+
+    def validate_values(self, spec, frame, *, max_missing=.30):
+        result = self.compute(spec, frame)
+        stat = coverage(result, keys=["date"] if spec.kind == "TIMING_DAY" else KEYS)
+        if result.value.nunique() < 2 or stat["missing_fraction"] > max_missing:
+            raise ValueError("Constant output or too many missing observations")
+        days = result.date.drop_duplicates()
+        if len(days) < 6:
+            raise ValueError("Too few dates to check temporal stability")
+        for fraction in (.40, .75):
+            cut = days.iloc[int(len(days) * fraction)]
+            subset = frame.loc[frame.date.le(cut)]
+            expected = result.loc[result.date.le(cut), "value"]
+            truncated = self.compute(spec, subset)
+            np.testing.assert_allclose(truncated.value, expected, rtol=1e-9, atol=1e-12, equal_nan=True)
+            perturbed = frame.copy()
+            for col in spec.fields:
+                future = perturbed.date.gt(cut)
+                if pd.api.types.is_bool_dtype(perturbed[col]):
+                    perturbed.loc[future, col] = ~perturbed.loc[future, col]
+                elif pd.api.types.is_numeric_dtype(perturbed[col]):
+                    perturbed[col] = perturbed[col].astype(float)
+                    perturbed.loc[future, col] = perturbed.loc[future, col] * 1.31 + 1
+            changed = self.compute(spec, perturbed)
+            np.testing.assert_allclose(changed.loc[changed.date.le(cut), "value"], expected,
+                                       rtol=1e-9, atol=1e-12, equal_nan=True)
+        return result, stat

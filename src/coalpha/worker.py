@@ -1,0 +1,99 @@
+"""Trusted child entrypoint. The launcher mounts only its inputs and numeric runtime."""
+import ctypes
+import errno
+import json
+import os
+from pathlib import Path
+import resource
+import socket
+import sys
+
+sys.path.insert(0, "/packages")
+
+
+def restrict(memory):
+    resource.setrlimit(resource.RLIMIT_AS, (memory, memory))
+    resource.setrlimit(resource.RLIMIT_CPU, (150, 150))
+    resource.setrlimit(resource.RLIMIT_FSIZE, (128 * 1024**2, 128 * 1024**2))
+    resource.setrlimit(resource.RLIMIT_NOFILE, (64, 64))
+    resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+    lib = ctypes.CDLL("libseccomp.so.2")
+    lib.seccomp_init.argtypes = [ctypes.c_uint32]
+    lib.seccomp_init.restype = ctypes.c_void_p
+    lib.seccomp_syscall_resolve_name.argtypes = [ctypes.c_char_p]
+    lib.seccomp_rule_add.argtypes = [ctypes.c_void_p, ctypes.c_uint32, ctypes.c_int, ctypes.c_uint]
+    lib.seccomp_load.argtypes = [ctypes.c_void_p]
+    lib.seccomp_release.argtypes = [ctypes.c_void_p]
+    ctx = lib.seccomp_init(0x7FFF0000)
+    if not ctx:
+        raise RuntimeError("Seccomp initialization failed")
+    try:
+        forbidden = ("socket", "socketpair", "fork", "vfork", "clone", "clone3", "execve", "execveat",
+                     "mount", "umount2", "setns", "unshare", "ptrace", "bpf", "io_uring_setup")
+        for name in forbidden:
+            number = lib.seccomp_syscall_resolve_name(name.encode())
+            if number >= 0 and lib.seccomp_rule_add(ctx, 0x00050000 | errno.EPERM, number, 0):
+                raise RuntimeError("Seccomp rule failed")
+        if lib.seccomp_load(ctx):
+            raise RuntimeError("Seccomp load failed")
+    finally:
+        lib.seccomp_release(ctx)
+
+
+def probe():
+    import numpy
+    import pandas
+    import pyarrow
+    import talib
+    from scipy import stats
+
+    restrict(4 * 1024**3)
+    assert Path("/in/probe").read_text() == "read only"
+    assert not Path("/home/mxy").exists() and not Path("/root").exists() and not Path("/etc/passwd").exists()
+    assert not any("KEY" in name or "PASSWORD" in name or "TOKEN" in name for name in os.environ)
+    for attempt in (lambda: Path("/in/probe").write_text("invalid"), socket.socket, os.fork):
+        try:
+            attempt()
+        except OSError:
+            pass
+        else:
+            raise RuntimeError("Expected operation to be denied")
+    Path("/out/probe").write_text("ok")
+    print("OK read-only-input no-host no-network no-process no-credentials")
+
+
+def factor():
+    import builtins
+    import math
+    import numpy as np
+    import pandas as pd
+    import pyarrow
+    import talib
+    from scipy import stats
+
+    values = json.loads(Path("/in/spec.json").read_text())
+    data = pd.read_parquet("/in/input.parquet").set_index(values["keys"])
+    code = compile(values["code"], "<factor>", "exec")
+    restrict(values["memory"])
+
+    def numeric_import(name, globals=None, locals=None, fromlist=(), level=0):
+        if level or name not in {"numpy", "pandas", "scipy", "scipy.stats", "talib", "math"}:
+            raise ImportError("Only numerical libraries are allowed")
+        return builtins.__import__(name, globals, locals, fromlist, level)
+
+    names = ("all", "any", "abs", "bool", "dict", "enumerate", "float", "int", "isinstance", "len", "list",
+             "max", "min", "range", "reversed", "round", "set", "slice", "sorted", "str", "sum", "tuple",
+             "zip", "ValueError", "TypeError", "ZeroDivisionError", "Exception")
+    scope = {"np": np, "pd": pd, "math": math, "stats": stats, "talib": talib, "__name__": "candidate",
+             "__builtins__": {name: getattr(builtins, name) for name in names} | {"__import__": numeric_import}}
+    exec(code, scope)
+    result = scope[values["function"]](data.copy())
+    if not isinstance(result, pd.Series) or not result.index.equals(data.index):
+        raise ValueError("Expected one index-aligned Series")
+    if not pd.api.types.is_numeric_dtype(result.dtype) or pd.api.types.is_complex_dtype(result.dtype):
+        raise ValueError("Expected real numerical values")
+    np.save("/out/values.npy", result.to_numpy(dtype=np.float64, na_value=np.nan), allow_pickle=False)
+
+
+if __name__ == "__main__":
+    {"probe": probe, "factor": factor}[sys.argv[1]]()
