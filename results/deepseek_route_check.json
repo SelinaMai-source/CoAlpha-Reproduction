@@ -1,0 +1,1 @@
+{"model":"deepseek-v4-pro","observed_utc":"2026-12-11T16:17:29.158306+00:00","reported_model":"deepseek-v4-pro","structured_factor_pilot":{"development_evaluated":1,"status":"COMPLETE","trial_states":{"EVALUATED":1,"EXCESS_RESPONSE":4,"REJECTED":1,"REPAIR_PARENT":3,"RESPONSE_COUNT_MISMATCH":1}},"text_probe_http_status":200}

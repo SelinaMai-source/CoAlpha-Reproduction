@@ -2,6 +2,8 @@
 
 CogAlpha ACL 2026 因子挖掘与复现框架，提供固定数据口径、受限因子执行、搜索检查点和实验记录。 [数据接口](docs/data_interface.md) · [论文规格](docs/paper_spec.md) · [逐行矩阵](docs/reproduction_matrix.csv) · [实际结果](REPRODUCTION_REPORT.md)
 
+实际生成的候选与验证状态存放在 [因子_v1](https://github.com/SelinaMai-source/CoAlpha-Reproduction/tree/%E5%9B%A0%E5%AD%90_v1/factors)。
+
 ## 服务器快速开始
 
 在仓库根目录执行。项目环境使用 Python 3.13 和 ZyQuant 2.0.10。论文 Qlib 环境单独使用 Python 3.10 和 `requirements-qlib-lock.txt`。
