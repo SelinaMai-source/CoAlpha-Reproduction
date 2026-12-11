@@ -1,5 +1,5 @@
 {
-  "factor_count": 19,
+  "factor_count": 21,
   "factors": [
     {
       "ast_hash": "6c70ca6e42bccc010f923ecb94359175b5918e648dd4b5772fa41ee8bbe7200d",
@@ -206,11 +206,11 @@
       },
       "evidence": [
         {
+          "run": "public-pilot-contract-20261211",
           "dataset": "CSI300",
           "horizon": 10,
           "model": "deepseek-v4-pro",
           "phase": "generation",
-          "run": "public-pilot-contract-20261211",
           "trial_status": "REPAIR_PARENT",
           "development_period": [
             "2017-01-01",
@@ -301,11 +301,11 @@
       },
       "evidence": [
         {
+          "run": "public-pilot-contract-20261211",
           "dataset": "CSI300",
           "horizon": 10,
           "model": "deepseek-v4-pro",
           "phase": "generation",
-          "run": "public-pilot-contract-20261211",
           "trial_status": "EXCESS_RESPONSE",
           "development_period": [
             "2017-01-01",
@@ -348,6 +348,40 @@
       "factor_id": "factor_87884c122166f620",
       "source_sha256": "eb7a63d1fdbd51ac0fdd33a9bd8b81de63d2edcaecf374d702b596a7d949ea7c",
       "static_validation": "PASSED",
+      "status": "ARCHIVED_CANDIDATE"
+    },
+    {
+      "factor_id": "factor_87c0c91d49aa6e5d",
+      "source_sha256": "c3733a663dc327c5b92ffd52c607b9a8c3810d4142414f4d0523be6ba0174c53",
+      "definition": {
+        "code": "def range_energy_ratio(df):\n    import numpy as np\n    import pandas as pd\n    EPS = 1e-9\n    LOOKBACK_STD = 20\n    LOOKBACK_RANGE = 5\n    LOOKBACK_LONG = 60\n    g = df.groupby(level='instrument_id', sort=False)\n    high = df['high']\n    low = df['low']\n    close = df['close']\n    rng = (high - low)\n    prev_rng = g['high'].shift(1) - g['low'].shift(1)\n    prev_rng = prev_rng.replace(0, np.nan)\n    norm_change = np.log((rng + EPS) / (prev_rng + EPS))\n    norm_change = norm_change.clip(-3.0, 3.0)\n    short_avg = rng.groupby(level='instrument_id', sort=False).transform(\n        lambda s: s.rolling(window=LOOKBACK_RANGE, min_periods=LOOKBACK_RANGE).mean()\n    )\n    long_avg = rng.groupby(level='instrument_id', sort=False).transform(\n        lambda s: s.rolling(window=LOOKBACK_LONG, min_periods=LOOKBACK_LONG).mean()\n    )\n    compression = np.log((short_avg + EPS) / (long_avg + EPS))\n    compression = compression.clip(-2.0, 2.0)\n    close_std = close.groupby(level='instrument_id', sort=False).transform(\n        lambda s: s.rolling(window=LOOKBACK_STD, min_periods=LOOKBACK_STD).std()\n    )\n    energy = rng / (close_std + EPS)\n    energy = energy.replace([np.inf, -np.inf], np.nan)\n    energy_smooth = energy.groupby(level='instrument_id', sort=False).transform(\n        lambda s: s.rolling(window=3, min_periods=3).mean()\n    )\n    z_energy = energy_smooth.groupby(level='instrument_id', sort=False).transform(\n        lambda s: (s - s.rolling(window=LOOKBACK_LONG, min_periods=LOOKBACK_LONG).mean())\n        / (s.rolling(window=LOOKBACK_LONG, min_periods=LOOKBACK_LONG).std() + EPS)\n    )\n    z_energy = z_energy.clip(-4.0, 4.0)\n    body = (close - df['open'])\n    body_ratio = body / (rng + EPS)\n    body_smooth = body_ratio.groupby(level='instrument_id', sort=False).transform(\n        lambda s: s.rolling(window=5, min_periods=5).mean()\n    )\n    body_smooth = body_smooth.clip(-1.0, 1.0)\n    factor = (0.5 * norm_change + 0.5 * z_energy) + 0.75 * compression * (1.0 + 0.3 * body_smooth)\n    def _cs(series):\n        s = series.replace([np.inf, -np.inf], np.nan)\n        valid = s.notna()\n        out = pd.Series(np.nan, index=s.index, dtype=float)\n        if valid.sum() > 3:\n            ranked = s[valid].rank(pct=True)\n            out.loc[valid] = ranked - 0.5\n        return out\n    if isinstance(factor.index, pd.MultiIndex):\n        factor = factor.groupby(level='date', sort=False).transform(lambda x: _cs(x))\n    return factor\n",
+        "mechanism": "Combines short-vs-long range compression with a standardized range energy measure and a body-directional bias. norm_change captures signed log change in range; compression measures recent range expansion vs long-run average; z_energy is the z-scored range/close-std ratio; body_smooth is a smoothed close-open directional bias. The composite is cross-sectionally rank-standardized per date to produce a market-neutral signal.",
+        "fields": [
+          "open",
+          "high",
+          "low",
+          "close"
+        ],
+        "window": 60,
+        "kind": "STOCK_CROSS_SECTIONAL",
+        "clock": "close",
+        "timing": null
+      },
+      "evidence": [
+        {
+          "run": "public-pilot-contract-20261211",
+          "dataset": "CSI300",
+          "horizon": 10,
+          "model": "deepseek-v4-pro",
+          "phase": "repair",
+          "trial_status": "REPAIR_PARENT",
+          "development_period": [
+            "2017-01-01",
+            "2019-12-31"
+          ]
+        }
+      ],
+      "static_validation": "FAILED",
       "status": "ARCHIVED_CANDIDATE"
     },
     {
@@ -430,11 +464,11 @@
       },
       "evidence": [
         {
+          "run": "public-pilot-contract-20261211",
           "dataset": "CSI300",
           "horizon": 10,
           "model": "deepseek-v4-pro",
           "phase": "generation",
-          "run": "public-pilot-contract-20261211",
           "trial_status": "EXCESS_RESPONSE",
           "development_period": [
             "2017-01-01",
@@ -462,11 +496,11 @@
       },
       "evidence": [
         {
+          "run": "public-pilot-contract-20261211",
           "dataset": "CSI300",
           "horizon": 10,
           "model": "deepseek-v4-pro",
           "phase": "generation",
-          "run": "public-pilot-contract-20261211",
           "trial_status": "EXCESS_RESPONSE",
           "development_period": [
             "2017-01-01",
@@ -494,11 +528,11 @@
       },
       "evidence": [
         {
+          "run": "public-pilot-contract-20261211",
           "dataset": "CSI300",
           "horizon": 10,
           "model": "deepseek-v4-pro",
           "phase": "repair",
-          "run": "public-pilot-contract-20261211",
           "trial_status": "EVALUATED",
           "development_period": [
             "2017-01-01",
@@ -509,7 +543,62 @@
       "factor_id": "factor_c7eb2ce325a651fc",
       "source_sha256": "791924f9fa6731b6830473fc7f564df77c5aea5ac18d8e7b940ddd42764aa651",
       "static_validation": "PASSED",
-      "status": "DEVELOPMENT_EVALUATED"
+      "status": "DEVELOPMENT_EVALUATED",
+      "development_evaluation": {
+        "direction": -1,
+        "metrics": {
+          "ic": 0.0009066183537501447,
+          "icir": 0.0071050934871816135,
+          "mi": 0.029519833796733626,
+          "mi_dates": 663,
+          "rank_ic": 0.016185797695993702,
+          "rank_icir": 0.11782359419123226,
+          "valid_dates": 663
+        },
+        "coverage": {
+          "constant_date_fraction": 0.0,
+          "dates": 674,
+          "missing_fraction": 0.08459416409376054,
+          "names": 692,
+          "rows": 468342,
+          "valid_rows": 428723,
+          "zero_fraction": 0.0
+        }
+      }
+    },
+    {
+      "factor_id": "factor_d922372cdf2b971f",
+      "source_sha256": "84babdcb74a46c90d83ee5f990a26e58a0256cb390fb4d9e1e7dc609f010cc5f",
+      "definition": {
+        "code": "def range_compression_energy(df):\n    import numpy as np\n    import pandas as pd\n    EPS = 1e-9\n    SHORT = 5\n    LONG = 60\n    STD = 20\n    g = df.groupby(level='instrument_id', sort=False)\n    high = df['high']\n    low = df['low']\n    close = df['close']\n    rng = high - low\n    short_avg = g['high'].transform(lambda s: s.rolling(SHORT, min_periods=SHORT).mean()) - g['low'].transform(lambda s: s.rolling(SHORT, min_periods=SHORT).mean())\n    long_avg = g['high'].transform(lambda s: s.rolling(LONG, min_periods=LONG).mean()) - g['low'].transform(lambda s: s.rolling(LONG, min_periods=LONG).mean())\n    compression = np.log((short_avg + EPS) / (long_avg + EPS))\n    compression = compression.clip(-2.0, 2.0)\n    close_std = g['close'].transform(lambda s: s.rolling(STD, min_periods=STD).std())\n    energy = rng / (close_std + EPS)\n    energy = energy.replace([np.inf, -np.inf], np.nan)\n    energy_smooth = energy.groupby(level='instrument_id', sort=False).transform(lambda s: s.rolling(3, min_periods=3).mean())\n    z_energy = energy_smooth.groupby(level='instrument_id', sort=False).transform(\n        lambda s: (s - s.rolling(LONG, min_periods=LONG).mean()) / (s.rolling(LONG, min_periods=LONG).std() + EPS)\n    )\n    z_energy = z_energy.clip(-4.0, 4.0)\n    factor = 0.5 * z_energy + 0.75 * compression\n    if isinstance(factor.index, pd.MultiIndex):\n        factor = factor.groupby(level='date', sort=False).transform(\n            lambda s: s.rank(pct=True) - 0.5 if s.notna().sum() > 3 else s * np.nan\n        )\n    return factor\n",
+        "mechanism": "Captures range compression and volatility energy. Compression = log(short5 range avg / long60 range avg): negative when range contracts (coiling) and positive when expanding. Energy = range / 20d close std, z-scored over 60d. Factor combines both: high energy with expanding range signals breakout momentum; contracting range with low energy signals consolidation. Cross-sectionally ranked per date.",
+        "fields": [
+          "high",
+          "low",
+          "close"
+        ],
+        "window": 60,
+        "kind": "STOCK_CROSS_SECTIONAL",
+        "clock": "close",
+        "timing": null
+      },
+      "evidence": [
+        {
+          "run": "public-pilot-contract-20261211",
+          "dataset": "CSI300",
+          "horizon": 10,
+          "model": "deepseek-v4-pro",
+          "phase": "repair",
+          "trial_status": "REJECTED",
+          "development_period": [
+            "2017-01-01",
+            "2019-12-31"
+          ]
+        }
+      ],
+      "static_validation": "PASSED",
+      "ast_hash": "c0c04f2e97a10c36c5445f3d73c13e697280c0b7171990bba2ebb4437a8cb418",
+      "status": "ARCHIVED_CANDIDATE"
     },
     {
       "ast_hash": "774511c51859d6eb4f192b8948b77f69e88390afec65132771a7aebc617ba565",
@@ -526,11 +615,11 @@
       },
       "evidence": [
         {
+          "run": "public-pilot-contract-20261211",
           "dataset": "CSI300",
           "horizon": 10,
           "model": "deepseek-v4-pro",
           "phase": "generation",
-          "run": "public-pilot-contract-20261211",
           "trial_status": "EXCESS_RESPONSE",
           "development_period": [
             "2017-01-01",
@@ -561,12 +650,12 @@
       },
       "evidence": [
         {
+          "run": "public-pilot-contract-20261211",
           "dataset": "CSI300",
           "horizon": 10,
           "model": "deepseek-v4-pro",
           "phase": "generation",
-          "run": "public-pilot-contract-20261211",
-          "trial_status": "RESPONSE_ONLY",
+          "trial_status": "REPAIR_PARENT",
           "development_period": [
             "2017-01-01",
             "2019-12-31"
@@ -614,11 +703,11 @@
   "frozen_for_out_of_sample": 0,
   "model": "deepseek-v4-pro",
   "static_check_counts": {
-    "FAILED": 4,
-    "PASSED": 15
+    "PASSED": 16,
+    "FAILED": 5
   },
   "status_counts": {
-    "ARCHIVED_CANDIDATE": 18,
+    "ARCHIVED_CANDIDATE": 20,
     "DEVELOPMENT_EVALUATED": 1
   },
   "version": 1
