@@ -1,8 +1,6 @@
-.env.local
-.venv/
+.env*
 .local/
 __pycache__/
-*.pyc
-.pytest_cache/
-*.egg-info/
-dist/
+*.parquet
+*.sqlite3
+*.log
