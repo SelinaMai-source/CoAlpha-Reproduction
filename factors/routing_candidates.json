@@ -1,0 +1,40 @@
+{
+  "task": "head_pool_routing",
+  "base_framework": "474ba06406269bce2aa5626497c4e4611a7a5798",
+  "factors": [
+    {
+      "factor_id": "state_9a8b85b2b7241277",
+      "family": "payoff_location",
+      "levels": [
+        "VI",
+        "III"
+      ],
+      "definition": {
+        "code": "def factor(df):\n    import numpy as np\n    import pandas as pd\n    a = df['opening_spread'].astype(float)\n    b = df['post_entry_spread'].astype(float)\n    w = 20\n    ra = a.rolling(w, min_periods=w).mean()\n    rb = b.rolling(w, min_periods=w).mean()\n    sa = a.rolling(w, min_periods=w).std(ddof=0)\n    sb = b.rolling(w, min_periods=w).std(ddof=0)\n    denom = (sa + sb).replace(0.0, np.nan)\n    loc = (rb - ra) / denom\n    return loc.fillna(0.0).rename('factor')\n",
+        "mechanism": "Compares the recent mean location of post-entry spread versus opening spread, normalized by their combined rolling dispersion, so positive values favor expert B when its payoff location sits above A's after adjusting for spread variability.",
+        "fields": [
+          "opening_spread",
+          "post_entry_spread"
+        ],
+        "window": 20
+      },
+      "ast_hash": "64c4a4358585419bbec505f03a63dde7baf6f2e616e46edeac857a3f7ad93615",
+      "source_sha256": "e4f49c29a1145c3703493870f69ed0894b7357bac71bb83f564796f62a847fbc",
+      "status": "DEV_EVALUATED",
+      "training_phase_gate_met": false,
+      "availability": "previous confirmed close",
+      "missing_policy": "skip when any required history is missing",
+      "lineage": "relative location of matched opening and post-entry spreads"
+    }
+  ],
+  "audit": {
+    "text_model": "deepseek-v4-pro",
+    "verified_responses": 2,
+    "development_gate": "NO_QUALIFYING_PILOT",
+    "generation_events": [
+      "formula delivered",
+      "bounded repair response retained in local evidence"
+    ],
+    "historical_templates": "prior payoff and trend controls were evaluated separately"
+  }
+}
