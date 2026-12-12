@@ -200,6 +200,8 @@ def _cost(pricing, uncached, cached, output):
 class Client:
     def __init__(self, config, ledger, role):
         self.config, self.ledger, self.role = config, ledger, role
+        self.require_reconciled = False
+        self.validation_scope = None
 
     def gateway_usage_hint(self):
         """Report third-party account hints without deciding whether chat can run."""
@@ -217,6 +219,8 @@ class Client:
 
     def chat(self, system, prompt, identity, *, temperature=0.8, max_tokens=4096, thinking=False, json_mode=False):
         cfg = self.config
+        if self.validation_scope:
+            max_tokens = min(max_tokens, 4096)
         body = {"model": cfg.model, "messages": [{"role": "system", "content": system},
                                                 {"role": "user", "content": prompt}],
                 "max_tokens": max_tokens, "stream": False}
@@ -234,7 +238,9 @@ class Client:
         in_cap = len(json.dumps(body, ensure_ascii=False).encode()) + 256
         reservation = _cost(cfg.pricing, in_cap, 0, max_tokens) if cfg.pricing is not None else 0
         for attempt in range(3):
-            request, content, meta = self.ledger.start(self.role, request_key, reservation, cfg.concurrency)
+            request, content, meta = self.ledger.start(
+                self.role, request_key, reservation, cfg.concurrency, require_reconciled=self.require_reconciled,
+                validation_scope=self.validation_scope)
             if request is None:
                 return content, meta | {"cached": True}
             start = time.monotonic()
@@ -284,9 +290,17 @@ class Client:
                                    0 if known_rejection else None, http_status=error.code,
                                    gateway_class=gateway_class,
                                    elapsed_seconds=time.monotonic() - start)
-                raise Blocked("BLOCKED_API", f"Chat endpoint returned HTTP {error.code} ({gateway_class})") from None
+                raise Blocked("BLOCKED_MODEL" if error.code == 404 else "BLOCKED_API",
+                              f"Chat endpoint returned HTTP {error.code} ({gateway_class})") from None
+            except (TimeoutError, URLError) as error:
+                timeout = isinstance(error, TimeoutError) or isinstance(getattr(error, "reason", None), TimeoutError)
+                status = "API_TIMEOUT_UNCERTAIN" if timeout else "API_TRANSPORT_UNCERTAIN"
+                self.ledger.finish(request, "unknown", None, transport_status=status,
+                                   elapsed_seconds=time.monotonic() - start)
+                raise Blocked(status, "Transport ended before a verifiable provider receipt") from None
             except (OSError, KeyError, ValueError, TypeError, AttributeError, IndexError):
-                self.ledger.finish(request, "unknown", None, elapsed_seconds=time.monotonic() - start)
+                self.ledger.finish(request, "unknown", None, transport_status="API_RECEIPT_INVALID",
+                                   elapsed_seconds=time.monotonic() - start)
                 raise Blocked("API_RECONCILIATION_REQUIRED", "No verifiable response or billing metadata") from None
         raise Blocked("BLOCKED_API", "Chat retries exhausted")
 

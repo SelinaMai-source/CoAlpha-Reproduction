@@ -9,6 +9,7 @@ import time
 import numpy as np
 import pandas as pd
 
+from .contracts import SCHEMA_VERSION, TaskSpec, bind_run, framework_identity
 from .data import KEYS, OHLCV, paper_panel
 from .deep import DEEP_MODELS, WINDOW, DeepRegressor
 from .factor import Factor, Sandbox
@@ -248,33 +249,57 @@ def rolling(frame, calendar, spec, columns, *, estimator, step=126, checkpoint=N
     return pd.concat(out, ignore_index=True)
 
 
-def search_paper(root, profile, dataset, horizon, run_id, tuning=None):
+def paper_task(profile, horizon):
+    return TaskSpec(
+        "paper_reference" if profile == "paper_reference" else "method_reproduction",
+        {k: {"meaning": f"adjusted daily {k}", "unit": "adjusted shares" if k == "volume" else
+             "provider-adjusted local currency per share", "visible_at": "signal day D after close",
+             "history": 1, "role": "STOCK_INPUT"} for k in OHLCV},
+        {"role": "STOCK_FORWARD_RETURN", "meaning": "open[D+1+h] / open[D+1] - 1", "horizon": horizon,
+         "costs": "gross target; Qlib account deducts execution costs separately",
+         "normalization": "stock open-price ratio", "maturity": "after the exit open is observed"},
+        ["Panel is keyed by date and instrument_id. Search uses only mature train labels.",
+         "Calendar sessions determine entry and exit."],
+        ["A causal factor may predict cross-sectional differences in the target."])
+
+
+def search_paper(root, profile, dataset, horizon, run_id, tuning=None, *, parent_run_id=None,
+                 validation=False):
     out = root / ".local/runs" / profile / run_id
     base = read(root / "configs/profiles.json")[profile] | {
         "hierarchy": True, "evolution": True, "adaptive": True, "diversified": True,
     }
     spec = dataset_spec(root, dataset)
-    settings_from_run = base | (tuning or {})
+    config = base | (tuning or {})
     if dataset == "SP500":
-        settings_from_run["floors"] = [row[:-1] + [.012] for row in settings_from_run["floors"]]
-    client = reference_settings(root) if profile == "paper_reference" else settings(root, "paper")
+        config["floors"] = [row[:-1] + [.012] for row in config["floors"]]
+    if (out / "run_manifest.json").is_file() and not (out / "identity.json").is_file():
+        raise Blocked("RUN_IDENTITY_MISMATCH", "Legacy checkpoint is read-only. Assign a new run ID with a parent.")
+    client = reference_settings(root) if profile == "paper_reference" else settings(root, "paper", discover=False)
+    client.require_reconciled = True
+    if validation:
+        client.validation_scope = run_id
     sandbox = Sandbox(root)
     sandbox.probe()
     data, _, manifest = get_panel(root, profile, dataset, horizon, development_only=True)
     if profile == "paper_reference" and not manifest.get("exact_source_asserted"):
         raise Blocked("BLOCKED_DATA", "Reference profile requires verified original data provenance")
-    cfg = settings_from_run | {"dataset": dataset, "horizon": horizon, "model": client.config.model,
-                               "prompt_contract": CONTRACT_VERSION, "json_mode": profile == "deepseek_reproduction"}
-    if client.config.generation_max_tokens != 4096:
-        cfg["generation_max_tokens"] = client.config.generation_max_tokens
-    if client.config.generation_batch_size != 6:
-        cfg["generation_batch_size"] = client.config.generation_batch_size
-    if client.config.reasoning_effort is not None:
-        cfg["reasoning_effort"] = client.config.reasoning_effort
-    cfg["run_identity"] = digest([profile, run_id, cfg, manifest["development_sha256"]])
+    cfg = config | {"dataset": dataset, "horizon": horizon, "model": client.config.model,
+                    "prompt_contract": CONTRACT_VERSION, "json_mode": profile == "deepseek_reproduction",
+                    "generation_max_tokens": min(config["generation_max_tokens"], client.config.generation_max_tokens),
+                    "generation_batch_size": min(config["generation_batch_size"], client.config.generation_batch_size),
+                    "reasoning_effort": client.config.reasoning_effort, "minimal_live_validation": validation}
+    task = paper_task(profile, horizon)
+    input_hashes = {k: manifest[k] for k in ("development_sha256", "development_calendar_sha256")}
+    identity = bind_run(out / "identity.json", task=task, framework=framework_identity(root),
+                        data=input_hashes, config=cfg, parent=parent_run_id,
+                        model={"requested": client.config.model, "gateway_id": digest(client.config.endpoint),
+                               "evidence_scope": "gateway acknowledgement"})
+    cfg["run_identity"] = identity
     labels = data.known(*spec["train"], asof=pd.Timestamp(spec["train"][1]) + pd.Timedelta(days=1))
-    prompt = Prompts(root, OHLCV, horizon, "Paper profile: use STOCK_CROSS_SECTIONAL and clock=close.")
-    return Search(out, client, prompt, sandbox, {"stock": data.features()}, paper_fitness(labels), cfg).execute(profile)
+    prompts = Prompts(root, OHLCV, horizon, "Paper profile: use STOCK_CROSS_SECTIONAL and clock=close.")
+    return Search(out, client, prompts, sandbox, {"stock": data.features()}, paper_fitness(labels), cfg,
+                  task_spec=task).execute(profile)
 
 
 def evaluate(root, profile, dataset, horizon, run_id, estimator="LightGBM", *, allow_partial=False,
@@ -296,7 +321,15 @@ def evaluate(root, profile, dataset, horizon, run_id, estimator="LightGBM", *, a
         status = read(out / "status.json")
         if status["status"] != "COMPLETE" and not allow_partial:
             raise Blocked(status["status"], "Use explicit partial evaluation for interrupted search")
+        if not (out / "identity.json").is_file():
+            raise Blocked("RUN_IDENTITY_MISMATCH", "Legacy factor pool is forensic evidence only")
+        bound = read(out / "identity.json")
+        if (bound["framework"] != framework_identity(root) or bound["config"]["horizon"] != horizon
+                or bound["config"]["dataset"] != dataset):
+            raise Blocked("RUN_IDENTITY_MISMATCH", "Prediction must use the frozen framework, dataset and horizon")
         pool = read(out / "candidate_pool.json")
+        if any(x.get("review_status") != "REVIEW_PASSED" or x.get("task_hash") != bound["task_hash"] for x in pool):
+            raise Blocked("LOGIC_UNVERIFIED", "Frozen pool contains missing or unbound reviews")
         if not pool or (len(pool) < 20 and not allow_partial):
             raise Blocked("INSUFFICIENT_FACTOR_POOL", "Twenty frozen factors are required for a full paper row")
         freeze(out / "evaluation" / "factor_freeze.json", pool)
@@ -331,8 +364,10 @@ def evaluate(root, profile, dataset, horizon, run_id, estimator="LightGBM", *, a
         features = features.loc[features.member]
     sample = features.merge(panel.labels, on=KEYS, how="inner", validate="one_to_one")
     dest = out / "evaluation" / f"{comparator or 'CogAlpha'}-{estimator}"
-    identity = digest([provenance["bars_sha256"], horizon, comparator, columns, "rolling-v1"])
-    scores = rolling(sample, calendar, spec, columns, estimator=estimator,
+    identity = digest([provenance["bars_sha256"], provenance["calendar_sha256"], horizon, comparator, columns,
+                       framework_identity(root), file_hash(out / "candidate_pool.json") if not comparator else None])
+    step = read(root / "configs/profiles.json")[profile]["rolling_step"]
+    scores = rolling(sample, calendar, spec, columns, estimator=estimator, step=step,
                      checkpoint=dest / "folds", identity=identity)
     score_path = dest / "predictions.parquet"
     atomic(score_path, lambda path: scores.to_parquet(path, index=False))
@@ -361,7 +396,7 @@ def evaluate(root, profile, dataset, horizon, run_id, estimator="LightGBM", *, a
     return report
 
 
-def run_matrix(root, profile, experiment, run_id):
+def run_matrix(root, profile, experiment, run_id, *, parent_run_id=None):
     with (root / "docs/reproduction_matrix.csv").open(encoding="utf-8") as stream:
         rows = list(csv.DictReader(stream))
     if experiment == "all":
@@ -375,9 +410,9 @@ def run_matrix(root, profile, experiment, run_id):
     request_settings = {}
     if profile == "deepseek_reproduction":
         try:
-            api = settings(root, "paper").config
+            api = settings(root, "paper", discover=False).config
             if api.generation_max_tokens != 4096:
-                request_settings["generation_max_tokens"] = api.generation_max_tokens
+                request_settings["generation_max_tokens"] = min(4096, api.generation_max_tokens)
             if api.generation_batch_size != 6:
                 request_settings["generation_batch_size"] = api.generation_batch_size
             if api.reasoning_effort is not None:
@@ -406,9 +441,9 @@ def run_matrix(root, profile, experiment, run_id):
                     "hierarchy": True, "evolution": True, "adaptive": True, "diversified": True,
                 }
                 search_settings = defaults | tuning | request_settings
-                identity = digest([dataset, horizon, search_settings, CONTRACT_VERSION])[:20]
+                identity = digest([dataset, horizon, search_settings, CONTRACT_VERSION, framework_identity(root)])[:20]
                 search_id = f"{run_id[:64]}-search-{identity}"
-                _, status = search_paper(root, profile, dataset, horizon, search_id, tuning)
+                _, status = search_paper(root, profile, dataset, horizon, search_id, tuning, parent_run_id=parent_run_id)
                 if status != "COMPLETE":
                     raise Blocked(status, f"Search checkpoint: {search_id}")
                 evaluation = evaluate(root, profile, dataset, horizon, search_id, method)

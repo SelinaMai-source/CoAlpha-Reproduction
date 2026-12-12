@@ -1,0 +1,41 @@
+"""Bounded engineering live validation and a sanitized preflight receipt."""
+
+from datetime import datetime, timezone
+
+from .llm import settings
+from .paper import evaluate, search_paper
+from .state import Blocked, digest, write
+
+
+def live_validate(root, run_id, dataset, horizon, parent_run_id=None):
+    profile = "deepseek_reproduction"
+    out = root / ".local/runs" / profile / run_id
+    evidence = {"classification": "MINIMAL_LIVE_VALIDATION", "observed_utc": datetime.now(timezone.utc).isoformat(),
+                "run_id": run_id, "attempt_cap": 20, "max_tokens_per_request": 4096, "amount_cny": None}
+    try:
+        client = settings(root, "paper", discover=False)
+        uncertainty = client.ledger.uncertainty()
+        evidence |= {"model_requested": client.config.model, "gateway_id": digest(client.config.endpoint)[:16],
+                     "pending_billing": uncertainty,
+                     "pricing_status": "UNVERIFIED" if client.config.pricing is None else "CONFIGURED"}
+        if uncertainty:
+            raise Blocked("API_RECONCILIATION_REQUIRED", "Provider billing for existing requests is unresolved")
+        cfg = {"initial": 2, "initial_agents": 1, "parent_pool": 2, "pool_size": 2,
+               "generations": 1, "subcycle": 1, "leaders": ["creative"], "injection_size": 1}
+        factors, status = search_paper(root, profile, dataset, horizon, run_id, cfg, validation=True,
+                                       parent_run_id=parent_run_id)
+        if status != "COMPLETE":
+            raise Blocked(status, "The bounded search stopped before a complete validation")
+        generations = list((out / "generations").glob("creative-*.json"))
+        from .state import read
+        if not factors or not generations or not read(generations[0])["source_parents"]:
+            raise Blocked("NO_QUALIFIED_PARENT", "No approved fit parent for a complete live evolution")
+        sample = evaluate(root, profile, dataset, horizon, run_id, "Ridge", allow_partial=True)
+        if sample["measured"].get("account_status"):
+            raise Blocked(sample["measured"]["account_status"], "Prediction reached the account layer; account blocked")
+        evidence.update(status="MINIMAL_LIVE_VALIDATION_COMPLETE", candidates=len(factors),
+                        downstream_predictions_sha256=sample["score_sha256"])
+    except Blocked as exc:
+        evidence.update(status="LIVE_VALIDATION_BLOCKED", blocker=exc.status, reason=exc.reason)
+    write(out / "live_validation.json", evidence)
+    return evidence

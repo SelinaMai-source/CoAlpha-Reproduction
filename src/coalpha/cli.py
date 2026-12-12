@@ -10,11 +10,13 @@ from uuid import uuid4
 
 import pandas as pd
 
+from . import archive
 from .data import coverage
 from .factor import Factor, Sandbox
 from .llm import Ledger, call_http, configure, settings
 from .paper import evaluate, prepare, run_matrix, search_paper
 from .state import Blocked, atomic, read, write
+from .validation import live_validate
 
 PROFILES = ("paper_reference", "deepseek_reproduction")
 
@@ -141,6 +143,11 @@ def main(argv=None):
     diagnostic = sub.add_parser("doctor")
     diagnostic.add_argument("--probe-api", action="store_true")
     diagnostic.add_argument("--gateway-usage", action="store_true")
+    live = sub.add_parser("validate-live")
+    live.add_argument("--run-id", required=True, type=identifier)
+    live.add_argument("--dataset", default="CSI300")
+    live.add_argument("--horizon", type=int, choices=(10, 30), default=10)
+    live.add_argument("--parent-run-id", type=identifier)
     for name in ("prepare-data", "update-data"):
         cmd = sub.add_parser(name)
         cmd.add_argument("--profile", choices=PROFILES[:2], required=True)
@@ -156,11 +163,21 @@ def main(argv=None):
         cmd.add_argument("--run-id", type=identifier, required=True)
         cmd.add_argument("--dataset", default="CSI300")
         cmd.add_argument("--horizon", type=int, choices=(10, 30), default=10)
+        if name in ("reproduce", "resume", "mine"):
+            cmd.add_argument("--parent-run-id", type=identifier)
         if name in ("reproduce", "resume"):
             cmd.add_argument("--experiment", default="all")
         if name == "evaluate":
             cmd.add_argument("--model", choices=("LightGBM", "Ridge"), default="LightGBM")
             cmd.add_argument("--allow-partial", action="store_true")
+    for name in ("verify-archive", "compute-archive"):
+        arc = sub.add_parser(name)
+        arc.add_argument("--archive", type=Path, required=True)
+        if name == "compute-archive":
+            arc.add_argument("--factor-id", type=identifier, required=True)
+            arc.add_argument("--inputs", type=Path, required=True)
+            arc.add_argument("--output", type=Path, required=True)
+            arc.add_argument("--diagnostic", action="store_true")
     cmd = sub.add_parser("compute-frozen")
     cmd.add_argument("--frozen", type=Path, required=True)
     cmd.add_argument("--inputs", type=Path, required=True)
@@ -177,19 +194,28 @@ def main(argv=None):
         name = args.command
         if name == "doctor":
             result = doctor(root, args.probe_api, args.gateway_usage)
+        elif name == "validate-live":
+            result = live_validate(root, args.run_id, args.dataset, args.horizon, args.parent_run_id)
         elif name == "configure-llm":
             result = {"configuration": configure(root / ".env.local")}
         elif name in {"prepare-data", "update-data"}:
             result = prepare(root, args.profile, args.dataset, args.provider.resolve(), source=args.source,
                              exact=args.exact, update=name == "update-data", through=getattr(args, "through", None))
         elif name in {"reproduce", "resume"}:
-            result = run_matrix(root, args.profile, args.experiment, args.run_id)
+            result = run_matrix(root, args.profile, args.experiment, args.run_id, parent_run_id=args.parent_run_id)
         elif name == "mine":
-            found, state = search_paper(root, args.profile, args.dataset, args.horizon, args.run_id)
+            found, state = search_paper(root, args.profile, args.dataset, args.horizon, args.run_id,
+                                       parent_run_id=args.parent_run_id)
             result = {"status": state, "candidates": len(found)}
         elif name == "evaluate":
             result = evaluate(root, args.profile, args.dataset, args.horizon, args.run_id, args.model,
                               allow_partial=args.allow_partial)
+        elif name in {"verify-archive", "compute-archive"}:
+            manifest, rows = archive.load(args.archive)
+            result = archive.describe(root, manifest, rows)
+            if name == "compute-archive":
+                result |= archive.compute_one(root, manifest, rows, args.factor_id, args.inputs, args.output,
+                                              diagnostic=args.diagnostic)
         elif name == "compute-frozen":
             result = compute(root, args.frozen, args.inputs, args.output)
         elif name == "monitor":
@@ -203,6 +229,6 @@ def main(argv=None):
         print(json.dumps({"status": "INVALID_INPUT", "reason": str(error)}, ensure_ascii=False))
         return 2
     print(json.dumps(result, ensure_ascii=False, allow_nan=False, indent=2))
-    if isinstance(result, dict) and result.get("status") in {"BUDGET_EXHAUSTED", "BLOCKED_API"}:
+    if isinstance(result, dict) and result.get("status") in {"BUDGET_EXHAUSTED", "BLOCKED_API", "LIVE_VALIDATION_BLOCKED", "API_RECONCILIATION_REQUIRED"}:
         return 2
     return 0

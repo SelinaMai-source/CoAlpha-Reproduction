@@ -206,9 +206,10 @@ class Sandbox:
                 values = np.load(handle, allow_pickle=False)
             if values.shape != (len(data),) or values.dtype != np.dtype("float64") or np.isinf(values).any():
                 raise ValueError("Nonfinite or misaligned factor output")
-        return data[keys].assign(value=values)
+        observed = data[list(spec.fields)].notna().all(axis=1)
+        return data[keys].assign(value=np.where(observed, values, np.nan))
 
-    def validate_values(self, spec, frame, *, max_missing=.30):
+    def validate_values(self, spec, frame, *, max_missing=.30, enforce_window=False):
         result = self.compute(spec, frame)
         stat = coverage(result, keys=["date"] if spec.kind == "TIMING_DAY" else KEYS)
         if result.value.nunique() < 2 or stat["missing_fraction"] > max_missing:
@@ -228,9 +229,21 @@ class Sandbox:
                 if pd.api.types.is_bool_dtype(perturbed[col]):
                     perturbed.loc[future, col] = ~perturbed.loc[future, col]
                 elif pd.api.types.is_numeric_dtype(perturbed[col]):
-                    perturbed[col] = perturbed[col].astype(float)
-                    perturbed.loc[future, col] = perturbed.loc[future, col] * 1.31 + 1
+                    later = perturbed.loc[future, col]
+                    changed_later = later * (2 if pd.api.types.is_integer_dtype(later.dtype) else 1.31) + 1
+                    perturbed.loc[future, col] = changed_later.astype(later.dtype)
             changed = self.compute(spec, perturbed)
             np.testing.assert_allclose(changed.loc[changed.date.le(cut), "value"], expected,
                                        rtol=1e-9, atol=1e-12, equal_nan=True)
+            if enforce_window:
+                index = days.searchsorted(cut)
+                if index >= spec.window:
+                    window_start = days.iloc[index - spec.window + 1]
+                    limited = self.compute(spec, subset.loc[subset.date.ge(window_start)])
+                    expected_last = result.loc[result.date.eq(cut), "value"]
+                    try:
+                        np.testing.assert_allclose(limited.loc[limited.date.eq(cut), "value"], expected_last,
+                                                   rtol=1e-9, atol=1e-12, equal_nan=True)
+                    except AssertionError:
+                        raise ValueError("Actual dependency exceeds the declared window") from None
         return result, stat

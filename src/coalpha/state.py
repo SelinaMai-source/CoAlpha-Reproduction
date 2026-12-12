@@ -107,7 +107,13 @@ class Ledger:
         finally:
             conn.close()
 
-    def start(self, bucket, key, amount, concurrency, max_attempts=3):
+    def uncertainty(self):
+        with self.transaction() as conn:
+            rows = conn.execute("SELECT state, COUNT(*) FROM requests WHERE state IN ('unknown','inflight') GROUP BY state")
+            return dict(rows)
+
+    def start(self, bucket, key, amount, concurrency, max_attempts=3, *, require_reconciled=False,
+              validation_scope=None):
         with self.transaction() as conn:
             attempts = list(conn.execute(
                 "SELECT state,content,metadata FROM requests WHERE key=? ORDER BY id DESC", (key,)
@@ -128,6 +134,11 @@ class Ledger:
             active = conn.execute("SELECT count(*) FROM requests WHERE state='inflight'").fetchone()[0]
             if active >= concurrency:
                 raise Blocked("API_CONCURRENCY", "All configured request slots are reserved")
+            if require_reconciled and conn.execute("SELECT 1 FROM requests WHERE state = 'unknown' LIMIT 1").fetchone():
+                raise Blocked("API_RECONCILIATION_REQUIRED", "Reconcile pending gateway requests before further paid calls")
+            if validation_scope and conn.execute("SELECT COUNT(*) FROM requests WHERE json_extract(metadata,'$.validation_scope')=?",
+                                                 (validation_scope,)).fetchone()[0] >= 20:
+                raise Blocked("LIVE_REQUEST_LIMIT", "The live validation has used its 20 transport attempts")
             if not self.unlimited:
                 if conn.execute("""SELECT 1 FROM requests WHERE cost IS NULL AND
                                    (state='done' OR (state IN ('inflight','unknown') AND reserved=0))
@@ -140,16 +151,20 @@ class Ledger:
                 if summary.get(bucket, 0) + amount > limits[bucket] or sum(summary.values()) + amount > limits["total"]:
                     raise Blocked("BUDGET_EXHAUSTED", "The next request would exceed the remaining budget")
             result = conn.execute(
-                "INSERT INTO requests(bucket,key,reserved,state) VALUES(?,?,?,'inflight')", (bucket, key, amount)
+                "INSERT INTO requests(bucket,key,reserved,state,metadata) VALUES(?,?,?,'inflight',?)",
+                (bucket, key, amount, canonical({"validation_scope": validation_scope}))
             )
             return result.lastrowid, None, None
 
     def finish(self, request, state, cost, content=None, **metadata):
         with self.transaction() as conn:
-            conn.execute(
-                "UPDATE requests SET state=?,cost=?,content=?,metadata=? WHERE id=? AND state='inflight'",
-                (state, cost, canonical(content), canonical(metadata), request)
-            )
+            existing = conn.execute("SELECT metadata FROM requests WHERE id=? AND state='inflight'", (request,)).fetchone()
+            if existing:
+                tags = json.loads(existing[0] or "{}")
+                conn.execute(
+                    "UPDATE requests SET state=?,cost=?,content=?,metadata=? WHERE id=? AND state='inflight'",
+                    (state, cost, canonical(content), canonical(tags | metadata), request)
+                )
 
     def summary(self):
         with self.transaction() as conn:

@@ -1,14 +1,79 @@
 {
   "paper_reference": {
-    "paper": true, "model": "gpt-oss-120b", "seed": 34, "initial": 80,
-    "parent_pool": 32, "generations": 24, "subcycle": 8, "pool_size": 20,
-    "quantiles": [0.65, 0.8],
-    "floors": [[0.005, 0.005, 0.05, 0.05, 0.02], [0.01, 0.01, 0.1, 0.1, 0.02]]
+    "paper": true,
+    "model": "gpt-oss-120b",
+    "seed": 34,
+    "initial": 80,
+    "parent_pool": 32,
+    "generations": 24,
+    "subcycle": 8,
+    "pool_size": 20,
+    "quantiles": [
+      0.65,
+      0.8
+    ],
+    "floors": [
+      [
+        0.005,
+        0.005,
+        0.05,
+        0.05,
+        0.02
+      ],
+      [
+        0.01,
+        0.01,
+        0.1,
+        0.1,
+        0.02
+      ]
+    ],
+    "initial_agents": 13,
+    "elite_carry": 2,
+    "injection_every": 2,
+    "injection_size": 6,
+    "restart_size": 6,
+    "plateau_window": null,
+    "rolling_step": 126,
+    "generation_max_tokens": 4096,
+    "generation_batch_size": 6
   },
   "deepseek_reproduction": {
-    "paper": true, "seed": 34, "initial": 80, "parent_pool": 32,
-    "generations": 24, "subcycle": 8, "pool_size": 20,
-    "quantiles": [0.65, 0.8],
-    "floors": [[0.005, 0.005, 0.05, 0.05, 0.02], [0.01, 0.01, 0.1, 0.1, 0.02]]
+    "paper": true,
+    "seed": 34,
+    "initial": 80,
+    "parent_pool": 32,
+    "generations": 24,
+    "subcycle": 8,
+    "pool_size": 20,
+    "quantiles": [
+      0.65,
+      0.8
+    ],
+    "floors": [
+      [
+        0.005,
+        0.005,
+        0.05,
+        0.05,
+        0.02
+      ],
+      [
+        0.01,
+        0.01,
+        0.1,
+        0.1,
+        0.02
+      ]
+    ],
+    "initial_agents": 13,
+    "elite_carry": 2,
+    "injection_every": 2,
+    "injection_size": 6,
+    "restart_size": 6,
+    "plateau_window": null,
+    "rolling_step": 126,
+    "generation_max_tokens": 4096,
+    "generation_batch_size": 6
   }
 }

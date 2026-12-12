@@ -13,7 +13,7 @@ AGENTS = (
 )
 STYLES = ("light", "moderate", "creative", "divergent", "concrete")
 VERSION = "69387e2e227b031d7a76c1f7533a1c874efa96f1"
-CONTRACT_VERSION = "structured-json-v1"
+CONTRACT_VERSION = "structured-json-v2"
 RESPONSE = """Return one JSON object with a "factors" array. Each proposed factor has these keys:
 code (complete Python source with exactly one function of the form def name(df):; one argument,
 no type annotations, no default arguments, and define lookback constants inside the function),
@@ -21,7 +21,7 @@ mechanism (formula and economic explanation),
 fields (whitelist names actually used), window (largest lookback in trading sessions),
 kind (STOCK_CROSS_SECTIONAL, CONDITIONAL_STOCK or TIMING_DAY), clock (close or open),
 timing (optional timing classification for TIMING_DAY, otherwise null).
-Return exactly the requested number of factors. Use escaped newlines in code strings. No markdown.
+Follow the final task contract for actual envelope and IDs. Use escaped newlines in code strings. No markdown.
 Use only nonnegative lags, past-only transforms and the supplied fields. Preserve the input index.
 For stock signals, the MultiIndex level names are date and instrument_id. Group rolling operations
 by instrument_id. Cross-sectional transforms must group by date. For timing, use a unique date index.
@@ -91,7 +91,7 @@ class Prompts:
                       "The function receives the full panel indexed by (date, instrument_id). "
                       "Time series operations must group by instrument_id and cross-sectional operations by date.")
             return (text + "\n"
-                    + layout + ' Return only a JSON object {"pass": true or false, "reason": "concise conclusion"}.')
+                    + layout + ' Use the required identity-bound review response shown in the final task contract.')
         return text + "\n" + self.extra + "\nRepair exactly one factor.\n" + RESPONSE
 
 
