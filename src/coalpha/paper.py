@@ -17,7 +17,7 @@ from .fitness import metrics
 from .llm import reference_settings, settings
 from .prompts import CONTRACT_VERSION, Prompts
 from .search import Search, paper_fitness
-from .state import Blocked, atomic, digest, file_hash, freeze, read, write
+from .state import Blocked, atomic, digest, file_hash, freeze, lock, read, write
 
 
 def dataset_spec(root, dataset):
@@ -397,8 +397,28 @@ def evaluate(root, profile, dataset, horizon, run_id, estimator="LightGBM", *, a
 
 
 def run_matrix(root, profile, experiment, run_id, *, parent_run_id=None):
-    with (root / "docs/reproduction_matrix.csv").open(encoding="utf-8") as stream:
+    table = root / "docs/reproduction_matrix.csv"
+    with table.open(encoding="utf-8") as stream:
         rows = list(csv.DictReader(stream))
+    base = root / ".local/runs" / profile
+    directory = base / f"{run_id}-matrix"
+    identity = directory / "identity.json"
+    with lock(directory / "run.lock"):
+        old_paths = [base / f"{run_id}-{row['experiment_id']}" for row in rows]
+        if not identity.is_file() and (any(path.exists() for path in old_paths)
+                                      or any(base.glob(f"{run_id}-search-*"))):
+            raise Blocked("RUN_IDENTITY_MISMATCH", "Legacy matrix is read-only. Use a new matrix run ID with a parent.")
+        snapshot = {"schema_version": SCHEMA_VERSION, "framework": framework_identity(root),
+                    "matrix_sha256": file_hash(table), "profile_sha256": file_hash(root/"configs/profiles.json"),
+                    "datasets_sha256": file_hash(root/"configs/datasets.json"),
+                    "profile": profile, "parent_run_id": parent_run_id}
+        if identity.is_file() and read(identity) != snapshot:
+            raise Blocked("RUN_IDENTITY_MISMATCH", "Matrix config or framework changed. Use a new run ID.")
+        freeze(identity, snapshot)
+        return _run_matrix(root, profile, experiment, run_id, parent_run_id, rows)
+
+
+def _run_matrix(root, profile, experiment, run_id, parent_run_id, rows):
     if experiment == "all":
         prime = next(row for row in rows if row["experiment_id"] == "T1-22")
         targets = [prime, *(row for row in rows if row is not prime)]

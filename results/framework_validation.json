@@ -1,6 +1,6 @@
 {
   "code_alignment": "IMPLEMENTED_WITH_DOCUMENTED_ASSUMPTIONS",
-  "engineering": {"passed": 39, "skipped": 0, "fixture_classification": "ENGINEERING_TEST", "h2_starts": [1,3,5,7], "h8_starts": [1]},
+  "engineering": {"passed": 40, "skipped": 0, "fixture_classification": "ENGINEERING_TEST", "h2_starts": [1,3,5,7], "h8_starts": [1]},
   "minimal_live": {"status": "LIVE_VALIDATION_BLOCKED", "reason": "API_RECONCILIATION_REQUIRED", "max_new_attempts": 20, "max_tokens_per_request": 4096, "new_paid_attempts": 0, "billing_unknown_requests": 10, "pricing_cny": null, "model": "deepseek-v4-pro", "model_evidence": "gateway acknowledgement in historical receipts"},
   "paper_scale": {"reference_complete": 0, "cogalpha_main_actual_complete": 0, "ablation_actual_complete": 0, "historical_substitute_comparators_complete": 22, "blockers": ["BLOCKED_MODEL", "BLOCKED_DATA", "LIVE_VALIDATION_BLOCKED"]}
 }

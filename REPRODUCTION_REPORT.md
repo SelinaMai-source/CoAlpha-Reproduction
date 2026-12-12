@@ -9,7 +9,7 @@ ACL 规格已拆为 69 项。运行清单对每个 profile 保存论文引用值
 | 层次 | 本轮状态 | 证据 |
 |---|---|---|
 | 论文描述与代码 | 主流程与调用规格已核对。子周期重启父池、经验分位等值、MI 算法与滚动窗口细节为显式实现假设 | [逐项对齐](docs/paper_alignment.csv) · [假设](docs/paper_assumptions.md) |
-| 工程测试 | 39 项通过，包含 H=2 与 H=8 的实际边界行为、绑定审核、20 次传输上限、缓存、因子隔离和 PIT | [工程证据](results/framework_validation.json) |
+| 工程测试 | 40 项通过，包含 H=2 与 H=8 的实际边界行为、绑定审核、20 次传输上限、缓存、因子隔离和 PIT | [工程证据](results/framework_validation.json) |
 | 真实最小完整流程 | `LIVE_VALIDATION_BLOCKED`。私有账本有 10 笔已有待核账，新增模型传输 0 次。真实行情诊断在 60 只证券上产生 13,174 条滚动 Ridge 预测，沙箱验证通过 | [真实行情诊断](results/framework_real_data_diagnostic.json) |
 | 论文正式规模 | 原模型条件完成 0 项，主方法和消融 actual 均为 0。原模型授权运行条件和原数据版本待补 | [历史逐行状态](results/experiment_status.csv) |
 

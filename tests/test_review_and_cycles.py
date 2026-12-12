@@ -233,3 +233,28 @@ def test_plateau_closes_actual_cycle(tmp_path):
     runner.run_paper()
     close = read(tmp_path / "cycles/creative-01-end.json")
     assert close["reason"] == "plateau" and close["last_generation"] == 4
+
+
+def test_matrix_legacy_is_read_only_and_version_changes_require_new_id(tmp_path, monkeypatch):
+    import shutil
+    from coalpha import paper
+
+    for name in ("docs/reproduction_matrix.csv", "configs/profiles.json", "configs/datasets.json"):
+        (tmp_path / name).parent.mkdir(exist_ok=True)
+        shutil.copyfile(ROOT / name, tmp_path / name)
+    def controlled(*args):
+        return {"ENGINEERING_TEST": True}
+    monkeypatch.setattr(paper, "_run_matrix", controlled)
+    old = tmp_path / ".local/runs/deepseek_reproduction/old-T1-22"
+    old.mkdir(parents=True)
+    receipt = old / "matrix_status.json"
+    receipt.write_text('{"status": "historic"}')
+    with pytest.raises(Blocked, match="Legacy matrix is read-only"):
+        paper.run_matrix(tmp_path, "deepseek_reproduction", "T1-22", "old")
+    assert receipt.read_text() == '{"status": "historic"}'
+    for experiment in ("T1-22", "T3-01"):
+        assert paper.run_matrix(tmp_path, "deepseek_reproduction", experiment, "new", parent_run_id="old")
+    cfg = tmp_path / "configs/profiles.json"
+    cfg.write_text(cfg.read_text() + "\n")
+    with pytest.raises(Blocked, match="changed"):
+        paper.run_matrix(tmp_path, "deepseek_reproduction", "T1-22", "new", parent_run_id="old")
