@@ -1,0 +1,21 @@
+{
+  "schema_version": 2,
+  "mode": "routing_research",
+  "observation": "date",
+  "fields": {
+    "g_flow": {"meaning": "Matched high-minus-low opening gap by a historical flow input", "unit": "decimal price return", "visible_at": "after the last required cohort outcome becomes known", "history": 60, "role": "STATE_INPUT"},
+    "p_flow": {"meaning": "Matched high-minus-low post-entry net outcome on the same flow cohorts", "unit": "decimal net return", "visible_at": "after the last required cohort outcome becomes known", "history": 60, "role": "STATE_INPUT"},
+    "g_seal": {"meaning": "Matched high-minus-low opening gap by a historical seal input", "unit": "decimal price return", "visible_at": "after the last required cohort outcome becomes known", "history": 60, "role": "STATE_INPUT"},
+    "p_seal": {"meaning": "Matched high-minus-low post-entry net outcome on the same seal cohorts", "unit": "decimal net return", "visible_at": "after the last required cohort outcome becomes known", "history": 60, "role": "STATE_INPUT"},
+    "outside_reference_fraction": {"meaning": "Fraction of available observations outside the past reference range", "unit": "fraction 0 to 1", "visible_at": "after previous session close", "history": 1, "role": "STATE_INPUT"},
+    "normalized_location_shift": {"meaning": "Location shift relative to the past reference distribution", "unit": "training interquartile ranges", "visible_at": "after previous session close", "history": 1, "role": "STATE_INPUT"}
+  },
+  "objective": {"role": "EXPERT_B_MINUS_A", "meaning": "Mean paired net B minus A over 20 eligible entry sessions", "horizon": 20, "costs": "Includes each expert's realized execution costs", "normalization": "Fixed reference capital agreed by the caller", "maturity": "Latest maturity time among all required cohort results"},
+  "comparison": {
+    "A": "Original expert using a complete input set",
+    "B": "Same expert retrained after removing one designated input",
+    "only_difference": "Presence of the designated input in that expert; all other choices are fixed"
+  },
+  "facts": ["One row per date. The matched high/low input pairs describe market cohorts and do not represent A or B."],
+  "hypotheses": ["A historical gap or post-entry pattern may predict the value of removing the designated input."]
+}

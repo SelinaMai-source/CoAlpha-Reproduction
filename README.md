@@ -2,6 +2,8 @@
 
 CogAlpha ACL 2026 因子挖掘与复现框架，提供固定数据口径、受限因子执行、搜索检查点和实验记录。 [数据接口](docs/data_interface.md) · [论文规格](docs/paper_spec.md) · [逐行矩阵](docs/reproduction_matrix.csv) · [实际结果](REPRODUCTION_REPORT.md)
 
+框架维护和档案固定版本用法见 [分支说明](docs/BRANCHES.md)，日期级研究另见 [适配说明](docs/ROUTING_CAMPAIGN.md)。
+
 实际生成的候选与验证状态存放在 [因子_v1](https://github.com/SelinaMai-source/CoAlpha-Reproduction/tree/%E5%9B%A0%E5%AD%90_v1/factors)。
 
 ## 服务器快速开始

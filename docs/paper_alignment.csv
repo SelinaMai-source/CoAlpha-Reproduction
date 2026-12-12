@@ -1,0 +1,24 @@
+section,paper_intent,entry_and_source,invoked,finding_type,resolution,verification,actual_evidence,remaining_limit
+"3.1,A.1",七层共 21 个任务 agent,prompts.AGENTS → Search.run_paper,主入口默认启用；选择 13 名初始化,ASSUMPTION,保留层级；固定种子调度和无层级开关,test_ablation_bypasses_generation_hooks,替身测试可见调用,作者未公开初池调度源码
+"3.2,A.2",五种指导改写,Prompts.guide → Search.generate,启用时每次生成先改写,RETAINED,保留模板；五种风格按种子与位置分配,test_cycle_restarts_and_parent_sources,工程覆盖请求路径,未完成真实全 agent 调度
+"3.3,A.3",代码质量检查、逻辑审核,Search.check → contracts.reviews,两次审查后才进入 fitness,IMPLEMENTATION_ERROR,必须精确匹配 ID、源码、合同和枚举,test_review_gate_blocks_bad_candidates_from_parents_and_archive,旧阶段的审核回执只可作为历史证据,离线替身无法验证真实模型的经济判断
+"3.3,A.3",代码修复和逻辑改进,Search.check → Prompts.quality → contracts.replacement,按失败角色调用；最多两次,IMPLEMENTATION_ERROR,修复绑定旧源码；新版本全重审,test_repair_repeats_local_and_logic_review,ENGINEERING_TEST,模型调用待核账
+"3.3,A.3",缺失与 PIT 检查,Factor.validate → Sandbox.validate_values,真实限定字段；两点前缀、扰动和窗口,RETAINED,缺失当前输入保留 NA；验证窗口及真沙箱,test_real_isolation_and_group_boundary;test_bounded_window_and_missing_input_is_not_zero,framework_real_data_diagnostic.json,时序验证不能替代供应商公告级 PIT
+"3.4,B.3",五项截面 fitness,fitness.signed → Search.sort,只有技术与逻辑通过才测,RETAINED,训练成熟标签；日截面 Pearson、Spearman、IR 和 MI,test_metrics_pool_and_blocks,真实既有公式测数值路径,方向和三近邻 MI 为可复现实装假设
+3.4,65%/80% 分位及绝对下限,fitness.select；configs/profiles.json,各指标单独筛选,ASSUMPTION,含等号；S&P500 的 MI 下限为 .012,test_metrics_pool_and_blocks,工程检验,极小样本和相等值口径为实现选择
+"4.1,B.4",初池请求 80；父池最多 32；三操作目标 96,Search._batch/ run_leader；configs/profiles.json,只按有效父代生成；请求与返回分开计数,RETAINED,记录请求/返回/技术/合格/精英；保留短缺,test_cycle_restarts_and_parent_sources,正式主运行尚未完成,96 是父池满额时的演化槽
+3.5,成功与失败反馈,Search.feedback → Search.run_leader,adaptive 开关控制；仅开发反馈,IMPLEMENTATION_ERROR,把失败审查或失败公式送入开发反馈,test_cycle_restarts_and_parent_sources,替身验证有无调用,摘要词句由模型生成
+3.6,突变、交叉、交叉后突变,Search.evolve → Search._batch,逐代按真实父代组合,RETAINED,组合二阶段分别冻结生成与审核,test_cycle_restarts_and_parent_sources,ENGINEERING_TEST,单父无法执行交叉
+"3.4,B.4",前代两名精英与全局精英档案,Search.run_leader / fitness.freeze_pool,逐代继承并保留血缘,RETAINED,跨子周期精英可追溯,test_cycle_restarts_and_parent_sources,ENGINEERING_TEST,全局精英代表数取前 20
+"4.1,B.4",每两代注入,Search.run_leader；profiles,偶数代或无父代回退,ASSUMPTION,初始池之外记录注入和数量,test_cycle_restarts_and_parent_sources,ENGINEERING_TEST,每次六条和无父代补种为实现约定
+"4.1,B.4,B.8",24 代和 8 代子周期,Search.run_leader → cycles/*.json,重新发起搜索并重建父池,IMPLEMENTATION_ERROR,用上一周期精英与经审查的新种子启动,test_cycle_restarts_and_parent_sources,H=2 四次，H=8 一次,边界父池规则是实现假设
+B.4,预设代数和可选平台早停,Search.run_leader；profiles,plateau_window 非空才调用,DORMANT,固定两窗口与 .001 阈值，默认完整代数,test_plateau_closes_actual_cycle,ENGINEERING_TEST,早停窗口长度未固定公开
+"4.1,B.1",按数据集训练/验证/测试时间,paper.dataset_spec；configs/datasets.json,真实入口统一切分，历史验证保留,RETAINED,搜索不看验证或测试收益；固定超参,test_label_exchange_shift_and_maturity,数据清单和 22 项比较器,论文未公开原超参选择全过程
+"B.1,B.3",开盘收益标签与可知时点,data.paper_panel / Panel.known,交换日历对齐与成熟后解锁,ASSUMPTION,D+1 到 D+1+h 的开盘比值,test_halt_and_missing_quote_are_retained_for_label_accounting,framework_real_data_diagnostic.json,标签是毛收益，成交成本在账户扣除
+B.4,滚动步长 126,paper.rolling,训练只读已成熟数据,RETAINED,预测检查点绑定配置、数据、模型与冻结因子,test_label_exchange_shift_and_maturity,真实 Ridge 诊断和既有比较器,折窗长度和填补为固定实现
+"4.1,B.4",LightGBM 与 Ridge,paper.model / evaluate,正式入口调用；独立比较器配置分开,RETAINED,保留参数；对原始与替代资源分类,paper.model; framework_real_data_diagnostic.json,22 条比较器与真实 Ridge 诊断,原模型权重和 GPU 未取得
+"B.2,B.3",Qlib Top50/Drop5、开盘、成本及 AER/IR,paper.evaluate → qlib_bridge,账户参数在真实比较器中已执行,RETAINED,论文 actual 独立保存，失败有 account 状态,results/experiment_status.csv,22 个真实替代比较器账户,本轮未执行主方法账户
+"4.1,B.5",默认 gpt-oss-120b,llm.reference_settings / settings,参考模型与 DeepSeek 配置分开,EVIDENCE_MISSING,原模型须有授权运行器与数据,results/framework_validation.json,历史回执仅网关证据,原模型、数据及实际金额另待证据
+本项目,日期级匿名 A/B,routing_campaign.Campaign → contracts.TaskSpec,独立适配器有明确任务语义,RESEARCH_EXTENSION,共享审核、版本、隔离计算；日期级 fitness 单独提供,test_review_gate_blocks_bad_candidates_from_parents_and_archive,历史 V2 阶段档案,不等同于论文原实验或交易采用
+本项目,断点、模型身份、版本和归档,contracts.bind_run / Ledger.start / archive,恢复读取固定运行身份，档案不载入代码,IMPLEMENTATION_ERROR,新源码要求新身份；缓存请求避免重复付费,test_missing_ab_semantics_and_identity_restart;test_scope_counts_failed_transports_and_cached_replies,历史迁移清单,旧档案部分生成版本未知
+4.2–4.7,正式论文规模实际结果,paper.run_matrix；results/experiment_status.csv,参考配置可执行；主方法有真实外部阻塞,EVIDENCE_MISSING,比较器与主方法及消融独立统计,results/framework_validation.json,参考与主方法 actual 0,原模型、数据与算力预算有待核验

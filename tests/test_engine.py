@@ -185,13 +185,15 @@ def test_halt_and_missing_quote_are_retained_for_label_accounting():
 def test_quality_order_and_incomplete_review_do_not_trigger_code_repair(tmp_path, complete):
     from coalpha.prompts import Prompts
     from coalpha.search import Search
+    from coalpha.paper import paper_task
 
     events = []
     panel, _ = stock_data()
     spec = {"code": "def signal(df):\n    return df.close", "mechanism": "close", "fields": ["close"], "window": 1}
 
     class LocalRunner:
-        def validate_values(self, factor, frame):
+        def validate_values(self, factor, frame, *, enforce_window):
+            assert enforce_window
             events.append("local")
             return frame.assign(value=frame.close), {"rows": len(frame)}
 
@@ -199,16 +201,33 @@ def test_quality_order_and_incomplete_review_do_not_trigger_code_repair(tmp_path
         def chat(self, system, prompt, identity, **options):
             events.append(identity[-1][-1])
             assert options["json_mode"]
-            text = '{"pass": true, "reason": "verified"}' if complete else ""
-            return {"text": text, "complete": complete}, {"finish_reason": "stop" if complete else "length"}
+            import json
+            response = json.loads(prompt.splitlines()[-1])["required_response"]
+            for item in response["reviews"]:
+                item.update(verdict="PASS", reason="verified")
+            return {"text": json.dumps(response) if complete else "", "complete": complete}, {
+                "finish_reason": "stop" if complete else "length", "model": "fixture", "response_id": "test"}
 
     prompts = Prompts(ROOT, ("close",), 10)
     prompt = prompts.generate("market_cycle", 1)
     assert 'JSON object with a "factors" array' in prompt
     assert "Output format specification" not in prompt
     search = Search(tmp_path, ReviewClient(), prompts, LocalRunner(), {"stock": panel}, lambda *_: {},
-                    {"run_identity": "one", "json_mode": True})
+                    {"run_identity": "one", "json_mode": True, "model": "fixture"}, task_spec=paper_task("paper_reference", 10))
     row = search.check(["test", 0], spec, "market_cycle", (), "initial", {})
     assert events == (["local", "code_quality_agent", "judge_agent"] if complete else ["local", "code_quality_agent"])
-    assert row["status"] == ("EVALUATED" if complete else "REVIEW_RESPONSE_INVALID")
+    assert row["status"] == ("EVALUATED" if complete else "LOGIC_UNVERIFIED")
     assert next(search.gates.glob("*.json")).is_file()
+
+
+def test_bounded_window_and_missing_input_is_not_zero():
+    runner = sandbox()
+    data, dates = stock_data()
+    false_bound = Factor("def signal(df):\n    return df.close.groupby(level='instrument_id').diff(2)",
+                         "Two-session change declared as two observations", ("close",), 2)
+    with pytest.raises(ValueError, match="dependency exceeds"):
+        runner.validate_values(false_bound, data, enforce_window=True)
+    data.loc[data.date.eq(dates[5]), "close"] = np.nan
+    fill = Factor("def signal(df):\n    return df.close.fillna(0)", "Exercise the raw input mask", ("close",), 1)
+    one = runner.compute(fill, data)
+    assert one.loc[one.date.eq(dates[5]), "value"].isna().all()
