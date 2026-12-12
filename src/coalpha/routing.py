@@ -35,8 +35,9 @@ def prompt(family, feedback=None, repair=None):
     }, ensure_ascii=False, sort_keys=True)
 
 
-def definition(payload, family):
-    if family not in FAMILIES or not isinstance(payload, dict):
+def definition(payload, family, *, allowed=None):
+    fields = FAMILIES.get(family) if allowed is None else tuple(allowed)
+    if not fields or not isinstance(payload, dict):
         raise ValueError('Unknown mechanism family or invalid definition')
     if payload.get('task') == TASK and payload.get('family') == family and isinstance(payload.get('schema'), dict):
         payload = payload['schema']
@@ -52,7 +53,7 @@ def definition(payload, family):
     if type(window) is not int or not 1 <= window <= 120:
         raise ValueError('Expected a trailing window between 1 and 120 dates')
     factor = Factor.from_dict(payload | {'window': window, 'kind': 'TIMING_DAY', 'clock': 'close'})
-    tree, _ = factor.validate(FAMILIES[family])
+    tree, _ = factor.validate(fields)
     fn = next(n for n in tree.body if isinstance(n, ast.FunctionDef))
     writes = [n.id for n in ast.walk(fn) if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store)]
     constants = {statement.targets[0].id: statement.value for statement in fn.body
