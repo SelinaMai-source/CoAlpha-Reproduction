@@ -18,5 +18,13 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
+      - name: Install the pinned TA-Lib native library
+        run: |
+          archive="$RUNNER_TEMP/ta-lib_0.6.4_amd64.deb"
+          curl --fail --silent --show-error --location --retry 3 --connect-timeout 10 --max-time 180 \
+            https://github.com/TA-Lib/ta-lib/releases/download/v0.6.4/ta-lib_0.6.4_amd64.deb --output "$archive"
+          printf '%s  %s\n' 73b46ce1c8dd879950088ed29a32807e7bd00528624392abffa9b2e8a7b6f097 "$archive" | sha256sum --check
+          sudo dpkg -i "$archive"
+          sudo ldconfig
       - run: python -m pip install -r requirements-lock.txt pytest==9.1.1
       - run: python -m pytest -q

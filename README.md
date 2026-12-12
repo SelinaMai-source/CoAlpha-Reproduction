@@ -8,7 +8,7 @@ CogAlpha ACL 2026 因子挖掘与复现框架，提供固定数据口径、受�
 
 ## 服务器快速开始
 
-在仓库根目录执行。项目环境使用 Python 3.13 和 ZyQuant 2.0.10。论文 Qlib 环境单独使用 Python 3.10 和 `requirements-qlib-lock.txt`。
+在仓库根目录执行。项目环境使用 Python 3.13 和 ZyQuant 2.0.10。安装 Python 依赖前先准备 TA-Lib 原生库 v0.6.4。Ubuntu x86-64 按工程工作流使用固定的原生发行包及 SHA-256。论文 Qlib 环境单独使用 Python 3.10 和 `requirements-qlib-lock.txt`。 [TA-Lib 官方发行包](https://github.com/TA-Lib/ta-lib/releases/tag/v0.6.4)
 
 ```bash
 mkdir -p .local/downloads
