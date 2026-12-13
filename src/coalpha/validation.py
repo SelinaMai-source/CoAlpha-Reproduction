@@ -34,6 +34,12 @@ def live_validate(root, run_id, dataset, horizon, parent_run_id=None):
         generations = list((out / "generations").glob("creative-*.json"))
         if not factors or not generations or not read(generations[0])["source_parents"]:
             raise Blocked("NO_QUALIFIED_PARENT", "No approved fit parent for a complete live evolution")
+        generation = read(generations[0])
+        if not generation.get("realized_evolution_children"):
+            raise Blocked("NO_QUALIFIED_CHILD", "No evolutionary child completed review, execution and fitness")
+        feedback = out/"feedback"/f"{digest([['creative',1,'generation',1],'effective'])}.json"
+        if not feedback.is_file() or read(feedback)["status"] != "VERIFIED_MODEL_ANALYSIS":
+            raise Blocked("FEEDBACK_NOT_VERIFIED", "No model analysis bound to the effective parent sample")
         sample = evaluate(root, profile, dataset, horizon, run_id, "Ridge", allow_partial=True)
         if sample["measured"].get("account_status"):
             raise Blocked(sample["measured"]["account_status"], "Prediction reached the account layer; account blocked")

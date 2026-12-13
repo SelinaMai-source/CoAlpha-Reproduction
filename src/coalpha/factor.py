@@ -305,6 +305,20 @@ class Sandbox:
             changed = self.compute(spec, perturbed)
             np.testing.assert_allclose(changed.loc[changed.date.le(cut), "value"], expected,
                                        rtol=1e-9, atol=1e-12, equal_nan=True)
+            if spec.stock_scope == "member_panel" and MEMBER_SCOPE in subset:
+                # Current nonmembers have no lawful influence on the current member cross-section.
+                probe = subset.copy()
+                nonmembers_today = probe.date.eq(cut) & ~probe[MEMBER_SCOPE].fillna(False)
+                for field in spec.fields:
+                    if pd.api.types.is_numeric_dtype(probe[field]):
+                        probe.loc[nonmembers_today, field] = probe.loc[nonmembers_today, field] * 2 + 1
+                altered = self.compute(spec, probe)
+                today = truncated.date.eq(cut)
+                try:
+                    np.testing.assert_allclose(altered.loc[today, "value"], truncated.loc[today, "value"],
+                                               rtol=1e-9, atol=1e-12, equal_nan=True)
+                except AssertionError:
+                    raise ValueError("The current member cross-section depends on a current nonmember") from None
             if enforce_window and spec.dependency != "recursive":
                 index = days.searchsorted(cut)
                 if index >= spec.window:

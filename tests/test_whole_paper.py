@@ -219,3 +219,30 @@ def test_export_isolated_current_and_historical_status(tmp_path):
     assert statuses["comparator"]["COMPLETE"]==statuses["main"]["COMPLETE"]==1
     assert "--run-id new --parent-run-id prior" in (tmp_path/"report.md").read_text()
     assert len(export.collect(tmp_path,"new","prior"))==138
+
+
+@pytest.mark.parametrize(("child_count","feedback_status","expected"),[
+    (0,"VERIFIED_MODEL_ANALYSIS","NO_QUALIFIED_CHILD"),
+    (1,"FORMAT_FALLBACK","FEEDBACK_NOT_VERIFIED"),
+    (1,"VERIFIED_MODEL_ANALYSIS",None),
+])
+def test_live_closure_requires_child_and_bound_feedback(tmp_path,monkeypatch,child_count,feedback_status,expected):
+    from types import SimpleNamespace
+    from coalpha import validation
+    from coalpha.state import digest
+
+    ledger=SimpleNamespace(uncertainty=lambda:{},scope_summary=lambda _:{"transport_attempts":7})
+    client=SimpleNamespace(ledger=ledger,config=SimpleNamespace(model="fixture",endpoint="fixture",pricing=(1,0,2)))
+    monkeypatch.setattr(validation,"settings",lambda *args,**kwargs:client)
+    out=tmp_path/".local/runs/deepseek_reproduction/demo"
+    write(out/"generations/creative-01.json",{"source_parents":["parent"],"realized_evolution_children":child_count})
+    feedback=digest([["creative",1,"generation",1],"effective"])
+    write(out/"feedback"/f"{feedback}.json",{"status":feedback_status})
+    monkeypatch.setattr(validation,"search_paper",lambda *args,**kwargs:(["parent"],"COMPLETE"))
+    def evaluate(*args,**kwargs):
+        assert expected is None
+        return {"measured":{},"score_sha256":"test-evidence"}
+    monkeypatch.setattr(validation,"evaluate",evaluate)
+    actual=validation.live_validate(tmp_path,"demo","CSI300",10)
+    assert actual.get("blocker")==expected and actual["transport_attempts"]==7
+    assert (actual["status"]=="MINIMAL_LIVE_VALIDATION_COMPLETE")== (expected is None)
