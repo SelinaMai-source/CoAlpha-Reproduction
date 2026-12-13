@@ -6,6 +6,8 @@ CogAlpha ACL 2026 因子挖掘与复现框架，提供固定数据口径、受�
 
 实际生成的候选与验证状态存放在 [因子_v1](https://github.com/SelinaMai-source/CoAlpha-Reproduction/tree/%E5%9B%A0%E5%AD%90_v1/factors)。
 
+本轮报告包括 [论文逐项验收](docs/paper_audit_full.csv)、[矩阵与实时报表](REPRODUCTION_REPORT.md)、[数据接口](docs/data_interface.md) 和 [比较器协议](docs/comparator_protocols.md)。
+
 ## 服务器快速开始
 
 在仓库根目录执行。项目环境使用 Python 3.13 和 ZyQuant 2.0.10。安装 Python 依赖前先准备 TA-Lib 原生库 v0.6.4。Ubuntu x86-64 按工程工作流使用固定的原生发行包及 SHA-256。论文 Qlib 环境单独使用 Python 3.10 和 `requirements-qlib-lock.txt`。 [TA-Lib 官方发行包](https://github.com/TA-Lib/ta-lib/releases/tag/v0.6.4)
@@ -53,20 +55,19 @@ export UV_CACHE_DIR="$PWD/.local/uv-cache"
 ```bash
 .venv/bin/python scripts/prepare_hermes_cn.py /path/to/authorized/zyquant-snapshot .local/data/providers/hermes-cn-2025-04
 .venv/bin/python -m coalpha prepare-data --profile deepseek_reproduction --dataset CSI300 --provider .local/data/providers/hermes-cn-2025-04 --source 'Hermes and ZyQuant historical coverage'
-.venv/bin/python -m coalpha reproduce --profile deepseek_reproduction --run-id acl-v1 --experiment T1-22
-.venv/bin/python -m coalpha resume --profile deepseek_reproduction --run-id acl-v1 --experiment all
+.venv/bin/python -m coalpha replay-paper-examples --output .local/paper-examples.json
 .venv/bin/python -m coalpha report --profile deepseek_reproduction
 ```
 
 `paper_reference` 通过 `COALPHA_REFERENCE_BASE_URL` 连接已存在的本地 gpt-oss-120b 服务。`COALPHA_REFERENCE_MODEL` 和 `COALPHA_REFERENCE_API_KEY` 可选。准备原条件数据时使用该 profile 的独立数据目录。公开社区数据包可用 `scripts/fetch_qlib_cn.sh` 断点下载并核对哈希，来源及数据版本差异按 manifest 记录。
 
-`mine --profile deepseek_reproduction --run-id NAME --dataset CSI300 --horizon 10` 可独立运行挖掘。`evaluate` 使用相同参数和已冻结因子，添加 `--model Ridge` 可选择论文 Ridge 路径。预算耗尽时可以用 `--allow-partial` 明示评估已生成池。完整矩阵在 `reproduce` 和 `resume` 中处理。
+`mine --profile deepseek_reproduction --run-id NAME --dataset CSI300 --horizon 10` 可独立运行挖掘。`evaluate` 使用相同参数和已冻结因子，添加 `--model Ridge` 可选择论文 Ridge 路径。预算耗尽时可以用 `--allow-partial` 明示评估已生成池。完整矩阵在 `reproduce` 和 `resume` 中处理。已冻结的运行名称、父运行和命令见 [复现报告](REPRODUCTION_REPORT.md)。
 
 - 请求缓存与金额预算保存在 `.local/billing.sqlite3`。默认总预算 200 元，论文复现 180 元。可在 `.env.local` 配置 `COALPHA_TOTAL_BUDGET_CNY` 和 `COALPHA_PAPER_BUDGET_CNY`。
 - `COALPHA_UNLIMITED_API_BUDGET=1` 停用本地金额上限，保留调用、并发、未知账单和断点记录。第三方网关缺少核验单价时，成功请求的人民币费用标记为未知。重新启用上限前，可用 `scripts/reconcile_api.py` 按网关确认的费用核账。
 - `DEEPSEEK_GENERATION_MAX_TOKENS` 调整单次候选生成的输出上限，`DEEPSEEK_GENERATION_BATCH_SIZE` 调整单次请求的候选条数。修改后会形成独立的搜索检查点，实验 ID 和候选数量仍按对应配置执行。
 - `DEEPSEEK_REASONING_EFFORT=none` 在兼容 DeepSeek 的网关上显式关闭思考。调用审计仅记录接口是否返回推理字段。[DeepSeek Chat Completions 规范](https://api-docs.deepseek.com/api/create-chat-completion/)
-- 候选生成和评审使用单一 JSON 合同。框架先核验字段、沙箱数值和时间前缀，再发起模型评审，分别记录生成截断、评审正文缺失和本地计算失败。合同版本进入新搜索检查点。
+- 候选生成和评审使用单一 JSON 合同。框架先核验字段和结构，执行代码与逻辑评审，通过后再做沙箱数值和时间前缀检查。生成截断、评审正文缺失和本地计算失败分别记录。合同版本进入新搜索检查点。
 - 缓存请求身份由用途、模型、授权端点、版本、提示词和运行身份确定。账本保留不明收费的请求预留。用 `.venv/bin/python scripts/reconcile_api.py` 查看请求编号和预留。运行已停止且服务商确认未计费后，可使用 `--request ID --confirmed-unbilled --confirm-run-stopped` 解除预留并继续有限重试。服务商确认已扣费时用 `--confirmed-charge-cny AMOUNT` 记录费用。核对期间仍可评估已经计算的因子。
 
 ## 维护

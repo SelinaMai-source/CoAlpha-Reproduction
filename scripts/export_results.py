@@ -87,6 +87,14 @@ def report(rows, run_id, parent_run_id, examples, live, framework, audit, histor
     audit_counts = Counter(r["status"] for r in audit)
     parent_flag = f" --parent-run-id {parent_run_id}" if parent_run_id else ""
     live_parent = f" --parent-run-id {live['parent_run_id']}" if live.get("parent_run_id") else ""
+    gateway = framework.get("gateway_usage_readonly", {})
+    recovery = framework.get("formal_followup", {})
+    if recovery:
+        formal_run = recovery["run_id"]
+        formal_parent = f" --parent-run-id {recovery['parent_run_id']}"
+    else:
+        formal_run,formal_parent = run_id,parent_flag
+    python = "PYTHONPATH=src .venv/bin/python"
     lines = [
         "# CogAlpha 论文复现与执行证据", "",
         f"当前矩阵 {run_id}" + (f"，父运行 {parent_run_id}。" if parent_run_id else "。"), "",
@@ -97,13 +105,17 @@ def report(rows, run_id, parent_run_id, examples, live, framework, audit, histor
                   ("VERIFIED","ASSUMPTION","BLOCKED_EXTERNAL","PUBLIC_INFORMATION_INCOMPLETE","NOT_IMPLEMENTED")) + "。", "",
         "## 实际运行", "",
         f"- 工程验证框架提交 {framework.get('framework_commit','未提供')}。"
-        f"本地测试 {framework.get('tests_summary','未提供')}。 [验证记录](results/whole_paper_framework.json)",
+        f"本地测试 {framework.get('tests_summary','未提供')}。"
+        f"矩阵实际运行版本 {framework.get('matrix_framework_commit','未提供')}。 [验证记录](results/whole_paper_framework.json)",
         f"- 授权真实行情诊断 {examples.get('status','NOT_RUN')}。"
         f"公式和对照 {len(examples.get('published_formulas',[]))} 条，股票 {examples.get('stock_count','NA')} 只，"
         f"预测 {examples.get('prediction_rows','NA')} 条，Qlib 账户 {examples.get('account_days','NA')} 个交易日。"
         "Listing 6 需要三个未发布中间因子。作者原始演化记录也未发布。 [诊断回执](results/paper_examples_actual.json)",
         f"- 真实在线验证 {live.get('status','NOT_RUN')}。实际新增请求 {live.get('transport_attempts',0)}，"
-        f"候选 {live.get('candidates',0)}。当前条件 {live.get('blocker','NA')}。 [在线回执](results/whole_paper_live_validation.json)",
+        f"候选 {live.get('candidates',0)}。当前条件 {live.get('blocker','NA')}。"
+        + (f"网关只读用量接口返回密钥累计账单。本地待对账 {gateway['ledger_pending_count']} 笔，"
+           "逐笔归因仍需服务商回执。" if gateway.get("scope")=="key_cumulative" else "")
+        + " [在线回执](results/whole_paper_live_validation.json)",
         f"- 本轮论文原条件正式完整结果 {paper_count} 项，授权替代条件完整结果 {extended_count} 项。"
         f"历史完整记录 {sum(historical_counts.values())} 项（" +
         ("，".join(f"{key} {n}" for key,n in sorted(historical_counts.items())) or "无") + "）。", "",
@@ -111,12 +123,13 @@ def report(rows, run_id, parent_run_id, examples, live, framework, audit, histor
         "已尝试条目的状态、运行回执哈希和条件写入矩阵。论文公布值与实测值分列，同条件差值只在参考条件得到验证时计算。"
         "缺少运行回执的条目保留 NOT_RUN。", "",
         "## 恢复", "",
-        "补齐对账、价格和各 profile 的数据与模型条件后使用相同冻结版本。原作者未公开的运行材料见验收表。", "",
+        "补齐对账、价格和各 profile 的数据与模型条件后，在当前验证版本延续正式复现。"
+        "本轮矩阵按记录的矩阵框架 SHA 保留。原作者未公开的运行材料见验收表。", "",
         chr(96)*3+"bash",
-        ".venv/bin/python -m coalpha doctor --gateway-usage",
-        *([f".venv/bin/python -m coalpha validate-live --run-id {live['run_id']}{live_parent}"] if live.get("run_id") else []),
-        f".venv/bin/python -m coalpha resume --profile paper_reference --run-id {run_id}{parent_flag} --experiment T1-22",
-        f".venv/bin/python -m coalpha resume --profile deepseek_reproduction --run-id {run_id}{parent_flag} --experiment T1-22",
+        f"{python} -m coalpha doctor --gateway-usage",
+        *([f"{python} -m coalpha validate-live --run-id {live['run_id']}{live_parent}"] if live.get("run_id") else []),
+        f"{python} -m coalpha resume --profile paper_reference --run-id {formal_run}{formal_parent} --experiment T1-22",
+        f"{python} -m coalpha resume --profile deepseek_reproduction --run-id {formal_run}{formal_parent} --experiment T1-22",
         chr(96)*3, "",
         "[ACL 正文与附录](https://aclanthology.org/2026.acl-long.538.pdf) · "
         "[作者模板固定版本](https://github.com/OpenFinMind/CogAlpha_Prompt/tree/69387e2e227b031d7a76c1f7533a1c874efa96f1)。",

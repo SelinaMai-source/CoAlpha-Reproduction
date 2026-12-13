@@ -246,3 +246,42 @@ def test_live_closure_requires_child_and_bound_feedback(tmp_path,monkeypatch,chi
     actual=validation.live_validate(tmp_path,"demo","CSI300",10)
     assert actual.get("blocker")==expected and actual["transport_attempts"]==7
     assert (actual["status"]=="MINIMAL_LIVE_VALIDATION_COMPLETE")== (expected is None)
+
+
+def test_official_artifact_requires_pinned_source_and_mature_folds(panel_inputs,tmp_path):
+    from coalpha.comparators import load_official_scores
+    from coalpha.state import file_hash
+
+    bars, days=panel_inputs
+    panel=paper_panel(bars,days,10)
+    provider=tmp_path/"qlib"
+    for key in ("instruments","calendars","features/a","features/benchmark"):
+        (provider/key).mkdir(parents=True)
+    dates=[str(d.date()) for d in days]
+    (provider/"calendars/day.txt").write_text("\n".join(dates)+"\n")
+    (provider/"instruments/universe.txt").write_text(f"A {dates[0]} {dates[-1]}\n")
+    for feature in ("a/open.day.bin","benchmark/close.day.bin"):
+        np.asarray([0.]+[100.]*len(days),dtype="<f4").tofile(provider/"features"/feature)
+    proof=provider_identity(provider,"universe","BENCHMARK",dates[-1])
+    manifest={"bars_sha256":"frozen-dataset","provider_identity":proof,"provider":str(provider)}
+    spec={"test":[dates[-5],dates[-1]],"universe":"universe","benchmark":"BENCHMARK"}
+    pinned={"pinned_commit":"frozen-source","limitation":"fixture missing output"}
+    out=tmp_path/".local/official-comparators/AlphaAgent/CSI300/10"
+    with pytest.raises(Blocked,match="BLOCKED_EXTERNAL"):
+        load_official_scores(tmp_path,pinned,"AlphaAgent","CSI300",10,manifest,spec,panel)
+    out.mkdir(parents=True)
+    preds=out/"predictions.parquet"
+    pd.DataFrame({"date":[days[-3]],"instrument_id":["A"],"score":[.125]}).to_parquet(preds,index=False)
+    valid={"upstream_commit":"frozen-source","dataset":"CSI300","horizon":10,"dataset_sha256":"frozen-dataset",
+           "provider_identity":proof,"prediction_sha256":file_hash(preds),"profile":"OFFICIAL_METHOD_OUTPUT",
+           "workflow":"controlled fixture","folds":[{"last_mature_label":dates[-6],"first_prediction":dates[-5]}]}
+    header=out/"receipt.json"
+    write(header,valid)
+    scores,receipt=load_official_scores(tmp_path,pinned,"AlphaAgent","CSI300",10,manifest,spec,panel)
+    assert scores.score.tolist()==[.125] and receipt==valid
+    write(header,valid | {"upstream_commit":"wrong"})
+    with pytest.raises(Blocked,match="BLOCKED_DATA_IDENTITY"):
+        load_official_scores(tmp_path,pinned,"AlphaAgent","CSI300",10,manifest,spec,panel)
+    write(header,valid | {"folds":[{"last_mature_label":dates[-4],"first_prediction":dates[-5]}]})
+    with pytest.raises(Blocked,match="BLOCKED_DATA_IDENTITY"):
+        load_official_scores(tmp_path,pinned,"AlphaAgent","CSI300",10,manifest,spec,panel)
