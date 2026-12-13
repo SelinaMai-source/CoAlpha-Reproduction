@@ -86,8 +86,34 @@ def factor():
              "zip", "ValueError", "TypeError", "ZeroDivisionError", "Exception")
     scope = {"np": np, "pd": pd, "math": math, "stats": stats, "talib": talib, "__name__": "candidate",
              "__builtins__": {name: getattr(builtins, name) for name in names} | {"__import__": numeric_import}}
+    stock_scope = values.get("stock_scope")
+    if stock_scope:
+        members = data.pop("scope_member").astype(bool)
+        def cross(series, operation, parameter=None):
+            if not isinstance(series,pd.Series) or not series.index.equals(data.index):
+                raise ValueError("Cross-section requires the aligned stock panel")
+            masked = series.where(members)
+            grouped = masked.groupby(level="date")
+            if operation == "rank":
+                return grouped.rank(pct=True)
+            if operation == "quantile":
+                return grouped.transform("quantile", q=parameter).where(members)
+            return grouped.transform(operation).where(members)
+        if stock_scope == "member_panel":
+            for operation in ("mean","rank","std","median","sum","min","max","count","quantile"):
+                scope[f"cs_{operation}"] = lambda s, p=None, op=operation: cross(s,op,p)
     exec(code, scope)
-    result = scope[values["function"]](data.copy())
+    function = scope[values["function"]]
+    if stock_scope == "instrument":
+        pieces=[]
+        for _, group in data.groupby(level="instrument_id",sort=False):
+            part = function(group.copy())
+            if not isinstance(part,pd.Series) or not part.index.equals(group.index):
+                raise ValueError("Expected one Series aligned to the instrument history")
+            pieces.append(part)
+        result = pd.concat(pieces).reindex(data.index)
+    else:
+        result = function(data.copy())
     if not isinstance(result, pd.Series) or not result.index.equals(data.index):
         raise ValueError("Expected one index-aligned Series")
     if not pd.api.types.is_numeric_dtype(result.dtype) or pd.api.types.is_complex_dtype(result.dtype):

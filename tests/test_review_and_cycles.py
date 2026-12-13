@@ -105,6 +105,9 @@ class FakeClient:
             if "reviews" in output:
                 for row in output["reviews"]:
                     row["verdict"] = "PASS"
+            elif "analyses" in output:
+                for row in output["analyses"]:
+                    row["analysis"]="Fixture analysis of this exact definition"
             else:
                 for row in output["factors"]:
                     n = int(row["candidate_id"][:8], 16)
@@ -223,7 +226,7 @@ def test_repair_repeats_local_and_logic_review(tmp_path, failed_role):
     runner.ask = answer
     row = runner.check(["test", 0], original, "creative", (), "initial", {})
     assert row["status"] == "EVALUATED" and row["review_status"] == "REVIEW_PASSED"
-    assert events.count("numeric") == 2 and events[-2:] == ["code_quality_agent", "judge_agent"]
+    assert events.count("numeric") == 1 and events[-3:] == ["code_quality_agent", "judge_agent", "numeric"]
     assert events.count("code_repair_agent" if failed_role == "code_quality_agent" else "logic_improvement_agent") == 1
     assert len(row["parents"]) == 1
 

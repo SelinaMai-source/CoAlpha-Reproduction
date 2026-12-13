@@ -215,9 +215,9 @@ def test_quality_order_and_incomplete_review_do_not_trigger_code_repair(tmp_path
     search = Search(tmp_path, ReviewClient(), prompts, LocalRunner(), {"stock": panel}, lambda *_: {},
                     {"run_identity": "one", "json_mode": True, "model": "fixture"}, task_spec=paper_task("paper_reference", 10))
     row = search.check(["test", 0], spec, "market_cycle", (), "initial", {})
-    assert events == (["local", "code_quality_agent", "judge_agent"] if complete else ["local", "code_quality_agent"])
+    assert events == (["code_quality_agent", "judge_agent", "local"] if complete else ["code_quality_agent"])
     assert row["status"] == ("EVALUATED" if complete else "LOGIC_UNVERIFIED")
-    assert next(search.gates.glob("*.json")).is_file()
+    assert bool(list(search.gates.glob("*.json"))) == complete
 
 
 def test_bounded_window_and_missing_input_is_not_zero():

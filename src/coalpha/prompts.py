@@ -13,7 +13,7 @@ AGENTS = (
 )
 STYLES = ("light", "moderate", "creative", "divergent", "concrete")
 VERSION = "69387e2e227b031d7a76c1f7533a1c874efa96f1"
-CONTRACT_VERSION = "structured-json-v2"
+CONTRACT_VERSION = "structured-json-v3"
 RESPONSE = """Return one JSON object with a "factors" array. Each proposed factor has these keys:
 code (complete Python source with exactly one function of the form def name(df):; one argument,
 no type annotations, no default arguments, and define lookback constants inside the function),
@@ -23,8 +23,14 @@ kind (STOCK_CROSS_SECTIONAL, CONDITIONAL_STOCK or TIMING_DAY), clock (close or o
 timing (optional timing classification for TIMING_DAY, otherwise null).
 Follow the final task contract for actual envelope and IDs. Use escaped newlines in code strings. No markdown.
 Use only nonnegative lags, past-only transforms and the supplied fields. Preserve the input index.
-For stock signals, the MultiIndex level names are date and instrument_id. Group rolling operations
-by instrument_id. Cross-sectional transforms must group by date. For timing, use a unique date index.
+Declare dependency finite or recursive. Finite window is the total lifetime in sessions.
+Recursive formulas must declare warmup >= window and initialization=fixed_origin.
+For stocks declare stock_scope=instrument or member_panel. Both use index (date, instrument_id).
+Instrument scope runs per stock with its legitimate pre-membership history. Member panel
+uses cs_rank, cs_mean, cs_std, cs_median, cs_sum, cs_min, cs_max, cs_count and cs_quantile, which
+use only the decision day's eligible members. Raw date groups are unavailable.
+Its temporal operations must chain an instrument_id group. Index-aligned Series required.
+For timing use one row per date.
 Do not use file I/O, network access, external state, centered windows or full-sample statistics.
 """
 
@@ -45,18 +51,23 @@ class Prompts:
     def fill(self, text, **values):
         for key, value in (self.defaults | values).items():
             text = text.replace("{" + key + "}", str(value))
+        unknown = set(re.findall(r"\{([A-Za-z_][A-Za-z_0-9]*)\}", text))
+        if unknown:
+            raise ValueError(f"Unresolved prompt placeholders: {sorted(unknown)}")
         return text
 
     @staticmethod
     def runtime_sections(text):
         sections = re.split(r"(?m)(?=^#{2,4} )", text)
-        excluded = ("requirements", "output format", "please format", "code format", "pre-imported libraries")
-        return "".join(section for section in sections
-                       if not re.match(r"^#{2,4} (?:%s)" % "|".join(excluded), section, re.I))
+        excluded = ("requirements", "output format", "please format", "code format", "pre-imported libraries", "shared blocks")
+        content = "".join(section for section in sections
+                          if not re.match(r"^#{2,4} (?:%s)" % "|".join(excluded), section, re.I))
+        stale = ("(date, ticker)", "grouped by ticker", "time series of a single stock")
+        return "\n".join(line for line in content.split("\n") if not any(token in line.casefold() for token in stale))
 
     def generate(self, name, count, *, guide=None, good="", bad=""):
         text = self.load(f"seven_level_agent_hierarchy/agent_{name}")
-        left, right = self.split(text)
+        left, right = self.split(self.runtime_sections(text))
         if good:
             good = self.fill(self.load("shared/effective_factor_analysis"), effective_CoT=good)
         if bad:
@@ -71,28 +82,31 @@ class Prompts:
         return lines[0], lines[1] if len(lines) > 1 else text
 
     def guide(self, agent, style):
-        _, guidance = self.split(self.load(f"seven_level_agent_hierarchy/agent_{agent}"))
-        return self.fill(self.load("shared/guidance_paraphrase"), guidance=guidance, rewrite_style=style)
+        _, guidance = self.split(self.runtime_sections(self.load(f"seven_level_agent_hierarchy/agent_{agent}")))
+        return self.fill(self.load("shared/guidance_paraphrase"), guidance=self.fill(guidance,num_per_request=1), rewrite_style=style)
 
     def evolution(self, operator, name, first, second=None, feedback=""):
-        intro, _ = self.split(self.load(f"seven_level_agent_hierarchy/agent_{name}"))
+        intro, _ = self.split(self.runtime_sections(self.load(f"seven_level_agent_hierarchy/agent_{name}")))
         template = "mutation_agent" if operator == "mutation" else "crossover_agent"
         return self.fill(self.runtime_sections(self.load(f"thinking_evolution/{template}")),
-                         intro=intro, num_per_request=1,
+                         intro=self.fill(intro,num_per_request=1), num_per_request=1,
                          extra_guidance=self.extra + "\n" + feedback, original_factor_code=first,
                          parent_factor_1_code=first, parent_factor_2_code=second or "") + "\n" + RESPONSE
 
-    def quality(self, role, code, reason="", kind=None):
-        text = self.fill(self.runtime_sections(self.load(f"multi_agent_quality_checker/{role}")), code=code,
-                         new_factor_code=code, old_code=code, error=reason, dynamic_feedback=reason)
+    def quality(self, role, code, reason="", kind=None, definition=None):
+        text = self.runtime_sections(self.load(f"multi_agent_quality_checker/{role}"))
+        text = text.replace("**FAIL**", "FLAG")
+        text = self.fill(text, code=code, new_factor_code=code, old_code=code, error=reason, dynamic_feedback=reason)
+        binding = "\nFull reviewed definition:\n" + json.dumps(definition or {"code":code},
+                                                               ensure_ascii=False,sort_keys=True)
         if role in {"code_quality_agent", "judge_agent"}:
-            layout = ("The function receives a frame indexed by unique date values."
-                      if kind == "TIMING_DAY" else
-                      "The function receives the full panel indexed by (date, instrument_id). "
-                      "Time series operations must group by instrument_id and cross-sectional operations by date.")
-            return (text + "\n"
-                    + layout + ' Use the required identity-bound review response shown in the final task contract.')
-        return text + "\n" + self.extra + "\nRepair exactly one factor.\n" + RESPONSE
+            if kind == "TIMING_DAY":
+                layout = "The declared callable receives a unique date index."
+            else:
+                layout = ("The declared stock_scope determines whether (date, instrument_id) is the "
+                          "history of one instrument or the complete keyed panel. Use cs_* only for the latter.")
+            return text + "\n" + layout + binding + "\nUse the exact bound review response in the task contract."
+        return text + self.extra + binding + "\nRepair exactly one definition.\n" + RESPONSE
 
 
 def parse_json(text):

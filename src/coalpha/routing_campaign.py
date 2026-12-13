@@ -213,7 +213,7 @@ class Campaign:
         memo = self.out/"review_status"/f"{row['id']}.json"
         if not memo.is_file() or not row.get("definition"):
             return False
-        expected = contracts.identity(row["id"], row["definition"]["code"], self.task)
+        expected = contracts.identity(row["id"], row["definition"]["code"], self.task,row["definition"])
         verdict = read(memo)
         return verdict.get("verdict") == "PASS" and all(verdict.get(k) == v for k, v in expected.items())
 
@@ -233,7 +233,7 @@ class Campaign:
                 row.update({"status": "REJECTED", "reason": reason})
                 row["attempts"][-1]["reason"] = reason
                 if not attempt and isinstance(candidate, dict) and isinstance(candidate.get("code"), str):
-                    binding = contracts.identity(key, candidate["code"], self.task)
+                    binding = contracts.identity(key, candidate["code"], self.task,candidate)
                     body, _, _ = self._proposal(family, previous, "initial", 1)
                     body |= {"purpose": "repair", "source": candidate, "validation_error": reason,
                              "output": binding | {"replacement": "exactly one complete factor object"}}
@@ -262,7 +262,7 @@ class Campaign:
         audited = [p for p in cards if p["status"] == "NUMERIC_PIT_VALID"]
         if not audited:
             return
-        bindings = [contracts.identity(r["id"], r["definition"]["code"], self.task) for r in audited]
+        bindings = [contracts.identity(r["id"], r["definition"]["code"], self.task,r["definition"]) for r in audited]
         payload = self.ask(f"{location}-independent-review", {
             "purpose": "independent logic and code review; development-only, no performance supplied",
             "family": family,

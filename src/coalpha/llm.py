@@ -202,6 +202,7 @@ class Client:
         self.config, self.ledger, self.role = config, ledger, role
         self.require_reconciled = False
         self.validation_scope = None
+        self.attempt_limit = 20
 
     def gateway_usage_hint(self):
         """Report third-party account hints without deciding whether chat can run."""
@@ -240,7 +241,7 @@ class Client:
         for attempt in range(3):
             request, content, meta = self.ledger.start(
                 self.role, request_key, reservation, cfg.concurrency, require_reconciled=self.require_reconciled,
-                validation_scope=self.validation_scope)
+                validation_scope=self.validation_scope, attempt_limit=self.attempt_limit)
             if request is None:
                 return content, meta | {"cached": True}
             start = time.monotonic()

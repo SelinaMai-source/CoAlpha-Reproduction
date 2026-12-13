@@ -36,7 +36,8 @@
     "plateau_window": null,
     "rolling_step": 126,
     "generation_max_tokens": 4096,
-    "generation_batch_size": 6
+    "generation_batch_size": 6,
+    "max_transport_attempts": 350000
   },
   "deepseek_reproduction": {
     "paper": true,
@@ -74,6 +75,7 @@
     "plateau_window": null,
     "rolling_step": 126,
     "generation_max_tokens": 4096,
-    "generation_batch_size": 6
+    "generation_batch_size": 6,
+    "max_transport_attempts": 350000
   }
 }

@@ -6,6 +6,7 @@ import pandas as pd
 
 from . import routing
 from .contracts import API_VERSION, framework_identity, source_hash
+from .data import MEMBER_SCOPE
 from .factor import Factor, Sandbox
 from .state import Blocked, atomic, file_hash, read
 
@@ -84,6 +85,8 @@ def compute_one(root, manifest, rows, factor_id, inputs, output, *, diagnostic=F
     frame = pd.read_parquet(inputs)
     keys = ["date"] if spec.kind == "TIMING_DAY" else ["date", "instrument_id"]
     required = keys + list(spec.fields)
+    if spec.kind != "TIMING_DAY" and spec.stock_scope is not None:
+        required.append(MEMBER_SCOPE)
     if set(required) - set(frame):
         raise ValueError("Input file is missing the historical formula's fields")
     if spec.kind == "TIMING_DAY":

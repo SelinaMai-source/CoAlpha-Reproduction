@@ -4,6 +4,7 @@ import numpy as np
 import pandas as pd
 
 KEYS = ["date", "instrument_id"]
+MEMBER_SCOPE = "scope_member"
 OHLCV = ["open", "high", "low", "close", "volume"]
 
 
@@ -34,11 +35,22 @@ class Panel:
             raise ValueError("A valid label requires a finite target and a maturity time")
         return self
 
-    def features(self, last=None):
+    def features(self, last=None, *, scoped=False):
         mask = self.inputs.date <= pd.Timestamp(last) if last is not None else pd.Series(True, index=self.inputs.index)
-        if "quote_missing" in self.inputs:
-            mask &= ~self.inputs.quote_missing & ~self.inputs.paused.fillna(True)
-        return self.inputs.loc[mask, KEYS + list(self.fields)].sort_values(KEYS).reset_index(drop=True)
+        out = self.inputs.loc[mask, KEYS + list(self.fields)].copy()
+        if scoped:
+            rows = self.inputs.loc[mask]
+            valid_quote = rows[list(self.fields)].notna().all(axis=1)
+            if "paused" in rows:
+                valid_quote &= ~rows.paused.fillna(True)
+            if "quote_missing" in rows:
+                valid_quote &= ~rows.quote_missing.fillna(True)
+            membership = rows.member.fillna(False) if "member" in rows else pd.Series(True, index=rows.index)
+            out[MEMBER_SCOPE] = membership & valid_quote
+            out.loc[~valid_quote, list(self.fields)] = np.nan
+        elif "quote_missing" in self.inputs:
+            out = out.loc[~self.inputs.quote_missing & ~self.inputs.paused.fillna(True)]
+        return out.sort_values(KEYS).reset_index(drop=True)
 
     def known(self, start, end, *, asof):
         cut = pd.Timestamp(asof)
@@ -64,8 +76,10 @@ def paper_panel(bars, calendar, horizon):
     if "paused" in data:
         open_quotes["open"] = open_quotes.open.where(~data.paused.fillna(True))
     eligible = data.member.fillna(False) if "member" in data else pd.Series(True, index=data.index)
+    if "paused" in data:
+        eligible &= ~data.paused.fillna(True)
     if "quote_missing" in data:
-        eligible &= ~data.quote_missing & ~data.paused.fillna(True)
+        eligible &= ~data.quote_missing.fillna(True)
     labels = data[KEYS].merge(schedule, on="date", validate="many_to_one")
     for name in ("entry", "exit"):
         labels = labels.merge(open_quotes.rename(columns={"date": name, "open": f"{name}_price"}),

@@ -9,14 +9,16 @@ import time
 import numpy as np
 import pandas as pd
 
+from .comparators import catalog, comparator_client, load_official_scores
 from .contracts import SCHEMA_VERSION, TaskSpec, bind_run, framework_identity
-from .data import KEYS, OHLCV, paper_panel
+from .data import KEYS, MEMBER_SCOPE, OHLCV, paper_panel
 from .deep import DEEP_MODELS, WINDOW, DeepRegressor
 from .factor import Factor, Sandbox
 from .fitness import metrics
 from .llm import reference_settings, settings
 from .prompts import CONTRACT_VERSION, Prompts
 from .search import Search, paper_fitness
+from .snapshot import prefix_identity, provider_identity, require_prefix
 from .state import Blocked, atomic, digest, file_hash, freeze, lock, read, write
 
 
@@ -39,6 +41,8 @@ def qlib(root, out, mode, provider, spec, start, end, output, **flags):
     for name, value in flags.items():
         command.extend(["--" + name, str(value)])
     out.mkdir(parents=True, exist_ok=True)
+    for item in ("downloads","matplotlib"):
+        (root/".local"/item).mkdir(parents=True,exist_ok=True)
     env = {"PATH": "/usr/bin:/bin", "PYTHONDONTWRITEBYTECODE": "1", "OMP_NUM_THREADS": "2",
            "OPENBLAS_NUM_THREADS": "1", "MPLCONFIGDIR": str(root / ".local/matplotlib"),
            "TMPDIR": str(root / ".local/downloads")}
@@ -97,6 +101,11 @@ def prepare(root, profile, dataset, provider, *, source, exact=False, update=Fal
         part = stocks.loc[stocks.member & stocks.date.between(first, last)]
         if part.date.nunique() < 100:
             raise Blocked("COVERAGE_INSUFFICIENT", f"Historical membership or quotes are short in {split}")
+    if append_from is not None:
+        proof=previous.get("provider_identity")
+        if proof is None or provider_identity(provider,spec["universe"],spec["benchmark"],proof["through"])!=proof:
+            raise Blocked("BLOCKED_DATA_IDENTITY","Cannot append to an unbound or changed provider history")
+    provider_proof=provider_identity(provider,spec["universe"],spec["benchmark"],date_last)
     atomic(out, lambda temp: stocks.to_parquet(temp, index=False))
     atomic(calendar, lambda temp: days.to_frame().to_parquet(temp, index=False))
     staged.with_suffix(".calendar.parquet").unlink()
@@ -121,6 +130,7 @@ def prepare(root, profile, dataset, provider, *, source, exact=False, update=Fal
         "prepared_utc": datetime.now(timezone.utc).isoformat(), "calendar_sha256": file_hash(calendar),
         "bars_sha256": file_hash(out), "universe": spec["universe"],
         "development_sha256": file_hash(development), "development_calendar_sha256": file_hash(dev_days),
+        "provider_identity":provider_proof,
         "membership_sha256": file_hash(provider / f"instruments/{spec['universe']}.txt"),
         "source_fields": list(stocks), "rows": len(stocks), "names": int(stocks.instrument_id.nunique()),
         "coverage": [str(date_first.date()), str(date_last.date())],
@@ -264,7 +274,7 @@ def paper_task(profile, horizon):
 
 
 def search_paper(root, profile, dataset, horizon, run_id, tuning=None, *, parent_run_id=None,
-                 validation=False):
+                 validation=False,client_override=None):
     out = root / ".local/runs" / profile / run_id
     base = read(root / "configs/profiles.json")[profile] | {
         "hierarchy": True, "evolution": True, "adaptive": True, "diversified": True,
@@ -275,22 +285,27 @@ def search_paper(root, profile, dataset, horizon, run_id, tuning=None, *, parent
         config["floors"] = [row[:-1] + [.012] for row in config["floors"]]
     if (out / "run_manifest.json").is_file() and not (out / "identity.json").is_file():
         raise Blocked("RUN_IDENTITY_MISMATCH", "Legacy checkpoint is read-only. Assign a new run ID with a parent.")
-    client = reference_settings(root) if profile == "paper_reference" else settings(root, "paper", discover=False)
+    client = client_override or (reference_settings(root) if profile=="paper_reference"
+                                 else settings(root,"paper",discover=False))
     client.require_reconciled = True
-    if validation:
-        client.validation_scope = run_id
+    if client.ledger.uncertainty():
+        raise Blocked("API_RECONCILIATION_REQUIRED","Provider billing for existing requests is unresolved")
+    client.validation_scope = run_id if validation else f"formal:{profile}:{run_id}"
+    client.attempt_limit = 20 if validation else config["max_transport_attempts"]
     sandbox = Sandbox(root)
     sandbox.probe()
-    data, _, manifest = get_panel(root, profile, dataset, horizon, development_only=True)
+    data, days, manifest = get_panel(root, profile, dataset, horizon, development_only=True)
     if profile == "paper_reference" and not manifest.get("exact_source_asserted"):
         raise Blocked("BLOCKED_DATA", "Reference profile requires verified original data provenance")
     cfg = config | {"dataset": dataset, "horizon": horizon, "model": client.config.model,
-                    "prompt_contract": CONTRACT_VERSION, "json_mode": profile == "deepseek_reproduction",
+                    "prompt_contract": CONTRACT_VERSION, "json_mode": profile == "deepseek_reproduction" or config.get("json_mode",False),
                     "generation_max_tokens": min(config["generation_max_tokens"], client.config.generation_max_tokens),
                     "generation_batch_size": min(config["generation_batch_size"], client.config.generation_batch_size),
-                    "reasoning_effort": client.config.reasoning_effort, "minimal_live_validation": validation}
+                    "reasoning_effort": client.config.reasoning_effort, "minimal_live_validation": validation,
+                    "max_transport_attempts": client.attempt_limit}
     task = paper_task(profile, horizon)
     input_hashes = {k: manifest[k] for k in ("development_sha256", "development_calendar_sha256")}
+    input_hashes["prefix"] = prefix_identity(data.inputs,days,spec["train"][1])
     identity = bind_run(out / "identity.json", task=task, framework=framework_identity(root),
                         data=input_hashes, config=cfg, parent=parent_run_id,
                         model={"requested": client.config.model, "gateway_id": digest(client.config.endpoint),
@@ -298,8 +313,23 @@ def search_paper(root, profile, dataset, horizon, run_id, tuning=None, *, parent
     cfg["run_identity"] = identity
     labels = data.known(*spec["train"], asof=pd.Timestamp(spec["train"][1]) + pd.Timedelta(days=1))
     prompts = Prompts(root, OHLCV, horizon, "Paper profile: use STOCK_CROSS_SECTIONAL and clock=close.")
-    return Search(out, client, prompts, sandbox, {"stock": data.features()}, paper_fitness(labels), cfg,
+    return Search(out, client, prompts, sandbox, {"stock": data.features(scoped=True)}, paper_fitness(labels), cfg,
                   task_spec=task).execute(profile)
+
+
+def checked_account_provider(provenance, spec):
+    provider = Path(provenance["provider"])
+    proof = provenance.get("provider_identity")
+    if not proof or provider_identity(provider,spec["universe"],spec["benchmark"],proof["through"]) != proof:
+        raise Blocked("BLOCKED_DATA_IDENTITY","Account provider differs from its frozen price/calendar/member/benchmark fingerprint")
+    return provider
+
+
+def account_metrics(returns):
+    excess = (returns["return"] - returns["bench"] - returns["cost"]).dropna()
+    deviation = excess.std(ddof=1)
+    return {"aer": float(excess.mean() * 252) if len(excess) else None,
+            "ir": float(excess.mean() / deviation * np.sqrt(252)) if np.isfinite(deviation) and deviation > 0 else None}
 
 
 def evaluate(root, profile, dataset, horizon, run_id, estimator="LightGBM", *, allow_partial=False,
@@ -311,13 +341,14 @@ def evaluate(root, profile, dataset, horizon, run_id, estimator="LightGBM", *, a
     if profile == "paper_reference" and not provenance.get("exact_source_asserted"):
         raise Blocked("BLOCKED_DATA", "Reference profile requires verified original data provenance")
     bars = panel.inputs
-    features = bars[KEYS].copy()
-    if "member" in bars:
-        features["member"] = bars.member
-        if "quote_missing" in bars:
-            features["member"] &= ~bars.quote_missing & ~bars.paused.fillna(True)
+    panel_features=panel.features(scoped=True)
+    features = panel_features[KEYS+[MEMBER_SCOPE]].rename(columns={MEMBER_SCOPE:"member"})
     columns = []
-    if not comparator:
+    external = external_receipt = None
+    registry=catalog(root)
+    if comparator in registry and registry[comparator]["kind"]=="official_artifact":
+        external,external_receipt=load_official_scores(root,registry[comparator],comparator,dataset,horizon,provenance,spec,panel)
+    if not comparator or comparator in registry and registry[comparator]["kind"]=="llm_comparator":
         status = read(out / "status.json")
         if status["status"] != "COMPLETE" and not allow_partial:
             raise Blocked(status["status"], "Use explicit partial evaluation for interrupted search")
@@ -327,6 +358,7 @@ def evaluate(root, profile, dataset, horizon, run_id, estimator="LightGBM", *, a
         if (bound["framework"] != framework_identity(root) or bound["config"]["horizon"] != horizon
                 or bound["config"]["dataset"] != dataset):
             raise Blocked("RUN_IDENTITY_MISMATCH", "Prediction must use the frozen framework, dataset and horizon")
+        require_prefix(panel.inputs,calendar,bound["data"].get("prefix"))
         pool = read(out / "candidate_pool.json")
         if any(x.get("review_status") != "REVIEW_PASSED" or x.get("task_hash") != bound["task_hash"] for x in pool):
             raise Blocked("LOGIC_UNVERIFIED", "Frozen pool contains missing or unbound reviews")
@@ -335,7 +367,7 @@ def evaluate(root, profile, dataset, horizon, run_id, estimator="LightGBM", *, a
         freeze(out / "evaluation" / "factor_freeze.json", pool)
         runner = Sandbox(root)
         runner.probe()
-        inputs = panel.features(spec["test"][1])
+        inputs = panel.features(spec["test"][1],scoped=True)
         for item in pool:
             factor = Factor.from_dict(item)
             name = item["factor_id"]
@@ -345,52 +377,59 @@ def evaluate(root, profile, dataset, horizon, run_id, estimator="LightGBM", *, a
             features = features.merge(values, on=KEYS, how="left", validate="one_to_one")
     elif comparator in {"Alpha158", "Alpha360"}:
         output = out / f"{comparator}.parquet"
-        method = Path(provenance["provider"])
+        method = checked_account_provider(provenance, spec)
         qlib(root, out, "features", method, spec, spec["train"][0], spec["test"][1], output, model=comparator)
         factors = pd.read_parquet(output)
         columns = [col for col in factors if col not in KEYS]
         features = features.merge(factors, on=KEYS, how="left", validate="one_to_one")
+    elif external is not None:
+        pass
     elif comparator in DEEP_MODELS:
-        ordered = bars.sort_values(["instrument_id", "date"])
+        ordered = panel_features.sort_values(["instrument_id", "date"])
         groups = ordered.groupby("instrument_id", sort=False)[OHLCV]
         lagged = [groups.shift(lag).astype("float32").add_suffix(f"_lag{lag}") for lag in range(WINDOW-1, -1, -1)]
         joined = pd.concat(lagged, axis=1)
         columns = list(joined)
-        features = pd.concat([features, joined.reindex(features.index)], axis=1)
+        features=features.merge(ordered[KEYS].join(joined),on=KEYS,validate="one_to_one")
     else:
-        features[OHLCV] = bars[OHLCV]
+        features=features.merge(panel_features[KEYS+OHLCV],on=KEYS,validate="one_to_one")
         columns = OHLCV
     if "member" in features:
         features = features.loc[features.member]
     sample = features.merge(panel.labels, on=KEYS, how="inner", validate="one_to_one")
     dest = out / "evaluation" / f"{comparator or 'CogAlpha'}-{estimator}"
     identity = digest([provenance["bars_sha256"], provenance["calendar_sha256"], horizon, comparator, columns,
-                       framework_identity(root), file_hash(out / "candidate_pool.json") if not comparator else None])
+                       framework_identity(root), file_hash(out / "candidate_pool.json") if (out/"candidate_pool.json").is_file() else None])
     step = read(root / "configs/profiles.json")[profile]["rolling_step"]
-    scores = rolling(sample, calendar, spec, columns, estimator=estimator, step=step,
-                     checkpoint=dest / "folds", identity=identity)
+    scores = (external if external is not None else rolling(sample,calendar,spec,columns,estimator=estimator,step=step,
+                    checkpoint=dest/"folds",identity=identity))
     score_path = dest / "predictions.parquet"
     atomic(score_path, lambda path: scores.to_parquet(path, index=False))
     final = scores.merge(sample[KEYS + ["target", "valid"]], on=KEYS, validate="one_to_one")
     measured = metrics(final.loc[final.valid].rename(columns={"score": "value"}), with_mi=False)
     output = dest / "qlib_returns.parquet"
     try:
-        qlib(root, dest, "backtest", Path(provenance["provider"]), spec, *spec["test"], output,
+        account_provider = checked_account_provider(provenance, spec)
+        qlib(root, dest, "backtest", account_provider, spec, *spec["test"], output,
              input=score_path, benchmark=spec["benchmark"])
-        ret = pd.read_parquet(output)
-        net = (ret["return"] - ret["bench"] - ret["cost"]).dropna()
-        deviation = net.std(ddof=1)
-        measured |= {"aer": float(net.mean() * 252), "ir": float(net.mean() / deviation * np.sqrt(252))
-                     if np.isfinite(deviation) and deviation > 0 else None}
+        checked_account_provider(provenance, spec)
+        measured |= account_metrics(pd.read_parquet(output))
     except Blocked as error:
         measured |= {"aer": None, "ir": None, "account_status": error.status, "account_reason": error.reason}
     report = {"measured": measured, "dataset": dataset, "horizon": horizon, "model": estimator,
               "classification": provenance.get("classification", "PROJECT_EXTENSION"),
               "comparator_input": ("published Qlib feature loader with fixed 120-tree LightGBM" if comparator in {"Alpha158", "Alpha360"}
                                   else "10 sessions of OHLCV and fixed CPU model" if comparator in DEEP_MODELS
+                                  else "official prediction file" if external is not None
+                                  else "reviewed generated factors" if comparator in registry
                                   else "OHLCV with fixed standard model" if comparator else None),
-              "comparator": comparator, "pool_size": len(columns), "partial": allow_partial,
+              "comparator": comparator, "pool_size": external_receipt.get("pool_size") if external is not None else len(columns),
+              "partial": allow_partial,
+              "method_protocol":("pinned official output + common Qlib" if external is not None else
+                  "standalone model, reviewed top-20 development pool (project protocol)" if comparator in registry else None),
               "dataset_sha256": provenance["bars_sha256"], "score_sha256": file_hash(score_path),
+              "account_sha256": file_hash(output) if measured.get("account_status") is None and output.is_file() else None,
+              "data_provider_identity": provenance.get("provider_identity"),
               "elapsed_seconds": round(time.monotonic() - started, 2)}
     write(dest / "metrics.json", report)
     return report
@@ -403,7 +442,7 @@ def run_matrix(root, profile, experiment, run_id, *, parent_run_id=None):
     base = root / ".local/runs" / profile
     directory = base / f"{run_id}-matrix"
     identity = directory / "identity.json"
-    with lock(directory / "run.lock"):
+    with lock(directory / "identity.lock", wait=True):
         old_paths = [base / f"{run_id}-{row['experiment_id']}" for row in rows]
         if not identity.is_file() and (any(path.exists() for path in old_paths)
                                       or any(base.glob(f"{run_id}-search-*"))):
@@ -411,11 +450,13 @@ def run_matrix(root, profile, experiment, run_id, *, parent_run_id=None):
         snapshot = {"schema_version": SCHEMA_VERSION, "framework": framework_identity(root),
                     "matrix_sha256": file_hash(table), "profile_sha256": file_hash(root/"configs/profiles.json"),
                     "datasets_sha256": file_hash(root/"configs/datasets.json"),
-                    "profile": profile, "parent_run_id": parent_run_id}
+                    "profile": profile, "parent_run_id": parent_run_id,
+                    "comparator_registry_sha256": file_hash(root/"configs/comparators.json")
+                    if (root/"configs/comparators.json").is_file() else None}
         if identity.is_file() and read(identity) != snapshot:
             raise Blocked("RUN_IDENTITY_MISMATCH", "Matrix config or framework changed. Use a new run ID.")
         freeze(identity, snapshot)
-        return _run_matrix(root, profile, experiment, run_id, parent_run_id, rows)
+    return _run_matrix(root, profile, experiment, run_id, parent_run_id, rows)
 
 
 def _run_matrix(root, profile, experiment, run_id, parent_run_id, rows):
@@ -445,31 +486,44 @@ def _run_matrix(root, profile, experiment, run_id, parent_run_id, rows):
         run = f"{run_id}-{group}"
         method = row["model"]
         dest = root / ".local/runs" / profile / run / "matrix_status.json"
-        try:
-            if row["kind"] == "comparator":
-                if method not in {"Linear", "MLP", "RandomForest", "LightGBM", "XGBoost", "CatBoost", "Adaboost",
-                                  "Alpha158", "Alpha360", *DEEP_MODELS}:
-                    raise Blocked("BLOCKED_COMPARATOR", f"Independent runner or model required for {method}")
-                evaluation = evaluate(root, profile, dataset, horizon, run,
-                                      "LibraryLightGBM" if method in {"Alpha158", "Alpha360"} else method,
-                                      comparator=method)
-            else:
-                if row["kind"] == "illustration":
-                    raise Blocked("BLOCKED_ARTIFACT", "Original candidate history was not released")
-                tuning = json.loads(row["tuning"] or "{}")
-                defaults = read(root / "configs/profiles.json")[profile] | {
-                    "hierarchy": True, "evolution": True, "adaptive": True, "diversified": True,
-                }
-                search_settings = defaults | tuning | request_settings
-                identity = digest([dataset, horizon, search_settings, CONTRACT_VERSION, framework_identity(root)])[:20]
-                search_id = f"{run_id[:64]}-search-{identity}"
-                _, status = search_paper(root, profile, dataset, horizon, search_id, tuning, parent_run_id=parent_run_id)
-                if status != "COMPLETE":
-                    raise Blocked(status, f"Search checkpoint: {search_id}")
-                evaluation = evaluate(root, profile, dataset, horizon, search_id, method)
-            results[group] = {"status": "COMPLETE" if evaluation["measured"].get("account_status") is None
-                              else "PREDICTION_COMPLETE_ACCOUNT_BLOCKED", "actual": evaluation, "paper": row}
-        except Blocked as error:
-            results[group] = {"status": error.status, "reason": error.reason, "paper": row}
-        write(dest, results[group])
+        with lock(dest.parent/"matrix-row.lock"):
+            try:
+                if row["kind"] == "comparator":
+                    registered=catalog(root).get(method)
+                    if registered and registered["kind"]=="llm_comparator":
+                        client=comparator_client(root,registered)
+                        tuning={"hierarchy":False,"diversified":False,"adaptive":False,"evolution":False,
+                                "standalone_comparator":True,"initial_agents":1,"json_mode":True}
+                        _,status=search_paper(root,profile,dataset,horizon,run,tuning,
+                                              parent_run_id=parent_run_id,client_override=client)
+                        if status!="COMPLETE":
+                            raise Blocked(status,f"Model comparator checkpoint: {run}")
+                        evaluation=evaluate(root,profile,dataset,horizon,run,"LightGBM",comparator=method)
+                    else:
+                        if not registered and method not in {"Linear","MLP","RandomForest","LightGBM","XGBoost",
+                                                              "CatBoost","Adaboost","Alpha158","Alpha360",*DEEP_MODELS}:
+                            raise Blocked("NOT_IMPLEMENTED",f"No application entry point for {method}")
+                        learner=("LibraryLightGBM" if method in {"Alpha158","Alpha360"} else
+                                 "LightGBM" if registered else method)
+                        evaluation=evaluate(root,profile,dataset,horizon,run,learner,comparator=method)
+                else:
+                    if row["kind"] == "illustration":
+                        raise Blocked("PUBLIC_INFORMATION_INCOMPLETE",
+                                      "Use replay-paper-examples for executable formulas; original lineage is absent")
+                    tuning = json.loads(row["tuning"] or "{}")
+                    defaults = read(root / "configs/profiles.json")[profile] | {
+                        "hierarchy": True, "evolution": True, "adaptive": True, "diversified": True,
+                    }
+                    search_settings = defaults | tuning | request_settings
+                    identity = digest([dataset, horizon, search_settings, CONTRACT_VERSION, framework_identity(root)])[:20]
+                    search_id = f"{run_id[:64]}-search-{identity}"
+                    _, status = search_paper(root, profile, dataset, horizon, search_id, tuning, parent_run_id=parent_run_id)
+                    if status != "COMPLETE":
+                        raise Blocked(status, f"Search checkpoint: {search_id}")
+                    evaluation = evaluate(root, profile, dataset, horizon, search_id, method)
+                results[group] = {"status": "COMPLETE" if evaluation["measured"].get("account_status") is None
+                                  else "PREDICTION_COMPLETE_ACCOUNT_BLOCKED", "actual": evaluation, "paper": row}
+            except Blocked as error:
+                results[group] = {"status": error.status, "reason": error.reason, "paper": row}
+            write(dest, results[group])
     return results

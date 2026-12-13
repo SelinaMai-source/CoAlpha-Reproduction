@@ -178,6 +178,10 @@ def main(argv=None):
             arc.add_argument("--inputs", type=Path, required=True)
             arc.add_argument("--output", type=Path, required=True)
             arc.add_argument("--diagnostic", action="store_true")
+    examples = sub.add_parser("replay-paper-examples")
+    examples.add_argument("--profile",choices=PROFILES,default="deepseek_reproduction")
+    examples.add_argument("--dataset",default="CSI300")
+    examples.add_argument("--output",type=Path,required=True)
     cmd = sub.add_parser("compute-frozen")
     cmd.add_argument("--frozen", type=Path, required=True)
     cmd.add_argument("--inputs", type=Path, required=True)
@@ -216,6 +220,9 @@ def main(argv=None):
             if name == "compute-archive":
                 result |= archive.compute_one(root, manifest, rows, args.factor_id, args.inputs, args.output,
                                               diagnostic=args.diagnostic)
+        elif name == "replay-paper-examples":
+            from .paper_examples import run
+            result = run(root,args.profile,args.dataset,args.output)
         elif name == "compute-frozen":
             result = compute(root, args.frozen, args.inputs, args.output)
         elif name == "monitor":

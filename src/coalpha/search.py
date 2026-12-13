@@ -1,13 +1,14 @@
 """Deterministic, restartable generation, review and evolution."""
 from collections import Counter
 from datetime import datetime, timezone
+import json
 import random
 import time
 
 from . import contracts
 from .factor import Factor
 from .fitness import freeze_pool, select, signed
-from .prompts import AGENTS, CONTRACT_VERSION, STYLES, VERSION
+from .prompts import AGENTS, CONTRACT_VERSION, STYLES, VERSION, parse_json
 from .state import Blocked, digest, freeze, lock, read, write
 
 
@@ -53,38 +54,68 @@ class Search:
     def feedback(self, label, ordered):
         if not self.config.get("adaptive", True) or not ordered:
             return "", ""
-        rng = random.Random(digest(label))
-        good = [r for r in ordered if r.get("fitness_class") in {"elite", "qualified"}]
-        bad = [r for r in ordered if r.get("fitness_class") not in {"elite", "qualified"}]
-        summaries = []
-        for kind, group in (("effective", rng.sample(good, min(2, len(good)))),
-                            ("ineffective", bad[-2:])):
-            if not group:
-                summaries.append("")
+        rng = random.Random(digest([self.config["seed"],label]))
+        scored = [r for r in ordered if r["status"] == "EVALUATED" and r.get("score")]
+        good = [r for r in scored if r.get("fitness_class") in {"elite","qualified"}]
+        weak = [r for r in scored if r.get("fitness_class") == "rejected"]
+        technical = [r for r in ordered if r["status"] != "EVALUATED"
+                     and r.get("definition_hash") and r.get("code")]
+        groups = (("effective",rng.sample(good,min(2,len(good))),"seeded qualified/elite sample"),
+                  ("ineffective",weak[-2:],"lowest two scored non-qualified candidates"),
+                  ("technical",technical[:2],"bounded independent failure supplement"))
+        envelopes = {}
+        for kind, group, reason in groups:
+            entries=[]
+            for r in group:
+                entries.append({"candidate_id":r["factor_id"],"definition_hash":r["definition_hash"],
+                    "code":r["code"],
+                    "code_reference_sha256":r.get("source_hash"),"mechanism":r.get("mechanism"),
+                    "raw":r.get("original"),"directed":r.get("score"),"failure_status":r["status"],
+                    "failure_reason":str(r.get("reason") or "")[:240],"selection_reason":reason})
+            if not entries:
                 continue
-            entries = [{"mechanism": r.get("mechanism"), "metrics": r.get("score"),
-                        "status": r["status"], "reason": r.get("reason")} for r in group]
-            prompt = ("Summarize the mechanisms and numerical lessons from the following development-only "
-                      f"{kind} factors in up to three sentences. Give concise conclusions.\n{entries}")
+            template = {"analyses":[{"candidate_id":r["candidate_id"],"definition_hash":r["definition_hash"],
+                         "analysis":"up to 500 characters"} for r in entries],"summary":"up to 500 characters"}
+            body = self.task_spec.annotate("Analyze each training-only sample and then summarize.\n" +
+                                          json.dumps(entries,ensure_ascii=False),template)
+            answer={}
+            status="FORMAT_FALLBACK"
             try:
-                summary, _ = self.ask([label, "feedback", kind], prompt)
-            except ValueError:
-                summary = str(entries)
-            summaries.append(summary)
-        return tuple(summaries)
+                raw,_=self.ask([label,"feedback",kind],body,structured=True)
+                parsed=json.loads(raw)
+                got=[(v["candidate_id"],v["definition_hash"]) for v in parsed["analyses"]]
+                want=[(v["candidate_id"],v["definition_hash"]) for v in entries]
+                if sorted(got)!=sorted(want) or not isinstance(parsed["summary"],str):
+                    raise ValueError("Feedback does not match selected factors")
+                answer={"analyses":[v | {"analysis":v["analysis"][:500]} for v in parsed["analyses"]],
+                        "summary":parsed["summary"][:500]}
+                status="VERIFIED_MODEL_ANALYSIS"
+            except (ValueError,TypeError,KeyError):
+                pass
+            memo={"sample_type":kind,"status":status,"evidence":entries,"model_analysis":answer}
+            freeze(self.out/"feedback"/f"{digest([label,kind])}.json",memo)
+            envelopes[kind]=memo
+        return (json.dumps(envelopes["effective"],ensure_ascii=False) if "effective" in envelopes else "",
+                json.dumps({k:envelopes[k] for k in ("ineffective","technical") if k in envelopes},ensure_ascii=False)
+                if set(envelopes)-{"effective"} else "")
 
     def _batch(self, label, prompt, agent, count, parents=(), operation="initial"):
         started = time.monotonic()
         slots = {digest(label + [i]): label + [i] for i in range(count)}
         task = self.task_spec
         example = {"code": "def factor(df): ...", "fields": ["close"], "window": 1,
-                   "kind": "STOCK_CROSS_SECTIONAL", "clock": "close", "mechanism": "economic hypothesis"}
+                   "kind": "STOCK_CROSS_SECTIONAL", "clock": "close", "mechanism": "economic hypothesis",
+                   "dependency":"finite","stock_scope":"instrument"}
         request = task.annotate(prompt, contracts.generation_schema(task, slots, example))
         budget_receipt = self.out / "batches" / f"{digest(label)}.json"
         received = {}
+        returned_count = None
         error_reason = None
         try:
             raw, meta = self.ask(label, request, diverse=True, structured=True)
+            returned = parse_json(raw)
+            if isinstance(returned,dict) and isinstance(returned.get("factors"),list):
+                returned_count = len(returned["factors"])
             received = contracts.proposals(raw, task, slots)
         except (ValueError, TypeError) as error:
             error_reason = str(error)[:300]
@@ -92,8 +123,8 @@ class Search:
                         "status": "INCOMPLETE_GENERATION" if isinstance(error, IncompleteResponse) else "INVALID_RESPONSE",
                         "reason": error_reason, "seconds": time.monotonic() - started})
         freeze(budget_receipt, {"label": label, "requested_count": count,
-                               "received_count": len(received), "error": error_reason,
-                               "members": [contracts.identity(k, item["code"], task)
+                               "received_count": returned_count, "bound_count": len(received), "error": error_reason,
+                               "members": [contracts.identity(k, item["code"], task,item)
                                            for k, item in received.items() if isinstance(item.get("code"), str)]})
         rows = []
         for key, trial in slots.items():
@@ -129,7 +160,7 @@ class Search:
         task = self.task_spec
         row["task_hash"] = task.hash
         if isinstance(item, dict) and isinstance(item.get("code"), str):
-            row.update(contracts.identity(digest(trial), item["code"], task))
+            row.update(contracts.identity(digest(trial), item["code"], task,item))
         max_trials = self.config.get("max_trials")
         if max_trials and self.distinct_trials() >= max_trials:
             return self.record(trial, row | {"status": "TRIAL_LIMIT"})
@@ -142,30 +173,27 @@ class Search:
             try:
                 spec = Factor.from_dict(current)
                 frame = self.frames["day" if spec.kind == "TIMING_DAY" else "stock"]
-                allowed = set(frame) - {"date", "instrument_id"}
+                allowed = set(frame) - {"date", "instrument_id","scope_member"}
                 if self.config.get("paper") and (spec.kind != "STOCK_CROSS_SECTIONAL" or spec.clock != "close"):
                     raise ValueError("Paper factors use stock OHLCV available at close")
                 if spec.clock == "close" and set(spec.fields) & set(self.config.get("open_only", ())):
                     raise ValueError("A declared close factor reads an opening-only field")
+                if "scope_member" in frame and (spec.stock_scope is None or spec.dependency is None):
+                    raise ValueError("Paper definitions require stock_scope and finite/recursive dependency")
                 spec.validate(allowed)
-                row.update(spec.registered())
+                registered=spec.registered()
+                row.update(registered)
+                row.update(contracts.identity(digest(trial),spec.code,task,registered))
                 duplicate = self.seen.get(spec.ast_hash)
-                if duplicate and duplicate != digest(trial):
+                if duplicate and duplicate != digest(trial) and not (repair_chain and duplicate in row["parents"]):
                     return self.record(trial, row | {"status": "DUPLICATE", "duplicate_of": duplicate})
                 row["code_hash"] = digest(spec.code)
-                phase = "local_validation"
-                values, coverage = self.sandbox.validate_values(spec, frame, enforce_window=True)
-                row["local_validation"] = coverage
-                reason = self.novelty(spec, values)
                 gate = self.gates / f"{digest(trial)}.json"
-                write(gate, row | {"status": "LOCAL_VALIDATED", "trial": trial})
-                if reason:
-                    return self.record(trial, row | {"status": "HISTORICAL_DUPLICATE", "reason": reason})
                 for role in ("code_quality_agent", "judge_agent"):
                     phase = role
                     stage = "logic_improvement_agent" if role == "judge_agent" else "code_repair_agent"
-                    binding = contracts.identity(digest(trial), spec.code, task)
-                    review_prompt = self.prompts.quality(role, spec.code, kind=spec.kind)
+                    binding = contracts.identity(digest(trial), spec.code, task,registered)
+                    review_prompt = self.prompts.quality(role, spec.code, kind=spec.kind,definition=registered)
                     review_prompt = task.annotate(
                         review_prompt + "\nCheck the task's target semantics and return the exact bound reviews only.",
                         contracts.review_schema(task, [binding]))
@@ -182,8 +210,15 @@ class Search:
                     if verdict["verdict"] != "PASS":
                         row["review_status"] = "REVIEW_FLAGGED"
                         raise ValueError(verdict["reason"][:800])
-                    write(gate, row | {"status": "REVIEW_PASSED", "trial": trial, "phase": phase})
+                phase = "local_validation"
+                stage = "code_repair_agent"
+                values, coverage = self.sandbox.validate_values(spec, frame, enforce_window=True)
+                row["local_validation"] = coverage
+                reason = self.novelty(spec, values)
+                if reason:
+                    return self.record(trial, row | {"status": "HISTORICAL_DUPLICATE", "reason": reason})
                 row["review_status"] = "REVIEW_PASSED"
+                write(gate, row | {"status": "REVIEW_PASSED", "trial": trial, "phase": phase})
                 phase = "fitness"
                 measured = self.fitness(spec, values)
                 result = self.record(trial, row | measured | {"coverage": coverage, "status": "EVALUATED",
@@ -199,8 +234,8 @@ class Search:
                     return self.record(trial, row | {"status": "REJECTED", "reason": reason,
                                                      "seconds": time.monotonic() - started})
                 try:
-                    binding = contracts.identity(digest(trial), current["code"], task)
-                    repair_prompt = task.annotate(self.prompts.quality(stage, current["code"], reason),
+                    binding = contracts.identity(digest(trial), current["code"], task,current)
+                    repair_prompt = task.annotate(self.prompts.quality(stage, current["code"], reason,definition=current),
                                                   binding | {"replacement": {"code": "complete revised function", "fields": list(task.fields),
                                                                               "window": 1, "mechanism": "revised rationale"}})
                     fixed, meta = self.ask(trial + [stage], repair_prompt, structured=True)
@@ -217,7 +252,7 @@ class Search:
                 current = replacement
                 row = {"agent": agent, "parents": [parent["factor_id"]], "operation": "repair",
                        "candidate": current, "model": meta.get("model"), "prompt_request_hash": meta.get("request_hash")}
-                row.update(contracts.identity(digest(trial), current["code"], task))
+                row.update(contracts.identity(digest(trial), current["code"], task,current))
                 if max_trials and self.distinct_trials() >= max_trials:
                     return self.record(trial, row | {"status": "TRIAL_LIMIT"})
                 stage = "code_repair_agent"
@@ -278,7 +313,7 @@ class Search:
         freeze(self.out / "generations/initial.json", desc | self.counts(["initial"]))
         best = {r["factor_id"]: r for r in elite}
         if not cfg.get("evolution", True):
-            return freeze_pool(best.values(), cfg["pool_size"])
+            return freeze_pool(ordered if cfg.get("standalone_comparator") else best.values(), cfg["pool_size"])
         for agent in agents:
             self.run_leader(agent, pool, elite, ordered, best)
         return freeze_pool(best.values(), cfg["pool_size"])
@@ -330,10 +365,15 @@ class Search:
                 failures = [r for r in self.all_trials() if r.get("trial", [])[:len(label)] == label
                             and r["status"] != "EVALUATED"]
                 ordered = evaluated + failures
+                evolution_count = sum(r["trial"][len(label)] != "inject" for r in children)
                 freeze(self.out / f"generations/{agent}-{gen:02d}.json",
                        desc | self.counts(label) | {"source_parents": self.ids(sources), "parents": self.ids(parents),
                         "children": self.ids(children), "subcycle": cycle, "injection": injected,
-                        "planned_evolution_slots": slots, "elite_inherited": self.ids(carry)})
+                        "planned_evolution_slots": slots,
+                        "eligible_parent_count":len(sources),
+                        "realized_evolution_children":evolution_count,
+                        "fill_status":"FULL" if evolution_count>=slots else "UNDERFILLED",
+                        "elite_inherited": self.ids(carry)})
                 if last_elite:
                     plateau.append(sum(r["score"]["rank_ic"] for r in last_elite) / len(last_elite))
                 window = cfg.get("plateau_window")
@@ -356,8 +396,14 @@ class Search:
         batches = [read(p) for p in (self.out / "batches").glob("*.json")]
         selected = [x for x in batches if x["label"][:len(prefix)] == prefix]
         trials = [r for r in self.all_trials() if r["trial"][:len(prefix)] == prefix]
+        intermediate = [r for r in trials if len(r["trial"]) >= 7 and
+                        r["trial"][2] == "generation" and r["trial"][5:7] == ["crossover_mutation","crossover"]]
         return {"requested_count": sum(x["requested_count"] for x in selected),
-                "received_count": sum(x["received_count"] for x in selected),
+                "received_count": sum(x["received_count"] or 0 for x in selected),
+                "unreadable_batch_count": sum(x["received_count"] is None for x in selected),
+                "bound_count": sum(x["bound_count"] for x in selected),
+                "unique_ast_count": len({r["ast_hash"] for r in trials if r.get("ast_hash")}),
+                "crossover_intermediate_count": sum(r.get("review_status") == "REVIEW_PASSED" for r in intermediate),
                 "numeric_pit_valid_count": sum("local_validation" in r for r in trials),
                 "quality_pass_count": sum(r.get("review_status") == "REVIEW_PASSED" for r in trials)}
 

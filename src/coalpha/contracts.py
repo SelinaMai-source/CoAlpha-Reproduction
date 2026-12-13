@@ -74,10 +74,19 @@ def _text(value):
     return isinstance(value, str) and bool(value.strip())
 
 
-def identity(candidate_id, code, task):
+def identity(candidate_id, code, task, definition=None):
     if not _text(candidate_id) or not isinstance(code, str):
         raise ValueError("Candidate identity requires a code string and an ID")
-    return {"candidate_id": candidate_id, "source_hash": source_hash(code), "task_hash": task.hash}
+    ref = {"candidate_id": candidate_id, "source_hash": source_hash(code), "task_hash": task.hash}
+    if definition is not None:
+        ref["definition_hash"] = definition_hash(definition)
+    return ref
+
+
+def definition_hash(definition):
+    fields = ("code","mechanism","fields","window","kind","clock","timing","dependency","warmup","initialization","stock_scope")
+    defaults = {"kind":"STOCK_CROSS_SECTIONAL","clock":"close"}
+    return digest({k:definition.get(k,defaults.get(k)) for k in fields})
 
 
 def generation_schema(task, ids, example):
@@ -139,8 +148,14 @@ def replacement(text, binding):
             or not isinstance(result["replacement"], dict)):
         raise ValueError("Repair must bind to the exact reviewed source and task")
     code = result["replacement"].get("code")
-    if not isinstance(code, str) or source_hash(code) == binding["source_hash"]:
-        raise ValueError("Repair did not revise source")
+    if not isinstance(code,str):
+        raise ValueError("Repair requires a new complete definition")
+    if "definition_hash" in binding:
+        same = definition_hash(result["replacement"]) == binding["definition_hash"]
+    else:
+        same = source_hash(code) == binding["source_hash"]
+    if same:
+        raise ValueError("Repair left the definition unchanged")
     return result["replacement"]
 
 

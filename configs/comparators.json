@@ -1,0 +1,22 @@
+{
+  "AutoAlpha": {
+    "kind":"official_artifact",
+    "repository":"https://github.com/kouzhizhuo/Automate-Strategy-Finding-with-LLM-in-Quant-investment",
+    "pinned_commit":"ebcb5ed44a71664316c99b021026358a44aef38d",
+    "source_entry":"main.py",
+    "limitation":"Official application and data assets inspected; the exact CSI300 factor-generation, agent settings, licensed source inputs and 20-factor release used in Table 1 are not published."
+  },
+  "AlphaAgent": {
+    "kind":"official_artifact",
+    "repository":"https://github.com/RndmVariableQ/AlphaAgent",
+    "pinned_commit":"1da96e94a06a925c3997899f1848899440585efe",
+    "source_entry":"alphaagent/app/qlib_rd_loop/factor_mining.py",
+    "limitation":"Pinned paper-era runner; needs an authorized isolated environment, its model and an official dated score export on the identical prepared snapshot."
+  },
+  "Llama3 8B":{"kind":"llm_comparator","env_prefix":"COALPHA_LLAMA3_8B","expected_model":"llama3-8b"},
+  "Llama3 70B":{"kind":"llm_comparator","env_prefix":"COALPHA_LLAMA3_70B","expected_model":"llama3-70b"},
+  "gpt-oss-20B":{"kind":"llm_comparator","env_prefix":"COALPHA_GPT_OSS_20B","expected_model":"gpt-oss-20b"},
+  "gpt-oss-120B":{"kind":"llm_comparator","env_prefix":"COALPHA_GPT_OSS_120B","expected_model":"gpt-oss-120b"},
+  "GPT-4.1":{"kind":"llm_comparator","env_prefix":"COALPHA_GPT_4_1","expected_model":"gpt-4.1"},
+  "o3":{"kind":"llm_comparator","env_prefix":"COALPHA_O3","expected_model":"o3"}
+}

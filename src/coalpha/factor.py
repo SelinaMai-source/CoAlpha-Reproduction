@@ -13,7 +13,7 @@ import tempfile
 import numpy as np
 import pandas as pd
 
-from .data import KEYS, coverage
+from .data import KEYS, MEMBER_SCOPE, coverage
 from .state import Blocked, digest, write
 
 KINDS = {"STOCK_CROSS_SECTIONAL", "CONDITIONAL_STOCK", "TIMING_DAY"}
@@ -34,17 +34,36 @@ class Factor:
     kind: str = "STOCK_CROSS_SECTIONAL"
     clock: str = "close"
     timing: str | None = None
+    dependency: str | None = None
+    warmup: int | None = None
+    initialization: str | None = None
+    stock_scope: str | None = None
 
     def validate(self, allowed):
         if (self.kind not in KINDS or not isinstance(self.mechanism, str) or not self.mechanism.strip() or
-                not isinstance(self.window, int) or not 1 <= self.window <= 1260 or
+                type(self.window) is not int or not 1 <= self.window <= 1260 or
                 not self.fields or set(self.fields) - set(allowed) or self.clock not in {"close", "open"}):
             raise ValueError("Invalid declared mechanism, fields, window or clock")
         if self.kind == "TIMING_DAY" and self.timing is not None and not isinstance(self.timing, str):
             raise ValueError("Timing classification must be text when supplied")
         if self.kind != "TIMING_DAY" and self.timing is not None:
             raise ValueError("Timing policy supplied for a stock factor")
-        return inspect(self.code)
+        if self.dependency not in {None, "finite", "recursive"}:
+            raise ValueError("Unknown temporal dependency")
+        if self.dependency == "recursive":
+            if (type(self.warmup) is not int or not self.window <= self.warmup <= 1260
+                    or self.initialization != "fixed_origin"):
+                raise ValueError("Recursive factors require a bounded warmup and fixed_origin initialization")
+        if self.stock_scope not in {None, "instrument", "member_panel"}:
+            raise ValueError("Unknown stock scope")
+        parsed, name = inspect(self.code)
+        if self.dependency == "finite" and any(isinstance(x, ast.Attribute) and
+                (x.attr in {"ewm", "expanding", "cumsum", "cumprod", "cummin", "cummax"} or
+                 x.attr.startswith(("EMA","DEMA","TEMA","KAMA","T3","MAMA","MACD","ATR","ADX","RSI"))) for x in ast.walk(parsed)):
+            raise ValueError("Recursive operator declared with a finite dependency")
+        if self.stock_scope == "member_panel":
+            validate_member_panel(parsed)
+        return parsed, name
 
     @property
     def ast_hash(self):
@@ -59,14 +78,49 @@ class Factor:
         return digest(ast.dump(parsed, include_attributes=False))
 
     def registered(self):
-        return asdict(self) | {"ast_hash": self.ast_hash}
+        row = asdict(self)
+        for name in ("dependency", "warmup", "initialization", "stock_scope"):
+            if row[name] is None:
+                del row[name]
+        return row | {"ast_hash": self.ast_hash}
 
     @classmethod
     def from_dict(cls, value):
         fields = tuple(value["fields"])
         return cls(value["code"], value["mechanism"], fields, value["window"],
                    value.get("kind", "STOCK_CROSS_SECTIONAL"), value.get("clock", "close"),
-                   value.get("timing"))
+                   value.get("timing"), value.get("dependency"), value.get("warmup"),
+                   value.get("initialization"), value.get("stock_scope"))
+
+
+def validate_member_panel(parsed):
+    """Require the data-bound helpers for cross-sectional aggregations."""
+    reductions = {"mean","median","rank","std","var","sum","min","max","count","quantile","corr","cov",
+                  "prod","nanmean","nanmedian","nanstd","nanvar","nansum","nanmin","nanmax","nanquantile",
+                  "percentile","nanpercentile","average","unique","bincount","histogram","cumsum","cumprod",
+                  "cummin","cummax","ffill","bfill","nlargest","nsmallest","transform","agg","apply","rolling","ewm","expanding"}
+    blocked = {"pivot","pivot_table","unstack","resample","transpose","stack","to_numpy","values",
+               "sort_values","sort_index","iloc","iat","take","reshape","ravel","dot","merge","concat"}
+    for node in ast.walk(parsed):
+        if isinstance(node, ast.Attribute) and node.attr in blocked:
+            raise ValueError("Member-panel formulas must preserve keys and use scoped operations")
+        if not isinstance(node, ast.Call):
+            continue
+        fun = node.func
+        if isinstance(fun, ast.Name) and fun.id in {"sum","min","max","sorted","list","zip","enumerate"}:
+            raise ValueError("Use scoped operators for member-panel reductions")
+        if not isinstance(fun, ast.Attribute):
+            continue
+        if fun.attr == "groupby":
+            key = next((k.value for k in node.keywords if k.arg == "level"),None)
+            if not isinstance(key,ast.Constant) or key.value!="instrument_id" or node.args:
+                raise ValueError("Use cs_* for date groups; temporal groups use level='instrument_id'")
+        elif (isinstance(fun.value, ast.Name) and fun.value.id in {"talib", "stats"}):
+            raise ValueError("Use instrument scope for array-wide technical indicators")
+        elif fun.attr in {"shift","diff","pct_change"} | reductions:
+            chain = [x.attr for x in ast.walk(fun.value) if isinstance(x, ast.Attribute)]
+            if "groupby" not in chain:
+                raise ValueError("Use cs_* for cross-section or chain an instrument_id group for temporal operations")
 
 
 def _literal_nonnegative(node):
@@ -186,13 +240,18 @@ class Sandbox:
         if set(keys + list(spec.fields)) - set(frame) or frame.duplicated(keys).any():
             raise ValueError("Factor input does not match its declared keys and fields")
         _, name = spec.validate(frame.columns)
-        data = frame[keys + list(spec.fields)].sort_values(keys).reset_index(drop=True)
+        scoped = MEMBER_SCOPE in frame and spec.kind != "TIMING_DAY"
+        if scoped and spec.stock_scope is None:
+            raise ValueError("Stock panel execution requires its declared scope")
+        columns = keys + list(spec.fields) + ([MEMBER_SCOPE] if scoped else [])
+        data = frame[columns].sort_values(keys).reset_index(drop=True)
         with self._area() as directory:
             work = Path(directory)
             (work / "in").mkdir()
             (work / "out").mkdir()
             data.to_parquet(work / "in/input.parquet", index=False)
-            write(work / "in/spec.json", {"code": spec.code, "function": name, "keys": keys, "memory": self.memory})
+            write(work / "in/spec.json", {"code": spec.code, "function": name, "keys": keys, "memory": self.memory,
+                                            "stock_scope": spec.stock_scope if scoped else None})
             try:
                 process = self._run(work, "factor")
             except subprocess.TimeoutExpired:
@@ -207,12 +266,23 @@ class Sandbox:
             if values.shape != (len(data),) or values.dtype != np.dtype("float64") or np.isinf(values).any():
                 raise ValueError("Nonfinite or misaligned factor output")
         observed = data[list(spec.fields)].notna().all(axis=1)
+        if spec.dependency == "recursive":
+            if scoped:
+                count = observed.groupby(data.instrument_id).cumsum()
+            else:
+                count = observed.cumsum()
+            observed &= count.ge(spec.warmup)
+        if scoped:
+            observed &= data[MEMBER_SCOPE].eq(True)
         return data[keys].assign(value=np.where(observed, values, np.nan))
 
     def validate_values(self, spec, frame, *, max_missing=.30, enforce_window=False):
         result = self.compute(spec, frame)
-        stat = coverage(result, keys=["date"] if spec.kind == "TIMING_DAY" else KEYS)
-        if result.value.nunique() < 2 or stat["missing_fraction"] > max_missing:
+        keys = ["date"] if spec.kind == "TIMING_DAY" else KEYS
+        observed = (result.merge(frame[KEYS+[MEMBER_SCOPE]],on=KEYS,validate="one_to_one")
+                    .loc[lambda x:x[MEMBER_SCOPE]] if MEMBER_SCOPE in frame else result)
+        stat = coverage(observed, keys=keys)
+        if observed.value.nunique() < 2 or stat["missing_fraction"] is None or stat["missing_fraction"] > max_missing:
             raise ValueError("Constant output or too many missing observations")
         days = result.date.drop_duplicates()
         if len(days) < 6:
@@ -235,7 +305,7 @@ class Sandbox:
             changed = self.compute(spec, perturbed)
             np.testing.assert_allclose(changed.loc[changed.date.le(cut), "value"], expected,
                                        rtol=1e-9, atol=1e-12, equal_nan=True)
-            if enforce_window:
+            if enforce_window and spec.dependency != "recursive":
                 index = days.searchsorted(cut)
                 if index >= spec.window:
                     window_start = days.iloc[index - spec.window + 1]

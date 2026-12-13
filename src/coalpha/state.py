@@ -63,12 +63,12 @@ def freeze(path, value):
 
 
 @contextlib.contextmanager
-def lock(path):
+def lock(path, *, wait=False):
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("a") as handle:
         try:
-            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            fcntl.flock(handle, fcntl.LOCK_EX if wait else fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
             raise Blocked("RUN_LOCKED", "Another process owns this run") from None
         yield
@@ -112,8 +112,17 @@ class Ledger:
             rows = conn.execute("SELECT state, COUNT(*) FROM requests WHERE state IN ('unknown','inflight') GROUP BY state")
             return dict(rows)
 
+    def scope_summary(self, scope):
+        with self.transaction() as conn:
+            requests = list(conn.execute(
+                "SELECT state,cost FROM requests WHERE json_extract(metadata,'$.validation_scope')=?", (scope,)
+            ))
+        cost = None if any(cost is None for _, cost in requests) else sum(cost for _, cost in requests)
+        return {"transport_attempts": len(requests), "successful_responses": sum(state == "done" for state, _ in requests),
+                "amount_cny": None if cost is None else cost / 1_000_000}
+
     def start(self, bucket, key, amount, concurrency, max_attempts=3, *, require_reconciled=False,
-              validation_scope=None):
+              validation_scope=None, attempt_limit=20):
         with self.transaction() as conn:
             attempts = list(conn.execute(
                 "SELECT state,content,metadata FROM requests WHERE key=? ORDER BY id DESC", (key,)
@@ -137,8 +146,9 @@ class Ledger:
             if require_reconciled and conn.execute("SELECT 1 FROM requests WHERE state = 'unknown' LIMIT 1").fetchone():
                 raise Blocked("API_RECONCILIATION_REQUIRED", "Reconcile pending gateway requests before further paid calls")
             if validation_scope and conn.execute("SELECT COUNT(*) FROM requests WHERE json_extract(metadata,'$.validation_scope')=?",
-                                                 (validation_scope,)).fetchone()[0] >= 20:
-                raise Blocked("LIVE_REQUEST_LIMIT", "The live validation has used its 20 transport attempts")
+                                                 (validation_scope,)).fetchone()[0] >= attempt_limit:
+                status = "LIVE_REQUEST_LIMIT" if attempt_limit == 20 else "FORMAL_REQUEST_LIMIT"
+                raise Blocked(status, f"The configured scope has used its {attempt_limit} transport attempts")
             if not self.unlimited:
                 if conn.execute("""SELECT 1 FROM requests WHERE cost IS NULL AND
                                    (state='done' OR (state IN ('inflight','unknown') AND reserved=0))
