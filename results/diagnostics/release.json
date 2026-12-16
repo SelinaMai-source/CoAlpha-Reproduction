@@ -1,0 +1,61 @@
+{
+  "measurement_commit": "bf409a5f955fc45add50a6bd91fb941a001e0dfa",
+  "measurement_source": {
+    "api_version": "2.0",
+    "source_tree_sha256": "e9e87e69a6da98e3aa9290e679b295924979acdf0049c734a8e947fa1a9d60ae",
+    "prompt_tree_sha256": "89d8e4629bd7b56bb3a9f76826380d2567094fe134d6bc18bceb77bf38c1ab5c"
+  },
+  "reader_commit": "26cf87f5e5fdd090406c3285752c05f56d2077bb",
+  "reader_source": {
+    "api_version": "2.0",
+    "source_tree_sha256": "7c9ca338f4540f7f62c154fa9a0474260e74a181ecfc358b25a3cd69d49d5b50",
+    "prompt_tree_sha256": "89d8e4629bd7b56bb3a9f76826380d2567094fe134d6bc18bceb77bf38c1ab5c"
+  },
+  "archives": {
+    "v1": {
+      "commit": "183ecbe4ff6c208e3643c2ea58e5e7d5d168224b",
+      "manifest_sha256": "cac521240d714e5b5f58d08fcf268d69f8f8580f6e64fdb8ec6f69830ec5600d",
+      "rows": 21,
+      "states": {
+        "ARCHIVED_CANDIDATE": 20,
+        "DEVELOPMENT_EVALUATED": 1
+      }
+    },
+    "v2": {
+      "commit": "ae44c686412b8e02a416d7b90979cc35127831be",
+      "manifest_sha256": "403897c2fc3f33da416508c57d9351dbe5ad3e62c53ab74d85b467381f7079fc",
+      "rows": 28,
+      "states": {
+        "DEV_EVALUATED": 1,
+        "NUMERIC_PIT_VALID": 17,
+        "REJECTED": 5,
+        "DUPLICATE": 2,
+        "GENERATED_PENDING_AUDIT": 3
+      }
+    },
+    "v3": {
+      "commit": "f06d4ce81e512136402549a4768c24ae42723dc1",
+      "manifest_sha256": "c03bbf7fd85e243724b3bdc0d812ddb89227b25f186b37c3478416a74cf1c035",
+      "rows": 1,
+      "states": {
+        "QUALIFIED_INITIAL_PARENT_ONLY": 1
+      }
+    }
+  },
+  "reference_status": {
+    "BLOCKED_MODEL": 25,
+    "BLOCKED_DATA": 39,
+    "PUBLIC_INFORMATION_INCOMPLETE": 5
+  },
+  "evidence": {
+    "results/diagnostics/LightGBM.json": "8a52c40bb969d010184db31dd808955b06e759e0feeb793644d4d19d5aa2574a",
+    "results/diagnostics/Ridge.json": "fe634675813c5e6f4ccbf350e4c2dea9588add631786feeca2ed47f2f8fe0bf1",
+    "results/diagnostics/fixed_direction.json": "33f0f794cb2866374cec47a167a327ceadf147bc0c197ad7a720b1401c9fda0b",
+    "results/diagnostics/readiness.json": "4489c0f17ce05cd0a5b27eba68241436c2f2cb7394dd6e967d251a750b015fa4",
+    "results/diagnostics/windows.json": "93f4805cc30b61b1207ece69756b77bebb13383a63ffb802514f70f78a3a4cc8",
+    "results/diagnostics/reference.csv": "2fe96e38f438d9229979504de28d52ff013d68f0f625c2a72b05f09b5ff11a94",
+    "results/v3/parent.json": "bf3569b57046b6c0db2063a100462b08a68890205e26063d1631259e3a8e3307",
+    "results/v3/live-receipts.json": "1d1e6f639af0d62eef5679d679ea7c4ef86adfb49bfced4c6fe8c2cd191400e6",
+    "docs/reproduction_matrix.csv": "889751a532eb7c743267233a282a31c6d5209e73acaf5771da87800824a59466"
+  }
+}

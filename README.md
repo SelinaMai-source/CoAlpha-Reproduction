@@ -1,84 +1,73 @@
-# CoAlpha-Reproduction
+# CogAlpha reproduction
 
-CogAlpha ACL 2026 因子挖掘与复现框架，提供固定数据口径、受限因子执行、搜索检查点和实验记录。 [数据接口](docs/data_interface.md) · [论文规格](docs/paper_spec.md) · [逐行矩阵](docs/reproduction_matrix.csv) · [实际结果](REPRODUCTION_REPORT.md)
+[![Engineering tests](https://github.com/SelinaMai-source/CoAlpha-Reproduction/actions/workflows/engineering.yml/badge.svg?branch=main)](https://github.com/SelinaMai-source/CoAlpha-Reproduction/actions/workflows/engineering.yml)
+[ACL 2026 paper](https://aclanthology.org/2026.acl-long.538/) · [Upstream prompts](https://github.com/OpenFinMind/CogAlpha_Prompt/tree/69387e2e227b031d7a76c1f7533a1c874efa96f1) · [中文指南](README.zh-CN.md) · [Author review](docs/AUTHOR_REVIEW.md)
 
-框架维护和档案固定版本用法见 [分支说明](docs/BRANCHES.md)，日期级研究另见 [适配说明](docs/ROUTING_CAMPAIGN.md)。
+An independent implementation of CogAlpha, a framework that uses language models to propose financial factors as code. This repository traces a proposal from its prompt and data boundary through review, evolutionary selection, rolling prediction and a Qlib portfolio.
 
-实际生成的候选与验证状态存放在 [因子_v1](https://github.com/SelinaMai-source/CoAlpha-Reproduction/tree/%E5%9B%A0%E5%AD%90_v1/factors)。
+**Reproduction status** · The engineering pipeline is testable offline. A bounded DeepSeek search produced one reviewed initial parent and zero final factors. Its standalone out-of-period result was negative. **Full paper metrics remain unreplicated.** See [measured results and blockers](results/diagnostics/README.md) and the [69-row experiment registry](docs/reproduction_matrix.csv).
 
-本轮报告包括 [论文逐项验收](docs/paper_audit_full.csv)、[矩阵与实时报表](REPRODUCTION_REPORT.md)、[数据接口](docs/data_interface.md) 和 [比较器协议](docs/comparator_protocols.md)。
+## Run the offline example
 
-## 服务器快速开始
+Use Python 3.13 and the [pinned TA-Lib setup](.github/workflows/engineering.yml). No credentials, inference or market data are required for the example.
 
-在仓库根目录执行。项目环境使用 Python 3.13 和 ZyQuant 2.0.10。安装 Python 依赖前先准备 TA-Lib 原生库 v0.6.4。Ubuntu x86-64 按工程工作流使用固定的原生发行包及 SHA-256。论文 Qlib 环境单独使用 Python 3.10 和 `requirements-qlib-lock.txt`。 [TA-Lib 官方发行包](https://github.com/TA-Lib/ta-lib/releases/tag/v0.6.4)
+~~~bash
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements-lock.txt pytest==9.1.1
+make demo
+make readiness
+make test
+~~~
 
-```bash
-mkdir -p .local/downloads
-export TMPDIR="$PWD/.local/downloads"
-export PIP_CACHE_DIR="$PWD/.local/pip-cache"
-export PYTHONDONTWRITEBYTECODE=1 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=2
-python3 -m venv --system-site-packages .venv
-.venv/bin/python -m pip install -r requirements-lock.txt
-.venv/bin/python -m pip install --no-deps --no-build-isolation -e .
-.venv/bin/python -m coalpha doctor
-.venv/bin/python -m coalpha configure-llm
-.venv/bin/python -m coalpha doctor --probe-api
-```
+The demo exercises screening, three evolutionary operations, checkpoint replay and deliberate failure cases with deterministic fixtures. It produces no empirical performance claim. The readiness inventory checks local fingerprints and configured model names without network requests.
 
-`configure-llm` 隐藏输入并写权限 600 的 `.env.local`。已有变量优先。官方 DeepSeek 未指定型号时用授权端点的 `/models` 核实 `deepseek-flash`。`--probe-api` 发起最小纯文本验证，`--gateway-usage` 在支持该接口的网关读取此密钥的累计请求数、币种和费用。
+## Follow a factor through the implementation
 
-备用地址可用 `DEEPSEEK_BACKUP_1_BASE_URL` 和 `DEEPSEEK_BACKUP_2_BASE_URL` 在本地记录。实际切换时为目标 HTTPS 端点配置它自己的授权密钥。访问能力按实时生成响应判断，第三方用量接口只用于诊断。
+~~~mermaid
+flowchart LR
+    A[Historical OHLCV] --> B[Task and prompt]
+    B --> C[Candidate code]
+    C --> D[Code and economic reviews]
+    D -->|Flag| E[Bounded repair]
+    E --> D
+    D -->|Pass| F[Sandbox and time checks]
+    F --> G[Development fitness]
+    G --> H[Qualified parents]
+    H -->|Feedback and evolution| C
+    G --> I[Frozen elites]
+    I --> J[Rolling prediction]
+    J --> K[Qlib portfolio]
+~~~
 
-项目使用 Bubblewrap 和 libseccomp。可从 Ubuntu 官方仓库提取版本 0.6.1-1ubuntu0.3 至 `.local/sandbox`，SHA-256 为 `706763714e5d19fc7ab2572a6418506e3a4a5d5960e99309707b58117e6b40cb`。也支持宿主已有的 `bwrap`。运行前 `doctor` 必须显示 `VERIFIED`。宿主未启用相应命名空间时记 `BLOCKED_SANDBOX`。
+| Paper section | Implementation | What to inspect |
+|---|---|---|
+| §3.1–3.2 | [Prompts](src/coalpha/prompts.py) · [Contracts](src/coalpha/contracts.py) | Seven levels, 21 roles, five rewrite styles, field availability |
+| §3.3 | [Message validation](src/coalpha/exchange.py) · [Sandbox](src/coalpha/factor.py) | Exact bindings, repairs, future perturbation, sparse histories |
+| §3.4 | [Fitness](src/coalpha/fitness.py) | Signed IC, Rank IC, stability, mutual information and both selection gates |
+| §3.5–3.6 | [Search](src/coalpha/search.py) · [Schedule](src/coalpha/schedule.py) | Parent sampling, mutation, crossover, restarts and generation counts |
+| §4 and Appendix B | [Data](src/coalpha/data.py) · [Evaluation](src/coalpha/paper.py) | Membership, label maturity, rolling windows and net excess returns |
+| Tables and ablations | [Configuration](configs/) · [Comparators](docs/comparator_protocols.md) | Reference conditions, substitutions and unavailable inputs |
 
-```bash
-curl -fSLo .local/downloads/bubblewrap.deb https://security.ubuntu.com/ubuntu/pool/main/b/bubblewrap/bubblewrap_0.6.1-1ubuntu0.3_amd64.deb
-printf '%s\n' '706763714e5d19fc7ab2572a6418506e3a4a5d5960e99309707b58117e6b40cb  .local/downloads/bubblewrap.deb' | sha256sum -c -
-dpkg-deb -x .local/downloads/bubblewrap.deb .local/sandbox
-.venv/bin/python -m pip install uv==0.10.4
-export UV_CACHE_DIR="$PWD/.local/uv-cache"
-.venv/bin/uv venv --python /usr/bin/python3 .local/qlib-env
-.venv/bin/uv pip sync --python .local/qlib-env/bin/python requirements-qlib-lock.txt
-```
+[Source pins](docs/source_manifest.json) · [Paper specification](docs/paper_spec.md) · [Assumptions](docs/paper_assumptions.md) · [Detailed audit](docs/paper_audit_full.csv) · [Earlier runs](REPRODUCTION_REPORT.md)
 
-可选比较器依赖由 `requirements-comparators-lock.txt` 固定。CNN、GRU、LSTM 与 Transformer 的 CPU 比较器另用 PyTorch 2.7.1+cpu，从官方 CPU wheel 索引安装。
+## Reproduce a measured diagnostic
 
-```bash
-.venv/bin/python -m pip install -r requirements-comparators-lock.txt
-.venv/bin/python -m pip install --index-url https://download.pytorch.org/whl/cpu 'torch==2.7.1+cpu'
-```
+With the [authorized CSI300 data and Qlib environment](docs/data_interface.md) matching the published fingerprints, replay the same reviewed parent under two estimators. This path checks the independent review receipt on main and never adds the parent to a search pool.
 
-## 数据、实验与续跑
+~~~bash
+export PYTHONPATH=src
+git worktree add --detach ../archive-factor-v3 origin/因子_v3
+python -m coalpha verify-archive --archive ../archive-factor-v3
+python -m coalpha replay-reviewed --archive ../archive-factor-v3 --run-id parent-study --model Ridge
+python -m coalpha replay-reviewed --archive ../archive-factor-v3 --run-id parent-study --model LightGBM
+python scripts/trace_parent.py ../archive-factor-v3 .local/fixed-direction.json
+~~~
 
-论文数据安装为 Qlib provider 后，使用 `prepare-data` 采集历史成员区间、行情和哈希。当前沪深两个可用替代 provider 来自授权 Hermes 和现有 ZyQuant 快照。其成分历史有生效区间，公告与版本可知时点待逐项验证。重新构建时使用新的 provider 版本目录，并将数据来源写入清单。
+The original model configuration requires a locally served gpt-oss-120b and matched data. The alternative DeepSeek profile is a separate method experiment. Read the [execution guide](README.zh-CN.md) before starting a live search. A default full search schedules 48,384 terminal child slots before reviews, repairs and intermediate generations. The live validation command has a separate 20-attempt ceiling.
 
-```bash
-.venv/bin/python scripts/prepare_hermes_cn.py /path/to/authorized/zyquant-snapshot .local/data/providers/hermes-cn-2025-04
-.venv/bin/python -m coalpha prepare-data --profile deepseek_reproduction --dataset CSI300 --provider .local/data/providers/hermes-cn-2025-04 --source 'Hermes and ZyQuant historical coverage'
-.venv/bin/python -m coalpha replay-paper-examples --output .local/paper-examples.json
-.venv/bin/python -m coalpha report --profile deepseek_reproduction
-```
+## Artifacts and review
 
-`paper_reference` 通过 `COALPHA_REFERENCE_BASE_URL` 连接已存在的本地 gpt-oss-120b 服务。`COALPHA_REFERENCE_MODEL` 和 `COALPHA_REFERENCE_API_KEY` 可选。准备原条件数据时使用该 profile 的独立数据目录。公开社区数据包可用 `scripts/fetch_qlib_cn.sh` 断点下载并核对哈希，来源及数据版本差异按 manifest 记录。
+[Archive 01](https://github.com/SelinaMai-source/CoAlpha-Reproduction/tree/因子_v1) · [Archive 02](https://github.com/SelinaMai-source/CoAlpha-Reproduction/tree/因子_v2) · [Archive 03](https://github.com/SelinaMai-source/CoAlpha-Reproduction/tree/因子_v3) · [Archive policy and pinned readers](docs/BRANCHES.md)
 
-`mine --profile deepseek_reproduction --run-id NAME --dataset CSI300 --horizon 10` 可独立运行挖掘。`evaluate` 使用相同参数和已冻结因子，添加 `--model Ridge` 可选择论文 Ridge 路径。预算耗尽时可以用 `--allow-partial` 明示评估已生成池。完整矩阵在 `reproduce` 和 `resume` 中处理。已冻结的运行名称、父运行和命令见 [复现报告](REPRODUCTION_REPORT.md)。
-
-- 请求缓存与金额预算保存在 `.local/billing.sqlite3`。默认总预算 200 元，论文复现 180 元。可在 `.env.local` 配置 `COALPHA_TOTAL_BUDGET_CNY` 和 `COALPHA_PAPER_BUDGET_CNY`。
-- `COALPHA_UNLIMITED_API_BUDGET=1` 停用本地金额上限，保留调用、并发、未知账单和断点记录。第三方网关缺少核验单价时，成功请求的人民币费用标记为未知。重新启用上限前，可用 `scripts/reconcile_api.py` 按网关确认的费用核账。
-- `DEEPSEEK_GENERATION_MAX_TOKENS` 调整单次候选生成的输出上限，`DEEPSEEK_GENERATION_BATCH_SIZE` 调整单次请求的候选条数。修改后会形成独立的搜索检查点，实验 ID 和候选数量仍按对应配置执行。
-- `DEEPSEEK_REASONING_EFFORT=none` 在兼容 DeepSeek 的网关上显式关闭思考。调用审计仅记录接口是否返回推理字段。[DeepSeek Chat Completions 规范](https://api-docs.deepseek.com/api/create-chat-completion/)
-- 候选生成和评审使用单一 JSON 合同。框架先核验字段和结构，执行代码与逻辑评审，通过后再做沙箱数值和时间前缀检查。生成截断、评审正文缺失和本地计算失败分别记录。合同版本进入新搜索检查点。
-- 缓存请求身份由用途、模型、授权端点、版本、提示词和运行身份确定。账本保留不明收费的请求预留。用 `.venv/bin/python scripts/reconcile_api.py` 查看请求编号和预留。运行已停止且服务商确认未计费后，可使用 `--request ID --confirmed-unbilled --confirm-run-stopped` 解除预留并继续有限重试。服务商确认已扣费时用 `--confirmed-charge-cny AMOUNT` 记录费用。核对期间仍可评估已经计算的因子。
-
-## 维护
-
-```bash
-.venv/bin/python -m coalpha update-data --profile deepseek_reproduction --dataset CSI300 --provider .local/data/providers/hermes-cn-2025-04 --source 'Hermes and ZyQuant historical coverage'
-.venv/bin/python -m coalpha compute-frozen --frozen .local/frozen_factors.json --inputs .local/features.parquet --output .local/computed
-.venv/bin/python -m coalpha monitor --values .local/computed/FACTOR_ID.parquet
-.venv/bin/python -m coalpha report --profile deepseek_reproduction
-```
-
-需要追加最新交易日时，指定 `update-data --through YYYY-MM-DD`。同一 provider 的后续日追加到本地视图，已经冻结的开发段文件继续用原哈希校验。冻结因子文件包含 `factor_id`、代码、机制、字段、窗口、类型、时点、AST 哈希和方向。输入 Parquet 使用日期和证券键，日期级因子只有日期键。计算、覆盖、漂移和成熟标签监控独立于 API。数据目录、账本、模型及密钥留在服务器。报告只发布可核验的派生汇总和哈希。
-
-[2026-12-16 的模型回执与独立父代诊断](results/v3/README.md) · [日频因子档案 V3](https://github.com/SelinaMai-source/CoAlpha-Reproduction/tree/%E5%9B%A0%E5%AD%90_v3)
+Main contains the framework, tests and evidence. Archive branches preserve search outputs, including failures, with their original qualification status. Credentials, provider files and raw requests stay local. For a discrepancy, use the [review checklist](docs/AUTHOR_REVIEW.md) and include only sanitized metadata.

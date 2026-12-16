@@ -1,6 +1,8 @@
 # CogAlpha 论文复现与执行证据
 
-当前矩阵 whole-paper-v3-20261213，父运行 acl-v1。
+最新执行见 [2026-12-16 复核](results/diagnostics/README.md)。下表保留此前版本结果，不能作为新版已成功复现的证据。
+
+历史矩阵 whole-paper-v3-20261213，父运行 acl-v1。
 
 [逐项验收](docs/paper_audit_full.csv) · [本轮矩阵](results/whole_paper_experiment_status.csv) · [历史账本](results/experiment_status.csv) · [假设与恢复条件](docs/paper_assumptions.md)
 

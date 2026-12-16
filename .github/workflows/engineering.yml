@@ -29,3 +29,4 @@ jobs:
       - run: python -m pip install -r requirements-lock.txt pytest==9.1.1
       - run: python -m pytest -q
       - run: python -m coalpha readiness
+      - run: python scripts/verify_release.py

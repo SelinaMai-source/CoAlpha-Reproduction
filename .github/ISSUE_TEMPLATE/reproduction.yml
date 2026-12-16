@@ -1,0 +1,27 @@
+name: Reproduction discrepancy
+description: Report a mismatch with a paper section, experiment or archive receipt.
+title: "[Reproduction] "
+body:
+  - type: markdown
+    attributes:
+      value: "Please omit credentials, endpoints, private paths, raw market data and full model messages."
+  - type: input
+    id: source
+    attributes:
+      label: Paper section or experiment ID
+      placeholder: T1-22
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Git commit and profile
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Expected and observed results
+      description: Include the offline test name, sanitized status, relevant digests and counts.
+    validations:
+      required: true

@@ -1,0 +1,77 @@
+{
+  "classification": "OFFLINE_INVENTORY",
+  "network_calls": 0,
+  "framework": {
+    "api_version": "2.0",
+    "source_tree_sha256": "e9e87e69a6da98e3aa9290e679b295924979acdf0049c734a8e947fa1a9d60ae",
+    "prompt_tree_sha256": "89d8e4629bd7b56bb3a9f76826380d2567094fe134d6bc18bceb77bf38c1ab5c"
+  },
+  "matrix_rows": 69,
+  "row_kinds": {
+    "comparator": 39,
+    "cogalpha": 25,
+    "illustration": 5
+  },
+  "qlib_python_present": true,
+  "profiles": {
+    "paper_reference": {
+      "leaders": 21,
+      "generations": 24,
+      "planned_children_per_search": 48384,
+      "initial_proposals": 80,
+      "required_frozen": 20,
+      "data": {
+        "CSI300": {
+          "status": "BLOCKED_DATA"
+        },
+        "CSI500": {
+          "status": "BLOCKED_DATA"
+        },
+        "HSCI": {
+          "status": "BLOCKED_DATA"
+        },
+        "HSI": {
+          "status": "BLOCKED_DATA"
+        },
+        "SP500": {
+          "status": "BLOCKED_DATA"
+        }
+      },
+      "model": "gpt-oss-120b",
+      "model_status": "BLOCKED_MODEL"
+    },
+    "deepseek_reproduction": {
+      "leaders": 21,
+      "generations": 24,
+      "planned_children_per_search": 48384,
+      "initial_proposals": 80,
+      "required_frozen": 20,
+      "data": {
+        "CSI300": {
+          "status": "HASH_VERIFIED",
+          "source": "SUBSTITUTE",
+          "bars_sha256": "12e3b115b5269a17aa9aecc560ce09d2f2cc0585028f25ef127da6daec66ac8b"
+        },
+        "CSI500": {
+          "status": "HASH_VERIFIED",
+          "source": "SUBSTITUTE",
+          "bars_sha256": "7983751b97571875f2fd1ea16d44c8225d7e47d7a2d63406550cdc2206508f4b"
+        },
+        "HSCI": {
+          "status": "BLOCKED_DATA"
+        },
+        "HSI": {
+          "status": "BLOCKED_DATA"
+        },
+        "SP500": {
+          "status": "BLOCKED_DATA"
+        }
+      },
+      "model": "deepseek-v4-pro",
+      "unresolved_requests": {
+        "unknown": 10
+      },
+      "model_status": "CONFIGURED_UNPROBED"
+    }
+  }
+}

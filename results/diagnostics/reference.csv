@@ -1,0 +1,70 @@
+experiment_id,dataset,method,first_blocker,detail
+T1-22,CSI300,LightGBM,BLOCKED_MODEL,Configure an authorized local gpt-oss-120b runtime
+T1-01,CSI300,Linear,BLOCKED_DATA,Prepare historical source and membership for CSI300
+T1-02,CSI300,MLP,BLOCKED_DATA,Prepare historical source and membership for CSI300
+T1-03,CSI300,RandomForest,BLOCKED_DATA,Prepare historical source and membership for CSI300
+T1-04,CSI300,LightGBM,BLOCKED_DATA,Prepare historical source and membership for CSI300
+T1-05,CSI300,XGBoost,BLOCKED_DATA,Prepare historical source and membership for CSI300
+T1-06,CSI300,CatBoost,BLOCKED_DATA,Prepare historical source and membership for CSI300
+T1-07,CSI300,Adaboost,BLOCKED_DATA,Prepare historical source and membership for CSI300
+T1-08,CSI300,Transformer,BLOCKED_DATA,Prepare historical source and membership for CSI300
+T1-09,CSI300,GRU,BLOCKED_DATA,Prepare historical source and membership for CSI300
+T1-10,CSI300,LSTM,BLOCKED_DATA,Prepare historical source and membership for CSI300
+T1-11,CSI300,CNN,BLOCKED_DATA,Prepare historical source and membership for CSI300
+T1-12,CSI300,Alpha158,BLOCKED_DATA,Prepare historical source and membership for CSI300
+T1-13,CSI300,Alpha360,BLOCKED_DATA,Prepare historical source and membership for CSI300
+T1-14,CSI300,AutoAlpha,BLOCKED_DATA,Prepare historical source and membership for CSI300
+T1-15,CSI300,AlphaAgent,BLOCKED_DATA,Prepare historical source and membership for CSI300
+T1-16,CSI300,Llama3 8B,BLOCKED_DATA,Prepare historical source and membership for CSI300
+T1-17,CSI300,Llama3 70B,BLOCKED_DATA,Prepare historical source and membership for CSI300
+T1-18,CSI300,gpt-oss-20B,BLOCKED_DATA,Prepare historical source and membership for CSI300
+T1-19,CSI300,gpt-oss-120B,BLOCKED_DATA,Prepare historical source and membership for CSI300
+T1-20,CSI300,GPT-4.1,BLOCKED_DATA,Prepare historical source and membership for CSI300
+T1-21,CSI300,o3,BLOCKED_DATA,Prepare historical source and membership for CSI300
+T3-01,CSI300,LightGBM,BLOCKED_MODEL,Configure an authorized local gpt-oss-120b runtime
+T3-02,CSI300,LightGBM,BLOCKED_MODEL,Configure an authorized local gpt-oss-120b runtime
+T3-03,CSI300,LightGBM,BLOCKED_MODEL,Configure an authorized local gpt-oss-120b runtime
+T3-04,CSI300,LightGBM,BLOCKED_MODEL,Configure an authorized local gpt-oss-120b runtime
+T3-05,CSI300,LightGBM,BLOCKED_MODEL,Configure an authorized local gpt-oss-120b runtime
+T4-P16-G24-H8,CSI300,LightGBM,BLOCKED_MODEL,Configure an authorized local gpt-oss-120b runtime
+T4-P32-G24-H8,CSI300,LightGBM,BLOCKED_MODEL,Configure an authorized local gpt-oss-120b runtime
+T4-P48-G24-H8,CSI300,LightGBM,BLOCKED_MODEL,Configure an authorized local gpt-oss-120b runtime
+T4-P32-G24-H2,CSI300,LightGBM,BLOCKED_MODEL,Configure an authorized local gpt-oss-120b runtime
+T4-P32-G24-H4,CSI300,LightGBM,BLOCKED_MODEL,Configure an authorized local gpt-oss-120b runtime
+T4-P32-G24-H12,CSI300,LightGBM,BLOCKED_MODEL,Configure an authorized local gpt-oss-120b runtime
+T4-P32-G8-H8,CSI300,LightGBM,BLOCKED_MODEL,Configure an authorized local gpt-oss-120b runtime
+T4-P32-G16-H8,CSI300,LightGBM,BLOCKED_MODEL,Configure an authorized local gpt-oss-120b runtime
+F3-65-80,CSI300,LightGBM,BLOCKED_MODEL,Configure an authorized local gpt-oss-120b runtime
+F3-80-90,CSI300,LightGBM,BLOCKED_MODEL,Configure an authorized local gpt-oss-120b runtime
+F3-85-95,CSI300,LightGBM,BLOCKED_MODEL,Configure an authorized local gpt-oss-120b runtime
+T5-01,CSI300,CNN,BLOCKED_DATA,Prepare historical source and membership for CSI300
+T5-02,CSI300,Linear,BLOCKED_DATA,Prepare historical source and membership for CSI300
+T5-03,CSI300,XGBoost,BLOCKED_DATA,Prepare historical source and membership for CSI300
+T5-04,CSI300,Ridge,BLOCKED_MODEL,Configure an authorized local gpt-oss-120b runtime
+T5-05,CSI300,LightGBM,BLOCKED_MODEL,Configure an authorized local gpt-oss-120b runtime
+T5-06,CSI300,CNN,BLOCKED_DATA,Prepare historical source and membership for CSI300
+T5-07,CSI300,Linear,BLOCKED_DATA,Prepare historical source and membership for CSI300
+T5-08,CSI300,XGBoost,BLOCKED_DATA,Prepare historical source and membership for CSI300
+T5-09,CSI300,Ridge,BLOCKED_MODEL,Configure an authorized local gpt-oss-120b runtime
+T5-10,CSI300,LightGBM,BLOCKED_MODEL,Configure an authorized local gpt-oss-120b runtime
+T5-11,CSI500,CNN,BLOCKED_DATA,Prepare historical source and membership for CSI500
+T5-12,CSI500,Linear,BLOCKED_DATA,Prepare historical source and membership for CSI500
+T5-13,CSI500,XGBoost,BLOCKED_DATA,Prepare historical source and membership for CSI500
+T5-14,CSI500,Ridge,BLOCKED_MODEL,Configure an authorized local gpt-oss-120b runtime
+T5-15,SP500,CNN,BLOCKED_DATA,Prepare historical source and membership for SP500
+T5-16,SP500,Linear,BLOCKED_DATA,Prepare historical source and membership for SP500
+T5-17,SP500,XGBoost,BLOCKED_DATA,Prepare historical source and membership for SP500
+T5-18,SP500,Ridge,BLOCKED_MODEL,Configure an authorized local gpt-oss-120b runtime
+T5-19,HSI,CNN,BLOCKED_DATA,Prepare historical source and membership for HSI
+T5-20,HSI,Linear,BLOCKED_DATA,Prepare historical source and membership for HSI
+T5-21,HSI,XGBoost,BLOCKED_DATA,Prepare historical source and membership for HSI
+T5-22,HSI,Ridge,BLOCKED_MODEL,Configure an authorized local gpt-oss-120b runtime
+T5-23,HSCI,CNN,BLOCKED_DATA,Prepare historical source and membership for HSCI
+T5-24,HSCI,Linear,BLOCKED_DATA,Prepare historical source and membership for HSCI
+T5-25,HSCI,XGBoost,BLOCKED_DATA,Prepare historical source and membership for HSCI
+T5-26,HSCI,Ridge,BLOCKED_MODEL,Configure an authorized local gpt-oss-120b runtime
+B9-01,CSI300,RAW_V1,PUBLIC_INFORMATION_INCOMPLETE,Use replay-paper-examples for executable formulas; original lineage is absent
+B9-02,CSI300,RAW_V3,PUBLIC_INFORMATION_INCOMPLETE,Use replay-paper-examples for executable formulas; original lineage is absent
+B9-03,CSI300,Ridge,PUBLIC_INFORMATION_INCOMPLETE,Use replay-paper-examples for executable formulas; original lineage is absent
+B9-04,CSI300,LightGBM,PUBLIC_INFORMATION_INCOMPLETE,Use replay-paper-examples for executable formulas; original lineage is absent
+B9-05,CSI300,LightGBM,PUBLIC_INFORMATION_INCOMPLETE,Use replay-paper-examples for executable formulas; original lineage is absent
