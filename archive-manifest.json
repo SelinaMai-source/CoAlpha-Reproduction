@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "framework_api_version": "2.0",
-  "framework_source_tree_sha256": "a5a49c4682c8351dbc4c2f66eb9f7af64e7546621bb8983057693b00ccea3c0f",
-  "archive_reader_framework_commit": "1401ce7b11ecfcf32315aa662a62cfe2661e7123",
+  "framework_source_tree_sha256": "7c9ca338f4540f7f62c154fa9a0474260e74a181ecfc358b25a3cd69d49d5b50",
+  "archive_reader_framework_commit": "26cf87f5e5fdd090406c3285752c05f56d2077bb",
   "preserved_files_sha256": {
     "factors.json": "19ab733a23671c81e2d60d7abbf8ed10fda985f9662832493860a4724c771f33",
     "parent-evidence.json": "bf3569b57046b6c0db2063a100462b08a68890205e26063d1631259e3a8e3307"
