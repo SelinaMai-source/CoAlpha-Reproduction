@@ -323,7 +323,13 @@ class Sandbox:
                 index = days.searchsorted(cut)
                 if index >= spec.window:
                     window_start = days.iloc[index - spec.window + 1]
-                    limited = self.compute(spec, subset.loc[subset.date.ge(window_start)])
+                    # Instrument workers roll over actual rows, even when an instrument
+                    # has gaps in its timeline. Calendar clipping can lose legal history.
+                    if spec.stock_scope == "instrument":
+                        prefix = subset.sort_values(KEYS).groupby("instrument_id",sort=False).tail(spec.window)
+                    else:
+                        prefix = subset.loc[subset.date.ge(window_start)]
+                    limited = self.compute(spec, prefix)
                     expected_last = result.loc[result.date.eq(cut), "value"]
                     try:
                         np.testing.assert_allclose(limited.loc[limited.date.eq(cut), "value"], expected_last,

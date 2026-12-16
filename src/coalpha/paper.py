@@ -303,7 +303,9 @@ def search_paper(root, profile, dataset, horizon, run_id, tuning=None, *, parent
                     "generation_max_tokens": min(config["generation_max_tokens"], client.config.generation_max_tokens),
                     "generation_batch_size": min(config["generation_batch_size"], client.config.generation_batch_size),
                     "reasoning_effort": client.config.reasoning_effort, "minimal_live_validation": validation,
-                    "max_transport_attempts": client.attempt_limit}
+                    "max_transport_attempts": client.attempt_limit,
+                    "strict_scale": not validation, "saturate_schedule": not validation,
+                    "format_corrections": 1}
     task = paper_task(profile, horizon)
     input_hashes = {k: manifest[k] for k in ("development_sha256", "development_calendar_sha256")}
     input_hashes["prefix"] = prefix_identity(data.inputs,days,spec["train"][1])
@@ -345,7 +347,7 @@ def account_metrics(returns):
 
 
 def evaluate(root, profile, dataset, horizon, run_id, estimator="LightGBM", *, allow_partial=False,
-             comparator=None):
+             comparator=None, parent_archive=None):
     started = time.monotonic()
     out = root / ".local/runs" / profile / run_id
     panel, calendar, provenance = get_panel(root, profile, dataset, horizon)
@@ -361,22 +363,31 @@ def evaluate(root, profile, dataset, horizon, run_id, estimator="LightGBM", *, a
     if comparator in registry and registry[comparator]["kind"]=="official_artifact":
         external,external_receipt=load_official_scores(root,registry[comparator],comparator,dataset,horizon,provenance,spec,panel)
     if not comparator or comparator in registry and registry[comparator]["kind"]=="llm_comparator":
-        status = read(out / "status.json")
-        if status["status"] != "COMPLETE" and not allow_partial:
-            raise Blocked(status["status"], "Use explicit partial evaluation for interrupted search")
-        if not (out / "identity.json").is_file():
-            raise Blocked("RUN_IDENTITY_MISMATCH", "Legacy factor pool is forensic evidence only")
-        bound = read(out / "identity.json")
-        if (bound["framework"] != framework_identity(root) or bound["config"]["horizon"] != horizon
-                or bound["config"]["dataset"] != dataset):
-            raise Blocked("RUN_IDENTITY_MISMATCH", "Prediction must use the frozen framework, dataset and horizon")
-        require_prefix(panel.inputs,calendar,bound["data"].get("prefix"))
-        pool = read(out / "candidate_pool.json")
-        if any(x.get("review_status") != "REVIEW_PASSED" or x.get("task_hash") != bound["task_hash"] for x in pool):
-            raise Blocked("LOGIC_UNVERIFIED", "Frozen pool contains missing or unbound reviews")
-        if not pool or (len(pool) < 20 and not allow_partial):
-            raise Blocked("INSUFFICIENT_FACTOR_POOL", "Twenty frozen factors are required for a full paper row")
-        freeze(out / "evaluation" / "factor_freeze.json", pool)
+        if parent_archive is not None:
+            from .archive import reviewed_parent
+            if (not allow_partial or comparator or profile != "deepseek_reproduction"
+                    or dataset != "CSI300" or horizon != 10 or estimator not in ("Ridge", "LightGBM")):
+                raise ValueError("Historical parent is restricted to the original partial diagnostic")
+            out = root / ".local/diagnostics" / run_id
+            pool = [reviewed_parent(root, parent_archive, paper_task(profile, horizon), provenance)]
+            freeze(out / "parent_freeze.json", pool)
+        else:
+            status = read(out / "status.json")
+            if status["status"] != "COMPLETE" and not allow_partial:
+                raise Blocked(status["status"], "Use explicit partial evaluation for interrupted search")
+            if not (out / "identity.json").is_file():
+                raise Blocked("RUN_IDENTITY_MISMATCH", "Legacy factor pool is forensic evidence only")
+            bound = read(out / "identity.json")
+            if (bound["framework"] != framework_identity(root) or bound["config"]["horizon"] != horizon
+                    or bound["config"]["dataset"] != dataset):
+                raise Blocked("RUN_IDENTITY_MISMATCH", "Prediction must use the frozen framework, dataset and horizon")
+            require_prefix(panel.inputs,calendar,bound["data"].get("prefix"))
+            pool = read(out / "candidate_pool.json")
+            if any(x.get("review_status") != "REVIEW_PASSED" or x.get("task_hash") != bound["task_hash"] for x in pool):
+                raise Blocked("LOGIC_UNVERIFIED", "Frozen pool contains missing or unbound reviews")
+            if not pool or (len(pool) < 20 and not allow_partial):
+                raise Blocked("INSUFFICIENT_FACTOR_POOL", "Twenty frozen factors are required for a full paper row")
+            freeze(out / "evaluation" / "factor_freeze.json", pool)
         runner = Sandbox(root)
         runner.probe()
         inputs = panel.features(spec["test"][1],scoped=True)
@@ -443,6 +454,9 @@ def evaluate(root, profile, dataset, horizon, run_id, estimator="LightGBM", *, a
               "account_sha256": file_hash(output) if measured.get("account_status") is None and output.is_file() else None,
               "data_provider_identity": provenance.get("provider_identity"),
               "elapsed_seconds": round(time.monotonic() - started, 2)}
+    if parent_archive is not None:
+        report.update(classification="ARCHIVED_PARENT_DIAGNOSTIC", parent_trial=columns[0],
+                      method_protocol="One reviewed initial parent. No evolution or final selection.")
     write(dest / "metrics.json", report)
     return report
 
@@ -503,6 +517,10 @@ def _run_matrix(root, profile, experiment, run_id, parent_run_id, rows):
                 if row["kind"] == "comparator":
                     registered=catalog(root).get(method)
                     if registered and registered["kind"]=="llm_comparator":
+                        # Verify the local inputs before even connecting to an external comparator.
+                        _, _, snapshot = data_files(root, profile, dataset)
+                        if profile == "paper_reference" and not snapshot.get("exact_source_asserted"):
+                            raise Blocked("BLOCKED_DATA", "Reference profile requires original data")
                         client=comparator_client(root,registered)
                         tuning={"hierarchy":False,"diversified":False,"adaptive":False,"evolution":False,
                                 "standalone_comparator":True,"initial_agents":1,"json_mode":True}

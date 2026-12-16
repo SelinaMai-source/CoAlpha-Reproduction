@@ -13,7 +13,7 @@ AGENTS = (
 )
 STYLES = ("light", "moderate", "creative", "divergent", "concrete")
 VERSION = "69387e2e227b031d7a76c1f7533a1c874efa96f1"
-CONTRACT_VERSION = "structured-json-v3"
+CONTRACT_VERSION = "structured-json-v4"
 RESPONSE = """Return one JSON object with a "factors" array and an exact "task_hash" string copied from required_response. Each proposed factor has these keys:
 code (complete Python source with exactly one function of the form def name(df):; one argument,
 no type annotations, no default arguments, and define lookback constants inside the function),
@@ -26,7 +26,7 @@ Use only nonnegative lags, past-only transforms and the supplied fields. Preserv
 Declare dependency finite or recursive. Finite window is the total lifetime in sessions.
 Recursive formulas must declare warmup >= window and initialization=fixed_origin.
 For stocks declare stock_scope=instrument or member_panel. Both use index (date, instrument_id).
-Instrument scope runs per stock with its legitimate pre-membership history. Member panel
+Instrument scope counts available rows per stock including legitimate pre-membership history. Member panel
 uses cs_rank, cs_mean, cs_std, cs_median, cs_sum, cs_min, cs_max, cs_count and cs_quantile, which
 use only the decision day's eligible members. Raw date groups are unavailable.
 Its temporal operations must chain an instrument_id group. Index-aligned Series required.

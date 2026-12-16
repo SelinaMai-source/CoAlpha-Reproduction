@@ -261,3 +261,80 @@ def test_matrix_legacy_is_read_only_and_version_changes_require_new_id(tmp_path,
     cfg.write_text(cfg.read_text() + "\n")
     with pytest.raises(Blocked, match="changed"):
         paper.run_matrix(tmp_path, "deepseek_reproduction", "T1-22", "new", parent_run_id="old")
+
+
+def test_strict_generation_audit_and_replay(tmp_path):
+    from coalpha.state import write
+    client = FakeClient()
+    def run():
+        return make_search(tmp_path,2,client,generations=2,pool_size=2,strict_scale=True,
+            saturate_schedule=True,format_corrections=1,diversified=False)
+    first,status = run().execute("ENGINEERING_TEST")
+    assert status=="COMPLETE"
+    desc=read(tmp_path/"coverage.json")
+    assert desc["generated_children"]==desc["planned_children"]==desc["evaluated_children"]==12
+    assert not desc["deviations"]
+    # An independent, empty client must not have to fetch a single exchange.
+    client=FakeClient()
+    second,status=run().execute("ENGINEERING_TEST")
+    assert status=="COMPLETE" and not client.calls and counters(first)==counters(second)
+    before=read(tmp_path/"candidate_pool.json")
+    sample=next((tmp_path/"exchanges").glob("*.json"))
+    doc=read(sample)
+    doc["meta"]["response_id"]="different"
+    write(sample,doc)
+    _, status=run().execute("ENGINEERING_TEST")
+    assert status=="CHECKPOINT_INTEGRITY"
+    assert before==read(tmp_path/"candidate_pool.json")
+
+
+def test_strict_scale_sparse_parent_never_self_crosses(tmp_path):
+    from coalpha.schedule import slots
+    one=[{"factor_id":"a"}]
+    assert [x[1] for x in slots(one,3,saturate=True)]==["mutation"]*3
+    pairs=list(slots(one+[{"factor_id":"b"}],32,saturate=True))
+    assert len(pairs)==96 and all(a!=b for _,op,a,b in pairs if op!="mutation")
+    test=make_search(tmp_path,1,FakeClient(),strict_scale=True,saturate_schedule=True,
+                     initial=1,initial_agents=1,generations=1,pool_size=1,format_corrections=1)
+    _,status=test.execute("ENGINEERING_TEST")
+    assert status=="UNDERFILLED"
+    report=read(tmp_path/"coverage.json")
+    assert report["generated_children"]==2 and "CHILDREN_UNDERFILLED" in report["deviations"]
+
+
+def test_bounded_contract_correction_and_transport(tmp_path):
+    from coalpha.exchange import exchange, document, analyses
+    from coalpha.state import Blocked
+    runner=make_search(tmp_path,1,FakeClient(),format_corrections=1)
+    calls=[]
+    def wrong_then_valid(step,prompt,**opts):
+        calls.append(step)
+        return ('{"a":1,"a":2}' if len(calls)==1 else '{"a":2}'),{"request_hash":"mock"}
+    runner.ask=wrong_then_valid
+    result,_=exchange(runner,["generate"],"description\n{}",document)
+    assert result=={"a":2} and calls==[["generate"],["generate","format_correction",1]]
+    assert len(list((tmp_path/"protocol_errors").glob("*.json")))==1
+    def failed(step,*args,**opts):
+        calls.append(step)
+        raise Blocked("API_RECONCILIATION_REQUIRED","Unknown billing")
+    runner.ask=failed
+    with pytest.raises(Blocked):
+        exchange(runner,["review"],"text\n{}",document)
+    assert len(calls)==3
+    with pytest.raises(ValueError):
+        analyses('{"analyses":[],"summary":"ignored definition"}',[{"candidate_id":"x","definition_hash":"y"}])
+
+
+def test_wrong_archive_receipt_refused(tmp_path,monkeypatch):
+    from coalpha import archive
+    monkeypatch.setattr(archive,"load",lambda *_: ({"origin":"MANUAL"},{"example":{}}))
+    with pytest.raises(ValueError,match="search-generated"):
+        archive.reviewed_parent(ROOT,tmp_path,None,None)
+
+
+def test_matrix_and_account_failures_propagate_to_shell(monkeypatch):
+    from coalpha import cli
+    monkeypatch.setattr(cli,"run_matrix",lambda *a,**kw:{"test":{"status":"BLOCKED_MODEL"}})
+    assert cli.main(["--root",str(ROOT),"reproduce","--profile","paper_reference","--run-id","blocked"])==2
+    monkeypatch.setattr(cli,"evaluate",lambda *a,**kw:{"measured":{"account_status":"BLOCKED_DATA"}})
+    assert cli.main(["--root",str(ROOT),"evaluate","--profile","paper_reference","--run-id","blocked"])==2

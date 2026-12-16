@@ -1,4 +1,5 @@
 """Local command-line interface for factor mining and paper comparison."""
+
 import argparse
 from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
@@ -39,42 +40,88 @@ def doctor(root, probe_api=False, gateway_usage=False):
     import subprocess
 
     python = root / ".local/qlib-env/bin/python"
-    info = {"root": str(root), "python": sys.version.split()[0],
-            "package_versions": {name: md.version(name) for name in
-                                 ("numpy", "pandas", "pyarrow", "scipy", "scikit-learn", "lightgbm", "TA-Lib")},
-            "qlib_environment": python.exists(),
-            "datasets": sorted(str(p.relative_to(root)) for p in (root / ".local/data").glob("*/*/manifest.json"))}
+    info = {
+        "root": str(root),
+        "python": sys.version.split()[0],
+        "package_versions": {
+            name: md.version(name)
+            for name in (
+                "numpy",
+                "pandas",
+                "pyarrow",
+                "scipy",
+                "scikit-learn",
+                "lightgbm",
+                "TA-Lib",
+            )
+        },
+        "qlib_environment": python.exists(),
+        "datasets": sorted(
+            str(p.relative_to(root)) for p in (root / ".local/data").glob("*/*/manifest.json")
+        ),
+    }
     try:
         info["sandbox"] = Sandbox(root).probe()
     except Blocked as error:
         info["sandbox"] = error.status
-    info["budget"] = Ledger(root / ".local/billing.sqlite3",
-                            {"total": 200_000_000, "paper": 180_000_000}).summary()
-    command = subprocess.run(["git", "-C", str(root), "rev-parse", "--show-toplevel"],
-                             capture_output=True, text=True, check=False)
-    info["independent_repository"] = command.returncode == 0 and Path(command.stdout.strip()).resolve() == root
+    info["budget"] = Ledger(
+        root / ".local/billing.sqlite3", {"total": 200_000_000, "paper": 180_000_000}
+    ).summary()
+    command = subprocess.run(
+        ["git", "-C", str(root), "rev-parse", "--show-toplevel"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    info["independent_repository"] = (
+        command.returncode == 0 and Path(command.stdout.strip()).resolve() == root
+    )
     try:
         client = settings(root, "paper", discover=probe_api)
-        info["deepseek"] = {"status": "CONFIGURED", "model": client.config.model,
-                            "configuration_source": client.config.sources}
+        info["deepseek"] = {
+            "status": "CONFIGURED",
+            "model": client.config.model,
+            "configuration_source": client.config.sources,
+        }
         if probe_api:
-            payload, meta = client.chat("Return only the requested code-free text.", "Reply with OK.",
-                                        ["doctor", uuid4().hex], temperature=.1, max_tokens=128)
+            payload, meta = client.chat(
+                "Return only the requested code-free text.",
+                "Reply with OK.",
+                ["doctor", uuid4().hex],
+                temperature=0.1,
+                max_tokens=128,
+            )
             passed = payload["complete"] and payload["text"].strip() == "OK"
-            info["deepseek"] |= {"status": "VERIFIED" if passed else "INVALID_RESPONSE",
-                                 "metadata": meta}
+            info["deepseek"] |= {
+                "status": "VERIFIED" if passed else "INVALID_RESPONSE",
+                "metadata": meta,
+            }
         info["budget"] = client.ledger.summary()
         if gateway_usage:
             cfg = client.config
             try:
                 reply = call_http(cfg.endpoint, cfg.key, cfg.timeout, "/usage")
                 total = reply["usage"]["total"]
-                cost, unit, requests = Decimal(str(total["actual_cost"])), reply["unit"], int(total["requests"])
-                if not cost.is_finite() or cost < 0 or requests < 0 or not re.fullmatch(r"[A-Z]{3}", unit):
+                cost, unit, requests = (
+                    Decimal(str(total["actual_cost"])),
+                    reply["unit"],
+                    int(total["requests"]),
+                )
+                if (
+                    not cost.is_finite()
+                    or cost < 0
+                    or requests < 0
+                    or not re.fullmatch(r"[A-Z]{3}", unit)
+                ):
                     raise ValueError("Invalid gateway usage")
-                info["gateway_usage"] = {"status": "OBSERVED", "scope": "key_cumulative",
-                                         "requests": requests, "actual_cost": str(cost), "unit": unit,
-                                         "observed_utc": datetime.now(timezone.utc).isoformat()}
+                info["gateway_usage"] = {
+                    "status": "OBSERVED",
+                    "scope": "key_cumulative",
+                    "requests": requests,
+                    "actual_cost": str(cost),
+                    "unit": unit,
+                    "observed_utc": datetime.now(timezone.utc).isoformat(),
+                }
             except (OSError, KeyError, ValueError, TypeError, InvalidOperation):
                 info["gateway_usage"] = {"status": "UNAVAILABLE"}
     except Blocked as error:
@@ -107,32 +154,48 @@ def compute(root, frozen, inputs, output):
 def monitor(path, history=None, labels=None, trades=None):
     values = pd.read_parquet(path)
     keys = ["date", "instrument_id"] if "instrument_id" in values else ["date"]
-    result = {"coverage": coverage(values, keys=keys),
-              "yearly": {str(k): coverage(v, keys=keys) for k, v in values.groupby(values.date.dt.year)}}
+    result = {
+        "coverage": coverage(values, keys=keys),
+        "yearly": {
+            str(k): coverage(v, keys=keys) for k, v in values.groupby(values.date.dt.year)
+        },
+    }
     if history:
         before = pd.read_parquet(history).value.dropna()
         now = values.value.dropna()
         from scipy.stats import ks_2samp
 
-        result["drift_ks"] = float(ks_2samp(before, now).statistic) if len(before) and len(now) else None
+        result["drift_ks"] = (
+            float(ks_2samp(before, now).statistic) if len(before) and len(now) else None
+        )
     if labels:
         known = pd.read_parquet(labels)
         asof = pd.Timestamp.utcnow().tz_localize(None)
         known = known.loc[known.matured_at.lt(asof)].dropna(subset=["target"])
         joined = values.merge(known, on=keys, validate="one_to_one").dropna(subset=["value"])
-        result["mature_labels"] = {"dates": int(joined.date.nunique()), "rows": len(joined),
-                                   "spearman": float(joined.value.corr(joined.target, method="spearman"))
-                                   if joined.value.nunique() > 1 and joined.target.nunique() > 1 else None}
+        result["mature_labels"] = {
+            "dates": int(joined.date.nunique()),
+            "rows": len(joined),
+            "spearman": float(joined.value.corr(joined.target, method="spearman"))
+            if joined.value.nunique() > 1 and joined.target.nunique() > 1
+            else None,
+        }
     if trades:
         fills = pd.read_parquet(trades)
-        result["trades"] = {"rows": len(fills), "actual_exits": int(fills.actual_exit_date.notna().sum())}
+        result["trades"] = {
+            "rows": len(fills),
+            "actual_exits": int(fills.actual_exit_date.notna().sum()),
+        }
     return result
 
 
 def report(root, profile):
     scope = root / ".local/runs" / profile
-    return {str(path.relative_to(scope)): read(path) for path in sorted(scope.rglob("*.json"))
-            if path.name in {"status.json", "matrix_status.json", "metrics.json"}}
+    return {
+        str(path.relative_to(scope)): read(path)
+        for path in sorted(scope.rglob("*.json"))
+        if path.name in {"status.json", "matrix_status.json", "metrics.json"}
+    }
 
 
 def main(argv=None):
@@ -140,6 +203,13 @@ def main(argv=None):
     parser.add_argument("--root", default=".")
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("configure-llm")
+    sub.add_parser("readiness", help="Offline inventory of model, datasets and matrix scope")
+    replay = sub.add_parser(
+        "replay-reviewed", help="Partial diagnostic using the pinned archive evidence"
+    )
+    replay.add_argument("--archive", type=Path, required=True)
+    replay.add_argument("--model", choices=("Ridge", "LightGBM"), default="LightGBM")
+    replay.add_argument("--run-id", type=identifier, required=True)
     diagnostic = sub.add_parser("doctor")
     diagnostic.add_argument("--probe-api", action="store_true")
     diagnostic.add_argument("--gateway-usage", action="store_true")
@@ -179,9 +249,9 @@ def main(argv=None):
             arc.add_argument("--output", type=Path, required=True)
             arc.add_argument("--diagnostic", action="store_true")
     examples = sub.add_parser("replay-paper-examples")
-    examples.add_argument("--profile",choices=PROFILES,default="deepseek_reproduction")
-    examples.add_argument("--dataset",default="CSI300")
-    examples.add_argument("--output",type=Path,required=True)
+    examples.add_argument("--profile", choices=PROFILES, default="deepseek_reproduction")
+    examples.add_argument("--dataset", default="CSI300")
+    examples.add_argument("--output", type=Path, required=True)
     cmd = sub.add_parser("compute-frozen")
     cmd.add_argument("--frozen", type=Path, required=True)
     cmd.add_argument("--inputs", type=Path, required=True)
@@ -198,31 +268,83 @@ def main(argv=None):
         name = args.command
         if name == "doctor":
             result = doctor(root, args.probe_api, args.gateway_usage)
+        elif name == "readiness":
+            from .readiness import inspect
+
+            result = inspect(root)
+        elif name == "replay-reviewed":
+            result = evaluate(
+                root,
+                "deepseek_reproduction",
+                "CSI300",
+                10,
+                args.run_id,
+                args.model,
+                allow_partial=True,
+                parent_archive=args.archive,
+            )
         elif name == "validate-live":
-            result = live_validate(root, args.run_id, args.dataset, args.horizon, args.parent_run_id)
+            result = live_validate(
+                root, args.run_id, args.dataset, args.horizon, args.parent_run_id
+            )
         elif name == "configure-llm":
             result = {"configuration": configure(root / ".env.local")}
         elif name in {"prepare-data", "update-data"}:
-            result = prepare(root, args.profile, args.dataset, args.provider.resolve(), source=args.source,
-                             exact=args.exact, update=name == "update-data", through=getattr(args, "through", None))
+            result = prepare(
+                root,
+                args.profile,
+                args.dataset,
+                args.provider.resolve(),
+                source=args.source,
+                exact=args.exact,
+                update=name == "update-data",
+                through=getattr(args, "through", None),
+            )
         elif name in {"reproduce", "resume"}:
-            result = run_matrix(root, args.profile, args.experiment, args.run_id, parent_run_id=args.parent_run_id)
+            result = run_matrix(
+                root,
+                args.profile,
+                args.experiment,
+                args.run_id,
+                parent_run_id=args.parent_run_id,
+            )
         elif name == "mine":
-            found, state = search_paper(root, args.profile, args.dataset, args.horizon, args.run_id,
-                                       parent_run_id=args.parent_run_id)
+            found, state = search_paper(
+                root,
+                args.profile,
+                args.dataset,
+                args.horizon,
+                args.run_id,
+                parent_run_id=args.parent_run_id,
+            )
             result = {"status": state, "candidates": len(found)}
         elif name == "evaluate":
-            result = evaluate(root, args.profile, args.dataset, args.horizon, args.run_id, args.model,
-                              allow_partial=args.allow_partial)
+            result = evaluate(
+                root,
+                args.profile,
+                args.dataset,
+                args.horizon,
+                args.run_id,
+                args.model,
+                allow_partial=args.allow_partial,
+            )
         elif name in {"verify-archive", "compute-archive"}:
             manifest, rows = archive.load(args.archive)
             result = archive.describe(root, manifest, rows)
             if name == "compute-archive":
-                result |= archive.compute_one(root, manifest, rows, args.factor_id, args.inputs, args.output,
-                                              diagnostic=args.diagnostic)
+                result |= archive.compute_one(
+                    root,
+                    manifest,
+                    rows,
+                    args.factor_id,
+                    args.inputs,
+                    args.output,
+                    diagnostic=args.diagnostic,
+                )
         elif name == "replay-paper-examples":
             from .paper_examples import run
-            result = run(root,args.profile,args.dataset,args.output)
+
+            result = run(root, args.profile, args.dataset, args.output)
         elif name == "compute-frozen":
             result = compute(root, args.frozen, args.inputs, args.output)
         elif name == "monitor":
@@ -236,6 +358,16 @@ def main(argv=None):
         print(json.dumps({"status": "INVALID_INPUT", "reason": str(error)}, ensure_ascii=False))
         return 2
     print(json.dumps(result, ensure_ascii=False, allow_nan=False, indent=2))
-    if isinstance(result, dict) and result.get("status") in {"BUDGET_EXHAUSTED", "BLOCKED_API", "LIVE_VALIDATION_BLOCKED", "API_RECONCILIATION_REQUIRED"}:
+    if name in {"reproduce", "resume"}:
+        return (
+            0
+            if result and all(row.get("status") == "COMPLETE" for row in result.values())
+            else 2
+        )
+    if name == "mine" and state != "COMPLETE":
+        return 2
+    if name in {"evaluate", "replay-reviewed"} and result["measured"].get("account_status"):
+        return 2
+    if name == "validate-live" and result["status"] != "MINIMAL_LIVE_VALIDATION_COMPLETE":
         return 2
     return 0

@@ -231,3 +231,17 @@ def test_bounded_window_and_missing_input_is_not_zero():
     fill = Factor("def signal(df):\n    return df.close.fillna(0)", "Exercise the raw input mask", ("close",), 1)
     one = runner.compute(fill, data)
     assert one.loc[one.date.eq(dates[5]), "value"].isna().all()
+
+
+def test_sparse_instrument_window_uses_its_own_observations():
+    from dataclasses import replace
+    runner = sandbox()
+    data, dates = stock_data()
+    sparse = data[~(data.instrument_id.eq("AA") & data.date.isin(dates[[19,36]]))].copy()
+    sparse["scope_member"] = True
+    spec = Factor("def signal(df):\n    return df.close.diff(2)",
+                  "Two-observation lag", ("close",), 3, dependency="finite",stock_scope="instrument")
+    values, _ = runner.validate_values(spec, sparse, enforce_window=True)
+    assert values.loc[values.date.eq(dates[20]) & values.instrument_id.eq("AA"),"value"].item() == pytest.approx(3)
+    with pytest.raises(ValueError,match="dependency exceeds"):
+        runner.validate_values(replace(spec,window=2), sparse, enforce_window=True)
