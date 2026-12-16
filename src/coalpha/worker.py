@@ -49,7 +49,7 @@ def probe():
 
     restrict(4 * 1024**3)
     assert Path("/in/probe").read_text() == "read only"
-    assert not Path("/home/mxy").exists() and not Path("/root").exists() and not Path("/etc/passwd").exists()
+    assert not Path("/home").exists() and not Path("/root").exists() and not Path("/etc/passwd").exists()
     assert not any("KEY" in name or "PASSWORD" in name or "TOKEN" in name for name in os.environ)
     for attempt in (lambda: Path("/in/probe").write_text("invalid"), socket.socket, os.fork):
         try:
