@@ -285,3 +285,22 @@ def test_official_artifact_requires_pinned_source_and_mature_folds(panel_inputs,
     write(header,valid | {"folds":[{"last_mature_label":dates[-4],"first_prediction":dates[-5]}]})
     with pytest.raises(Blocked,match="BLOCKED_DATA_IDENTITY"):
         load_official_scores(tmp_path,pinned,"AlphaAgent","CSI300",10,manifest,spec,panel)
+
+
+def test_unlimited_live_separates_old_unknown_and_protects_same_key(tmp_path):
+    path=tmp_path/"billing.sqlite3"
+    limits={"paper":1,"total":1}
+    ledger=Ledger(path,limits,unlimited=True)
+    old,_,_=ledger.start("paper","old",0,1)
+    ledger.finish(old,"unknown",None)
+    assert ledger.blocking_requests("new")=={} and ledger.uncertainty()=={"unknown":1}
+    with pytest.raises(Blocked):
+        ledger.start("paper","old",0,1,validation_scope="new",require_reconciled=True)
+    with pytest.raises(Blocked):
+        ledger.start("paper","another",0,1,validation_scope="formal:paper:x",require_reconciled=True)
+    assert Ledger(path,limits).blocking_requests("new")=={"unknown":1}
+    first,_,_=ledger.start("paper","new",0,1,validation_scope="new",require_reconciled=True)
+    ledger.finish(first,"unknown",None)
+    assert ledger.blocking_requests("new")=={"unknown":1}
+    with pytest.raises(Blocked):
+        ledger.start("paper","later",0,1,validation_scope="new",require_reconciled=True)

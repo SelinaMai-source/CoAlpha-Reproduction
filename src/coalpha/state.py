@@ -112,6 +112,16 @@ class Ledger:
             rows = conn.execute("SELECT state, COUNT(*) FROM requests WHERE state IN ('unknown','inflight') GROUP BY state")
             return dict(rows)
 
+    def blocking_requests(self, scope=None):
+        """An unlimited, bounded validation may start independently of earlier runs."""
+        if not (self.unlimited and scope):
+            return self.uncertainty()
+        with self.transaction() as conn:
+            return dict(conn.execute("""
+                SELECT state, COUNT(*) FROM requests
+                WHERE state IN ('unknown','inflight') AND json_extract(metadata,'$.validation_scope')=?
+                GROUP BY state""", (scope,)))
+
     def scope_summary(self, scope):
         with self.transaction() as conn:
             requests = list(conn.execute(
@@ -143,7 +153,12 @@ class Ledger:
             active = conn.execute("SELECT count(*) FROM requests WHERE state='inflight'").fetchone()[0]
             if active >= concurrency:
                 raise Blocked("API_CONCURRENCY", "All configured request slots are reserved")
-            if require_reconciled and conn.execute("SELECT 1 FROM requests WHERE state = 'unknown' LIMIT 1").fetchone():
+            isolated = bool(self.unlimited and validation_scope and attempt_limit <= 20
+                            and not validation_scope.startswith("formal:"))
+            if require_reconciled and conn.execute("""
+                    SELECT 1 FROM requests WHERE state='unknown'
+                    AND (?=0 OR json_extract(metadata,'$.validation_scope')=?) LIMIT 1""",
+                    (int(isolated), validation_scope)).fetchone():
                 raise Blocked("API_RECONCILIATION_REQUIRED", "Reconcile pending gateway requests before further paid calls")
             if validation_scope and conn.execute("SELECT COUNT(*) FROM requests WHERE json_extract(metadata,'$.validation_scope')=?",
                                                  (validation_scope,)).fetchone()[0] >= attempt_limit:

@@ -106,6 +106,11 @@ class Search:
         example = {"code": "def factor(df): ...", "fields": ["close"], "window": 1,
                    "kind": "STOCK_CROSS_SECTIONAL", "clock": "close", "mechanism": "economic hypothesis",
                    "dependency":"finite","stock_scope":"instrument"}
+        if self.config.get("minimal_live_validation"):
+            prompt += "\nPropose a new mechanism for this slot: " + json.dumps(label)
+            if operation == "initial":
+                themes = ("extreme-price reversal", "volume concentration", "volatility compression")
+                prompt += "\nFocus on " + themes[label[-1] % len(themes) if isinstance(label[-1], int) else 0]
         request = task.annotate(prompt, contracts.generation_schema(task, slots, example))
         budget_receipt = self.out / "batches" / f"{digest(label)}.json"
         received = {}
@@ -236,8 +241,8 @@ class Search:
                 try:
                     binding = contracts.identity(digest(trial), current["code"], task,current)
                     repair_prompt = task.annotate(self.prompts.quality(stage, current["code"], reason,definition=current),
-                                                  binding | {"replacement": {"code": "complete revised function", "fields": list(task.fields),
-                                                                              "window": 1, "mechanism": "revised rationale"}})
+                                                  binding | {"replacement": current | {"code": "complete revised function",
+                                                                              "mechanism": "revised rationale"}})
                     fixed, meta = self.ask(trial + [stage], repair_prompt, structured=True)
                     replacement = contracts.replacement(fixed, binding)
                 except (ValueError, TypeError) as error:

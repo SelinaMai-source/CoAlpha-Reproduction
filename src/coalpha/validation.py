@@ -21,11 +21,12 @@ def live_validate(root, run_id, dataset, horizon, parent_run_id=None):
         evidence |= {"model_requested": client.config.model, "gateway_id": digest(client.config.endpoint)[:16],
                      "pending_billing": uncertainty,
                      "pricing_status": "UNVERIFIED" if client.config.pricing is None else "CONFIGURED"}
-        if uncertainty:
+        if uncertainty and client.ledger.blocking_requests(run_id):
             raise Blocked("API_RECONCILIATION_REQUIRED", "Provider billing for existing requests is unresolved")
-        if client.config.pricing is None:
+        if client.config.pricing is None and not client.ledger.unlimited:
             raise Blocked("BLOCKED_API_PRICING", "Verified input, cached and output prices are needed for the live receipt")
-        cfg = {"initial": 2, "initial_agents": 1, "parent_pool": 2, "pool_size": 2,
+        cfg = {"initial": 3, "initial_agents": 1, "parent_pool": 2, "pool_size": 2,
+               "diversified": False, "hierarchy": False,
                "generations": 1, "subcycle": 1, "leaders": ["creative"], "injection_size": 1}
         factors, status = search_paper(root, profile, dataset, horizon, run_id, cfg, validation=True,
                                        parent_run_id=parent_run_id)
@@ -52,5 +53,8 @@ def live_validate(root, run_id, dataset, horizon, parent_run_id=None):
     checkpoint=out/"status.json"
     if checkpoint.exists():
         evidence["candidates"]=read(checkpoint)["candidates"]
+    trials = [read(file) for file in (out/"trials").glob("*.json")]
+    evidence["generated_slots"] = sum("candidate" in row and row["operation"] != "repair" for row in trials)
+    evidence["reviewed_and_scored"] = sum(row["status"] == "EVALUATED" for row in trials)
     write(out / "live_validation.json", evidence)
     return evidence

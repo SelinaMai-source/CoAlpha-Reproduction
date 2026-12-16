@@ -288,7 +288,7 @@ def search_paper(root, profile, dataset, horizon, run_id, tuning=None, *, parent
     client = client_override or (reference_settings(root) if profile=="paper_reference"
                                  else settings(root,"paper",discover=False))
     client.require_reconciled = True
-    if client.ledger.uncertainty():
+    if client.ledger.blocking_requests(run_id if validation else None):
         raise Blocked("API_RECONCILIATION_REQUIRED","Provider billing for existing requests is unresolved")
     client.validation_scope = run_id if validation else f"formal:{profile}:{run_id}"
     client.attempt_limit = 20 if validation else config["max_transport_attempts"]
@@ -312,7 +312,18 @@ def search_paper(root, profile, dataset, horizon, run_id, tuning=None, *, parent
                                "evidence_scope": "gateway acknowledgement"})
     cfg["run_identity"] = identity
     labels = data.known(*spec["train"], asof=pd.Timestamp(spec["train"][1]) + pd.Timedelta(days=1))
-    prompts = Prompts(root, OHLCV, horizon, "Paper profile: use STOCK_CROSS_SECTIONAL and clock=close.")
+    guidance = "Paper profile: use STOCK_CROSS_SECTIONAL and clock=close."
+    if validation:
+        guidance += (
+            " Propose distinct, simple stock_scope=instrument finite factors for a daily panel. "
+            "Consider recent extreme-price reversal versus liquidity, concentration of abnormal "
+            "volume, and compressed volatility before an expansion. Prefer scale-invariant formulas. "
+            "Use df['open'] for open. Do not call groupby, shift by variables, or use inplace assignment. "
+            "Use basic arithmetic with pandas rolling, shift, abs. Window counts ALL observations, "
+            "including lags. Example: rolling 20 after pct_change(1) needs 21. "
+            "Return an index-aligned Series. Copy the identifiers verbatim."
+        )
+    prompts = Prompts(root, OHLCV, horizon, guidance)
     return Search(out, client, prompts, sandbox, {"stock": data.features(scoped=True)}, paper_fitness(labels), cfg,
                   task_spec=task).execute(profile)
 
