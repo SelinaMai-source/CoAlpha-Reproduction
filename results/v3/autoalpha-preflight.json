@@ -1,0 +1,1 @@
+{"arguments": [], "entry": "main.py", "entry_sha256": "aa3cba472730dcbc96d3b60a0779a72b3a7a1178fc75d077d6e12470c2bea5b7", "measured": false, "method": "AutoAlpha", "missing_modules": ["rqdatac", "rqfactor"], "status": "MISSING_DEPENDENCIES", "upstream_commit": "ebcb5ed44a71664316c99b021026358a44aef38d"}

@@ -35,7 +35,10 @@ def live_validate(root, run_id, dataset, horizon, parent_run_id=None):
         cfg = {"validation_budget_scope": scope, "initial": 3, "initial_agents": 1, "parent_pool": 2, "pool_size": 2,
                "diversified": False, "hierarchy": False,
                "generations": 1, "subcycle": 1, "leaders": ["creative"], "injection_size": 1}
-        if parent_run_id and scope != run_id and client.ledger.scope_summary(scope)["transport_attempts"] >= 15:
+        saved = out/"identity.json"
+        reduced = (read(saved)["config"].get("single_bar_probe",False) if saved.is_file()
+                   else parent_run_id and scope != run_id and client.ledger.scope_summary(scope)["transport_attempts"] >= 15)
+        if reduced:
             cfg.update(single_bar_probe=True, initial=1)
         factors, status = search_paper(root, profile, dataset, horizon, run_id, cfg, validation=True,
                                        parent_run_id=parent_run_id)

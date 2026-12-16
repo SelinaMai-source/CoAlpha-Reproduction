@@ -76,7 +76,7 @@ class Search:
                 continue
             template = {"analyses":[{"candidate_id":r["candidate_id"],"definition_hash":r["definition_hash"],
                          "analysis":"up to 500 characters"} for r in entries],"summary":"up to 500 characters"}
-            body = self.task_spec.annotate("Analyze each training-only sample and then summarize.\n" +
+            body = self.task_spec.annotate("Return a JSON object with analyses and summary only. Copy candidate_id and definition_hash without abbreviation. Analyze each training-only sample and then summarize.\n" +
                                           json.dumps(entries,ensure_ascii=False),template)
             answer={}
             status="FORMAT_FALLBACK"
@@ -116,10 +116,10 @@ class Search:
                            "close as needed, no shifts or rolling. window=1. Write exactly one function "
                            "def factor(df): with one return statement. No imports. Use basic arithmetic "
                            "and a small denominator guard. Do not include null keys.")
-        request = task.annotate(prompt, contracts.generation_schema(task, slots, example))
-        request += ('\nThe FIRST top-level key must be "task_hash" with the string "' + task.hash +
+        prompt += ('\nThe FIRST top-level key must be "task_hash" with the string "' + task.hash +
                     '". The SECOND top-level key must be "factors". No other top-level keys. '
                     'Do not use lambdas or apply. Use integer literal windows.')
+        request = task.annotate(prompt, contracts.generation_schema(task, slots, example))
         budget_receipt = self.out / "batches" / f"{digest(label)}.json"
         received = {}
         returned_count = None
@@ -251,7 +251,6 @@ class Search:
                     repair_prompt = task.annotate(self.prompts.quality(stage, current["code"], reason,definition=current),
                                                   binding | {"replacement": current | {"code": "complete revised function",
                                                                               "mechanism": "revised rationale"}})
-                    repair_prompt += "\nReturn exactly these top-level keys: candidate_id, source_hash, task_hash, definition_hash, replacement."
                     fixed, meta = self.ask(trial + [stage], repair_prompt, structured=True)
                     replacement = contracts.replacement(fixed, binding)
                 except (ValueError, TypeError) as error:

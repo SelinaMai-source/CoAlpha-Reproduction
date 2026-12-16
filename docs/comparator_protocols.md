@@ -19,3 +19,14 @@
 - workflow 填实际运行命令、配置和模型/环境版本；folds 为预测折，各折记录 last_mature_label 和 first_prediction；pool_size 如已知填实际数量。
 
 输入需按当日成员和合法报价筛选。一旦历史价格、成员、日历、开盘或基准不同，须重新生成匹配产物。矩阵分别用 T1-14 和 T1-15 进入验证及共同账户。
+
+### 固定版本的独立进程
+
+`scripts/official_process.py` 从注册表解析固定版本和入口，在 `.local/external/<方法名>` 检查已检出的 Git 提交、受跟踪文件、源码语法和独立解释器的关键依赖。默认仅预检。下面的命令可分别验证两个环境。
+
+```bash
+python scripts/official_process.py AutoAlpha --python .local/qlib-env/bin/python
+python scripts/official_process.py AlphaAgent --python .local/qlib-env/bin/python
+```
+
+实际执行使用独立环境，追加 `--execute --private-config .local/<方法名>.json`，配置需含 method、upstream_commit、environment 字典和可选 timeout_seconds。环境变量只来自该私有配置与最小运行环境。只有获授权的服务及预算适用于该进程，上游请求不会进入本仓库模型账本。本轮仅做了两次离线预检。预检只覆盖部分直接依赖，不验证许可证、模型权限或输入数据。AutoAlpha 的 main.py 分析内置公式，AlphaAgent 的挖掘入口使用一个步骤。退出码不能证明论文结果已复现。两者的预测导出、输入同源验证与统一账户仍执行上面的协议。
