@@ -309,7 +309,7 @@ def test_unlimited_live_separates_old_unknown_and_protects_same_key(tmp_path):
 def test_live_descendant_shares_attempt_limit(tmp_path,monkeypatch):
     from types import SimpleNamespace
     from coalpha import validation
-    ledger=SimpleNamespace(uncertainty=lambda:{},scope_summary=lambda name:{"scope":name})
+    ledger=SimpleNamespace(uncertainty=lambda:{},scope_summary=lambda name:{"scope":name,"transport_attempts":15})
     client=SimpleNamespace(ledger=ledger,config=SimpleNamespace(model="fixture",endpoint="fixture",pricing=(1,0,2)))
     monkeypatch.setattr(validation,"settings",lambda *args,**kwargs:client)
     write(tmp_path/".local/runs/deepseek_reproduction/previous/live_validation.json",
@@ -319,3 +319,12 @@ def test_live_descendant_shares_attempt_limit(tmp_path,monkeypatch):
         return [],"NO_QUALIFIED_PARENT"
     monkeypatch.setattr(validation,"search_paper",stop)
     assert validation.live_validate(tmp_path,"next","CSI300",1,"previous")["scope"]=="first"
+
+
+def test_repair_prompt_has_no_generation_envelope():
+    from coalpha.prompts import Prompts
+    from coalpha.paper import OHLCV
+    p=Prompts(Path(__file__).resolve().parents[1],OHLCV,10,"")
+    for role in ("logic_improvement_agent","code_repair_agent"):
+        prompt=p.quality(role,"def factor(df): return df['close']","bad mechanism")
+        assert "one replacement object" in prompt and "two top-level JSON keys" not in prompt

@@ -106,7 +106,9 @@ class Prompts:
                 layout = ("The declared stock_scope determines whether (date, instrument_id) is the "
                           "history of one instrument or the complete keyed panel. Use cs_* only for the latter.")
             return text + "\n" + layout + binding + "\nUse the exact bound review response in the task contract."
-        return text + self.extra + binding + "\nRepair exactly one definition.\n" + RESPONSE
+        return (text + self.extra + binding + "\nRepair exactly one definition. Follow required_response. "
+                "Return the four binding hashes and one replacement object. No generation array.\n"
+                + RESPONSE[RESPONSE.index("code (complete"):])
 
 
 def parse_json(text):

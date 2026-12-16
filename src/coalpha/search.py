@@ -111,6 +111,11 @@ class Search:
             if operation == "initial":
                 themes = ("extreme-price reversal", "volume concentration", "volatility compression")
                 prompt += "\nFocus on " + themes[label[-1] % len(themes) if isinstance(label[-1], int) else 0]
+            if self.config.get("single_bar_probe"):
+                prompt += ("\nUse only the CURRENT bar to model intraday exhaustion. Use open, high, low, "
+                           "close as needed, no shifts or rolling. window=1. Write exactly one function "
+                           "def factor(df): with one return statement. No imports. Use basic arithmetic "
+                           "and a small denominator guard. Do not include null keys.")
         request = task.annotate(prompt, contracts.generation_schema(task, slots, example))
         request += ('\nThe FIRST top-level key must be "task_hash" with the string "' + task.hash +
                     '". The SECOND top-level key must be "factors". No other top-level keys. '
@@ -246,6 +251,7 @@ class Search:
                     repair_prompt = task.annotate(self.prompts.quality(stage, current["code"], reason,definition=current),
                                                   binding | {"replacement": current | {"code": "complete revised function",
                                                                               "mechanism": "revised rationale"}})
+                    repair_prompt += "\nReturn exactly these top-level keys: candidate_id, source_hash, task_hash, definition_hash, replacement."
                     fixed, meta = self.ask(trial + [stage], repair_prompt, structured=True)
                     replacement = contracts.replacement(fixed, binding)
                 except (ValueError, TypeError) as error:
