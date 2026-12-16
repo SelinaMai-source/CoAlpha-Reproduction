@@ -14,6 +14,13 @@ def live_validate(root, run_id, dataset, horizon, parent_run_id=None):
                 "run_id": run_id, "parent_run_id": parent_run_id, "attempt_cap": 20,
                 "max_tokens_per_request": 4096, "amount_cny": None, "transport_attempts": 0,
                 "successful_responses": 0, "candidates": 0}
+    prior = out.parent / (parent_run_id or run_id) / "live_validation.json"
+    scope = run_id
+    if parent_run_id and prior.is_file():
+        parent = read(prior)
+        if parent.get("classification") == evidence["classification"]:
+            scope = parent.get("budget_scope",parent_run_id)
+    evidence["budget_scope"] = scope
     client = None
     try:
         client = settings(root, "paper", discover=False)
@@ -21,11 +28,11 @@ def live_validate(root, run_id, dataset, horizon, parent_run_id=None):
         evidence |= {"model_requested": client.config.model, "gateway_id": digest(client.config.endpoint)[:16],
                      "pending_billing": uncertainty,
                      "pricing_status": "UNVERIFIED" if client.config.pricing is None else "CONFIGURED"}
-        if uncertainty and client.ledger.blocking_requests(run_id):
+        if uncertainty and client.ledger.blocking_requests(scope):
             raise Blocked("API_RECONCILIATION_REQUIRED", "Provider billing for existing requests is unresolved")
         if client.config.pricing is None and not client.ledger.unlimited:
             raise Blocked("BLOCKED_API_PRICING", "Verified input, cached and output prices are needed for the live receipt")
-        cfg = {"initial": 3, "initial_agents": 1, "parent_pool": 2, "pool_size": 2,
+        cfg = {"validation_budget_scope": scope, "initial": 3, "initial_agents": 1, "parent_pool": 2, "pool_size": 2,
                "diversified": False, "hierarchy": False,
                "generations": 1, "subcycle": 1, "leaders": ["creative"], "injection_size": 1}
         factors, status = search_paper(root, profile, dataset, horizon, run_id, cfg, validation=True,
@@ -49,12 +56,13 @@ def live_validate(root, run_id, dataset, horizon, parent_run_id=None):
     except Blocked as exc:
         evidence.update(status="LIVE_VALIDATION_BLOCKED", blocker=exc.status, reason=exc.reason)
     if client is not None:
-        evidence.update(client.ledger.scope_summary(run_id))
+        evidence.update(client.ledger.scope_summary(scope))
     checkpoint=out/"status.json"
     if checkpoint.exists():
         evidence["candidates"]=read(checkpoint)["candidates"]
     trials = [read(file) for file in (out/"trials").glob("*.json")]
-    evidence["generated_slots"] = sum("candidate" in row and row["operation"] != "repair" for row in trials)
+    evidence["run_response_count"] = len(list((out/"requests").glob("*.json")))
+    evidence["generated_slots"] = sum(read(file)["bound_count"] for file in (out/"batches").glob("*.json"))
     evidence["reviewed_and_scored"] = sum(row["status"] == "EVALUATED" for row in trials)
     write(out / "live_validation.json", evidence)
     return evidence

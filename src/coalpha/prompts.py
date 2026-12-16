@@ -14,7 +14,7 @@ AGENTS = (
 STYLES = ("light", "moderate", "creative", "divergent", "concrete")
 VERSION = "69387e2e227b031d7a76c1f7533a1c874efa96f1"
 CONTRACT_VERSION = "structured-json-v3"
-RESPONSE = """Return one JSON object with a "factors" array. Each proposed factor has these keys:
+RESPONSE = """Return exactly two top-level JSON keys, "task_hash" (copy verbatim) and "factors" (array). Each proposed factor has these keys:
 code (complete Python source with exactly one function of the form def name(df):; one argument,
 no type annotations, no default arguments, and define lookback constants inside the function),
 mechanism (formula and economic explanation),

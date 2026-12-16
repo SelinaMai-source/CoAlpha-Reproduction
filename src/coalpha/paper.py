@@ -288,9 +288,10 @@ def search_paper(root, profile, dataset, horizon, run_id, tuning=None, *, parent
     client = client_override or (reference_settings(root) if profile=="paper_reference"
                                  else settings(root,"paper",discover=False))
     client.require_reconciled = True
-    if client.ledger.blocking_requests(run_id if validation else None):
+    scope = config.get("validation_budget_scope", run_id) if validation else None
+    if client.ledger.blocking_requests(scope):
         raise Blocked("API_RECONCILIATION_REQUIRED","Provider billing for existing requests is unresolved")
-    client.validation_scope = run_id if validation else f"formal:{profile}:{run_id}"
+    client.validation_scope = scope if validation else f"formal:{profile}:{run_id}"
     client.attempt_limit = 20 if validation else config["max_transport_attempts"]
     sandbox = Sandbox(root)
     sandbox.probe()

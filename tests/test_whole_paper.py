@@ -304,3 +304,18 @@ def test_unlimited_live_separates_old_unknown_and_protects_same_key(tmp_path):
     assert ledger.blocking_requests("new")=={"unknown":1}
     with pytest.raises(Blocked):
         ledger.start("paper","later",0,1,validation_scope="new",require_reconciled=True)
+
+
+def test_live_descendant_shares_attempt_limit(tmp_path,monkeypatch):
+    from types import SimpleNamespace
+    from coalpha import validation
+    ledger=SimpleNamespace(uncertainty=lambda:{},scope_summary=lambda name:{"scope":name})
+    client=SimpleNamespace(ledger=ledger,config=SimpleNamespace(model="fixture",endpoint="fixture",pricing=(1,0,2)))
+    monkeypatch.setattr(validation,"settings",lambda *args,**kwargs:client)
+    write(tmp_path/".local/runs/deepseek_reproduction/previous/live_validation.json",
+          {"classification":"MINIMAL_LIVE_VALIDATION","budget_scope":"first"})
+    def stop(*args,**kwargs):
+        assert args[5]["validation_budget_scope"]=="first"
+        return [],"NO_QUALIFIED_PARENT"
+    monkeypatch.setattr(validation,"search_paper",stop)
+    assert validation.live_validate(tmp_path,"next","CSI300",1,"previous")["scope"]=="first"

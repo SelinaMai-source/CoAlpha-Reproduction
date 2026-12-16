@@ -112,6 +112,9 @@ class Search:
                 themes = ("extreme-price reversal", "volume concentration", "volatility compression")
                 prompt += "\nFocus on " + themes[label[-1] % len(themes) if isinstance(label[-1], int) else 0]
         request = task.annotate(prompt, contracts.generation_schema(task, slots, example))
+        request += ('\nThe FIRST top-level key must be "task_hash" with the string "' + task.hash +
+                    '". The SECOND top-level key must be "factors". No other top-level keys. '
+                    'Do not use lambdas or apply. Use integer literal windows.')
         budget_receipt = self.out / "batches" / f"{digest(label)}.json"
         received = {}
         returned_count = None
