@@ -1,1 +1,292 @@
-{"archive_reader_framework_commit":"bc76cc5ae428827fdcf27688e206ed78b3a681c1","candidate_sources":[{"collection":"factors","file":"factors/routing_candidates.json"},{"collection":"candidates","file":"factors/routing_campaign_v2/candidates.json"}],"data_manifest_hash":"UNKNOWN","data_snapshot_content_hashes":{"state_sha256":"9b7ae017515a35ad3381e3b774c9993004e6213124bf111762bbd4eedf07e4a7","target_sha256":"426dcccbaaeafa879eb7cdf72cc42669539fec1e1910119f01bb540cc43be8b0"},"framework_api_version":"2.0","framework_source_tree_sha256":"26886fa0978a95574eda6a38661282e1febde38c25cfd1743d1e45ac5cf009f0","generated_with_framework_commit":"UNKNOWN","historical_task_description_sha256":"9fba8ee62b125effe0bc3b78585763e5572e310198f827111c8cd1081c76bb6a","original_branch_commit":"0afaceb135e8b0acd96b245e16cd9b096f77efa7","original_campaign_progress":{"actual_proposals":25,"adjudicated_trials":24,"awaiting_audit":3,"candidate_formal_logical_accounts":0,"completed_discovery_batches":0,"confirmed_batches":0,"dev_qualified":0,"frozen_batches":0,"reason":"No verifiable response or billing metadata","research_qualified":0,"status":"BLOCKED_API","target_accepted":50,"trial_slots":27,"trial_status":{"DUPLICATE":2,"NUMERIC_PIT_VALID":17,"REJECTED":5}},"original_status_counts":{"DEV_EVALUATED":1,"DUPLICATE":2,"GENERATED_PENDING_AUDIT":3,"NUMERIC_PIT_VALID":17,"REJECTED":5},"preserved_files_sha256":{"factors/routing_campaign_v2/README.md":"c49d15286b2d5e69ebdcbaeb1ba78aea357e0b0a95c7f59f03213fe8f41bdf25","factors/routing_campaign_v2/api_audit.json":"931a886de284b8324d41a636e814857daea8c1b98e0d9badb5431bbaaa4b9f10","factors/routing_campaign_v2/candidates.json":"88c0c6d75ff501103af79b2e543e5e47c5840898491ddcb6fc16310d9a044768","factors/routing_campaign_v2/development_contract.json":"9fba8ee62b125effe0bc3b78585763e5572e310198f827111c8cd1081c76bb6a","factors/routing_campaign_v2/qualified.json":"83a52b3d07c2eab89a178d61ae9bc1cdc0626d237238eeeadb2a9f61bbe42854","factors/routing_candidates.json":"2f6fdb1f8ce2e3c78c2bc50ca6c84d1ec2282014052393d0241f85ba6edfb8ef"},"quant_reference":{"commit":"e9f6db4306bff45562b285a7afb7c72acca80334","report":"https://github.com/SelinaMai-source/quant_rounds/blob/e9f6db4306bff45562b285a7afb7c72acca80334/result/round35_%72%37_v1/completion_v2/r35_v2_20261212/RESULTS.md"},"record_count":28,"records":[{"generated_with_framework_commit":"UNKNOWN","id":"state_9a8b85b2b7241277","source_file":"factors/routing_candidates.json","source_hash":"e4f49c29a1145c3703493870f69ed0894b7357bac71bb83f564796f62a847fbc","status":"DEV_EVALUATED","validated_with_framework_commit":null},{"generated_with_framework_commit":"UNKNOWN","id":"b00001-g0-0-0-0","source_file":"factors/routing_campaign_v2/candidates.json","source_hash":"01522aefa8c5288b7119885e344d15adc3f9ae9c0e274fa996d62dc251f9935f","status":"NUMERIC_PIT_VALID","validated_with_framework_commit":null},{"generated_with_framework_commit":"UNKNOWN","id":"b00001-g0-0-0-1","source_file":"factors/routing_campaign_v2/candidates.json","source_hash":"556f1144f5bec9f0ab50e1ce6d1b9304addaafa9548a05c21fd03ff9dad8b6d6","status":"NUMERIC_PIT_VALID","validated_with_framework_commit":null},{"generated_with_framework_commit":"UNKNOWN","id":"b00001-g0-0-0-2","source_file":"factors/routing_campaign_v2/candidates.json","source_hash":"2be6447165656a3f2215653ef87085f076fd90b68fde75b452b4e0f46df9017e","status":"NUMERIC_PIT_VALID","validated_with_framework_commit":null},{"generated_with_framework_commit":"UNKNOWN","id":"b00001-g0-0-3-0","source_file":"factors/routing_campaign_v2/candidates.json","source_hash":"0f61720941780ed0c53e356064b218f9f934a930c4c8bf562a8f3103253b0de3","status":"NUMERIC_PIT_VALID","validated_with_framework_commit":null},{"generated_with_framework_commit":"UNKNOWN","id":"b00001-g0-0-3-1","source_file":"factors/routing_campaign_v2/candidates.json","source_hash":"f33b7e44f6b73041c0f58b9f11781404ea92fcbbb38048d9634e9a1430347804","status":"NUMERIC_PIT_VALID","validated_with_framework_commit":null},{"generated_with_framework_commit":"UNKNOWN","id":"b00001-g0-0-3-2","source_file":"factors/routing_campaign_v2/candidates.json","source_hash":"487d8559313fc5cb97be8d69b96ae611c9f9d82dc3244caaf223a7280c18cca9","status":"NUMERIC_PIT_VALID","validated_with_framework_commit":null},{"generated_with_framework_commit":"UNKNOWN","id":"b00001-g0-1-0-0","source_file":"factors/routing_campaign_v2/candidates.json","source_hash":"b28ec9865673c1e0b2f45fcb06720ff510868e7a758d6523235d1f9d03800b7a","status":"NUMERIC_PIT_VALID","validated_with_framework_commit":null},{"generated_with_framework_commit":"UNKNOWN","id":"b00001-g0-1-0-1","source_file":"factors/routing_campaign_v2/candidates.json","source_hash":"3b8f1916bd314f64ebd77b08b4e3fc32d18fb4ab6412207dbd4abb106f834e3d","status":"NUMERIC_PIT_VALID","validated_with_framework_commit":null},{"generated_with_framework_commit":"UNKNOWN","id":"b00001-g0-1-0-2","source_file":"factors/routing_campaign_v2/candidates.json","source_hash":"62c35484cde3d53ee337f6406d4b11968cd4372502ce4b58f99dbcd964d6603a","status":"NUMERIC_PIT_VALID","validated_with_framework_commit":null},{"generated_with_framework_commit":"UNKNOWN","id":"b00001-g0-1-3-0","source_file":"factors/routing_campaign_v2/candidates.json","source_hash":"8dfdd6bfceee890ec2bfb10c22cb863b921688e810ad86931edf2e1e543cf9bd","status":"REJECTED","validated_with_framework_commit":null},{"generated_with_framework_commit":"UNKNOWN","id":"b00001-g0-1-3-1","source_file":"factors/routing_campaign_v2/candidates.json","source_hash":"966137e69cb6d266ebefacc786f6ae23bef2a1cfb5d59bd5f7d28e217d7ac56c","status":"NUMERIC_PIT_VALID","validated_with_framework_commit":null},{"generated_with_framework_commit":"UNKNOWN","id":"b00001-g0-1-3-2","source_file":"factors/routing_campaign_v2/candidates.json","source_hash":"575c781efff3b85a84dea352098e98826fdbf75a7ef3e6429b132148d4075c79","status":"REJECTED","validated_with_framework_commit":null},{"generated_with_framework_commit":"UNKNOWN","id":"b00001-g0-2-0-0","source_file":"factors/routing_campaign_v2/candidates.json","source_hash":"c89b80c88d85f0ed836d8d1b2bda3810b7f640b173a88a987974e9cf48b43ecc","status":"NUMERIC_PIT_VALID","validated_with_framework_commit":null},{"generated_with_framework_commit":"UNKNOWN","id":"b00001-g0-2-0-1","source_file":"factors/routing_campaign_v2/candidates.json","source_hash":"7b83ce8350a5a2b6d081b9684008469435b10284e22aedeebee92015c36bcd61","status":"NUMERIC_PIT_VALID","validated_with_framework_commit":null},{"generated_with_framework_commit":"UNKNOWN","id":"b00001-g0-2-0-2","source_file":"factors/routing_campaign_v2/candidates.json","source_hash":"a36b371a505074439f571e46cbff5eece0513799744ed4330e3ee1ea100939d5","status":"NUMERIC_PIT_VALID","validated_with_framework_commit":null},{"generated_with_framework_commit":"UNKNOWN","id":"b00001-g0-2-3-0","source_file":"factors/routing_campaign_v2/candidates.json","source_hash":"abb7752e5e91641a9887bd6a23ea7f2294874d61a882a39d1f08114a5faade72","status":"REJECTED","validated_with_framework_commit":null},{"generated_with_framework_commit":"UNKNOWN","id":"b00001-g0-2-3-1","source_file":"factors/routing_campaign_v2/candidates.json","source_hash":"ab8f5c46f937b7108d771f8d694fb6719f4dfea94a0738a4488508f8f47dc0e3","status":"REJECTED","validated_with_framework_commit":null},{"generated_with_framework_commit":"UNKNOWN","id":"b00001-g0-2-3-2","source_file":"factors/routing_campaign_v2/candidates.json","source_hash":"82848929bda77ca511c678529f77a5dfe7d68c3d66771ac47e6a335043b38e58","status":"REJECTED","validated_with_framework_commit":null},{"generated_with_framework_commit":"UNKNOWN","id":"b00001-g1-0-0-0","source_file":"factors/routing_campaign_v2/candidates.json","source_hash":"0f61720941780ed0c53e356064b218f9f934a930c4c8bf562a8f3103253b0de3","status":"DUPLICATE","validated_with_framework_commit":null},{"generated_with_framework_commit":"UNKNOWN","id":"b00001-g1-0-3-0","source_file":"factors/routing_campaign_v2/candidates.json","source_hash":"f47c188ad6a1fbacccd2cacaad5577283d0393a124ba8b266cd0648bcf3ba722","status":"NUMERIC_PIT_VALID","validated_with_framework_commit":null},{"generated_with_framework_commit":"UNKNOWN","id":"b00001-g1-0-3-1","source_file":"factors/routing_campaign_v2/candidates.json","source_hash":"495f5a255518d6b4e52a6ab4f73564111508951a0ba920875cb2e687fb2fc33e","status":"NUMERIC_PIT_VALID","validated_with_framework_commit":null},{"generated_with_framework_commit":"UNKNOWN","id":"b00001-g1-1-0-0","source_file":"factors/routing_campaign_v2/candidates.json","source_hash":"3b8f1916bd314f64ebd77b08b4e3fc32d18fb4ab6412207dbd4abb106f834e3d","status":"DUPLICATE","validated_with_framework_commit":null},{"generated_with_framework_commit":"UNKNOWN","id":"b00001-g1-1-0-1","source_file":"factors/routing_campaign_v2/candidates.json","source_hash":"55f53ae990e97d09b4eb7fe9a8960d99b3b3aacde872ef64f5902b4629ca6797","status":"NUMERIC_PIT_VALID","validated_with_framework_commit":null},{"generated_with_framework_commit":"UNKNOWN","id":"b00001-g1-1-0-2","source_file":"factors/routing_campaign_v2/candidates.json","source_hash":"123fbc7728dc0d49fb5cbd92b8003f5a1fe1edfb3340b4bd46aa7fa15e0d4b37","status":"NUMERIC_PIT_VALID","validated_with_framework_commit":null},{"generated_with_framework_commit":"UNKNOWN","id":"b00001-g1-0-0-1","source_file":"factors/routing_campaign_v2/candidates.json","source_hash":null,"status":"GENERATED_PENDING_AUDIT","validated_with_framework_commit":null},{"generated_with_framework_commit":"UNKNOWN","id":"b00001-g1-0-0-2","source_file":"factors/routing_campaign_v2/candidates.json","source_hash":null,"status":"GENERATED_PENDING_AUDIT","validated_with_framework_commit":null},{"generated_with_framework_commit":"UNKNOWN","id":"b00001-g1-0-3-2","source_file":"factors/routing_campaign_v2/candidates.json","source_hash":null,"status":"GENERATED_PENDING_AUDIT","validated_with_framework_commit":null}],"review_supplement_sha256":"dd449567ffd5406f640f73f744eaec01b9481cbd26da7bcd0ff7d26d976b198b","run_id":"UNKNOWN","schema_version":1,"source_hash":"748aeca839ffe4ecf413d7761354eb1716ed7a9b8500d721472a64bab88360f8","status":"ARCHIVE_ONLY_HISTORICAL_EVIDENCE","task_contract_hash":"UNKNOWN","validated_with_framework_commit":null}
+{
+  "archive_reader_framework_commit": "26cf87f5e5fdd090406c3285752c05f56d2077bb",
+  "candidate_sources": [
+    {
+      "collection": "factors",
+      "file": "factors/routing_candidates.json"
+    },
+    {
+      "collection": "candidates",
+      "file": "factors/routing_campaign_v2/candidates.json"
+    }
+  ],
+  "data_manifest_hash": "UNKNOWN",
+  "data_snapshot_content_hashes": {
+    "state_sha256": "9b7ae017515a35ad3381e3b774c9993004e6213124bf111762bbd4eedf07e4a7",
+    "target_sha256": "426dcccbaaeafa879eb7cdf72cc42669539fec1e1910119f01bb540cc43be8b0"
+  },
+  "framework_api_version": "2.0",
+  "framework_source_tree_sha256": "7c9ca338f4540f7f62c154fa9a0474260e74a181ecfc358b25a3cd69d49d5b50",
+  "generated_with_framework_commit": "UNKNOWN",
+  "historical_task_description_sha256": "9fba8ee62b125effe0bc3b78585763e5572e310198f827111c8cd1081c76bb6a",
+  "original_branch_commit": "0afaceb135e8b0acd96b245e16cd9b096f77efa7",
+  "original_campaign_progress": {
+    "actual_proposals": 25,
+    "adjudicated_trials": 24,
+    "awaiting_audit": 3,
+    "candidate_formal_logical_accounts": 0,
+    "completed_discovery_batches": 0,
+    "confirmed_batches": 0,
+    "dev_qualified": 0,
+    "frozen_batches": 0,
+    "reason": "No verifiable response or billing metadata",
+    "research_qualified": 0,
+    "status": "BLOCKED_API",
+    "target_accepted": 50,
+    "trial_slots": 27,
+    "trial_status": {
+      "DUPLICATE": 2,
+      "NUMERIC_PIT_VALID": 17,
+      "REJECTED": 5
+    }
+  },
+  "original_status_counts": {
+    "DEV_EVALUATED": 1,
+    "DUPLICATE": 2,
+    "GENERATED_PENDING_AUDIT": 3,
+    "NUMERIC_PIT_VALID": 17,
+    "REJECTED": 5
+  },
+  "preserved_files_sha256": {
+    "factors/routing_campaign_v2/README.md": "c49d15286b2d5e69ebdcbaeb1ba78aea357e0b0a95c7f59f03213fe8f41bdf25",
+    "factors/routing_campaign_v2/api_audit.json": "931a886de284b8324d41a636e814857daea8c1b98e0d9badb5431bbaaa4b9f10",
+    "factors/routing_campaign_v2/candidates.json": "88c0c6d75ff501103af79b2e543e5e47c5840898491ddcb6fc16310d9a044768",
+    "factors/routing_campaign_v2/development_contract.json": "9fba8ee62b125effe0bc3b78585763e5572e310198f827111c8cd1081c76bb6a",
+    "factors/routing_campaign_v2/qualified.json": "83a52b3d07c2eab89a178d61ae9bc1cdc0626d237238eeeadb2a9f61bbe42854",
+    "factors/routing_candidates.json": "2f6fdb1f8ce2e3c78c2bc50ca6c84d1ec2282014052393d0241f85ba6edfb8ef"
+  },
+  "record_count": 28,
+  "records": [
+    {
+      "generated_with_framework_commit": "UNKNOWN",
+      "id": "state_9a8b85b2b7241277",
+      "source_file": "factors/routing_candidates.json",
+      "source_hash": "e4f49c29a1145c3703493870f69ed0894b7357bac71bb83f564796f62a847fbc",
+      "status": "DEV_EVALUATED",
+      "validated_with_framework_commit": null
+    },
+    {
+      "generated_with_framework_commit": "UNKNOWN",
+      "id": "b00001-g0-0-0-0",
+      "source_file": "factors/routing_campaign_v2/candidates.json",
+      "source_hash": "01522aefa8c5288b7119885e344d15adc3f9ae9c0e274fa996d62dc251f9935f",
+      "status": "NUMERIC_PIT_VALID",
+      "validated_with_framework_commit": null
+    },
+    {
+      "generated_with_framework_commit": "UNKNOWN",
+      "id": "b00001-g0-0-0-1",
+      "source_file": "factors/routing_campaign_v2/candidates.json",
+      "source_hash": "556f1144f5bec9f0ab50e1ce6d1b9304addaafa9548a05c21fd03ff9dad8b6d6",
+      "status": "NUMERIC_PIT_VALID",
+      "validated_with_framework_commit": null
+    },
+    {
+      "generated_with_framework_commit": "UNKNOWN",
+      "id": "b00001-g0-0-0-2",
+      "source_file": "factors/routing_campaign_v2/candidates.json",
+      "source_hash": "2be6447165656a3f2215653ef87085f076fd90b68fde75b452b4e0f46df9017e",
+      "status": "NUMERIC_PIT_VALID",
+      "validated_with_framework_commit": null
+    },
+    {
+      "generated_with_framework_commit": "UNKNOWN",
+      "id": "b00001-g0-0-3-0",
+      "source_file": "factors/routing_campaign_v2/candidates.json",
+      "source_hash": "0f61720941780ed0c53e356064b218f9f934a930c4c8bf562a8f3103253b0de3",
+      "status": "NUMERIC_PIT_VALID",
+      "validated_with_framework_commit": null
+    },
+    {
+      "generated_with_framework_commit": "UNKNOWN",
+      "id": "b00001-g0-0-3-1",
+      "source_file": "factors/routing_campaign_v2/candidates.json",
+      "source_hash": "f33b7e44f6b73041c0f58b9f11781404ea92fcbbb38048d9634e9a1430347804",
+      "status": "NUMERIC_PIT_VALID",
+      "validated_with_framework_commit": null
+    },
+    {
+      "generated_with_framework_commit": "UNKNOWN",
+      "id": "b00001-g0-0-3-2",
+      "source_file": "factors/routing_campaign_v2/candidates.json",
+      "source_hash": "487d8559313fc5cb97be8d69b96ae611c9f9d82dc3244caaf223a7280c18cca9",
+      "status": "NUMERIC_PIT_VALID",
+      "validated_with_framework_commit": null
+    },
+    {
+      "generated_with_framework_commit": "UNKNOWN",
+      "id": "b00001-g0-1-0-0",
+      "source_file": "factors/routing_campaign_v2/candidates.json",
+      "source_hash": "b28ec9865673c1e0b2f45fcb06720ff510868e7a758d6523235d1f9d03800b7a",
+      "status": "NUMERIC_PIT_VALID",
+      "validated_with_framework_commit": null
+    },
+    {
+      "generated_with_framework_commit": "UNKNOWN",
+      "id": "b00001-g0-1-0-1",
+      "source_file": "factors/routing_campaign_v2/candidates.json",
+      "source_hash": "3b8f1916bd314f64ebd77b08b4e3fc32d18fb4ab6412207dbd4abb106f834e3d",
+      "status": "NUMERIC_PIT_VALID",
+      "validated_with_framework_commit": null
+    },
+    {
+      "generated_with_framework_commit": "UNKNOWN",
+      "id": "b00001-g0-1-0-2",
+      "source_file": "factors/routing_campaign_v2/candidates.json",
+      "source_hash": "62c35484cde3d53ee337f6406d4b11968cd4372502ce4b58f99dbcd964d6603a",
+      "status": "NUMERIC_PIT_VALID",
+      "validated_with_framework_commit": null
+    },
+    {
+      "generated_with_framework_commit": "UNKNOWN",
+      "id": "b00001-g0-1-3-0",
+      "source_file": "factors/routing_campaign_v2/candidates.json",
+      "source_hash": "8dfdd6bfceee890ec2bfb10c22cb863b921688e810ad86931edf2e1e543cf9bd",
+      "status": "REJECTED",
+      "validated_with_framework_commit": null
+    },
+    {
+      "generated_with_framework_commit": "UNKNOWN",
+      "id": "b00001-g0-1-3-1",
+      "source_file": "factors/routing_campaign_v2/candidates.json",
+      "source_hash": "966137e69cb6d266ebefacc786f6ae23bef2a1cfb5d59bd5f7d28e217d7ac56c",
+      "status": "NUMERIC_PIT_VALID",
+      "validated_with_framework_commit": null
+    },
+    {
+      "generated_with_framework_commit": "UNKNOWN",
+      "id": "b00001-g0-1-3-2",
+      "source_file": "factors/routing_campaign_v2/candidates.json",
+      "source_hash": "575c781efff3b85a84dea352098e98826fdbf75a7ef3e6429b132148d4075c79",
+      "status": "REJECTED",
+      "validated_with_framework_commit": null
+    },
+    {
+      "generated_with_framework_commit": "UNKNOWN",
+      "id": "b00001-g0-2-0-0",
+      "source_file": "factors/routing_campaign_v2/candidates.json",
+      "source_hash": "c89b80c88d85f0ed836d8d1b2bda3810b7f640b173a88a987974e9cf48b43ecc",
+      "status": "NUMERIC_PIT_VALID",
+      "validated_with_framework_commit": null
+    },
+    {
+      "generated_with_framework_commit": "UNKNOWN",
+      "id": "b00001-g0-2-0-1",
+      "source_file": "factors/routing_campaign_v2/candidates.json",
+      "source_hash": "7b83ce8350a5a2b6d081b9684008469435b10284e22aedeebee92015c36bcd61",
+      "status": "NUMERIC_PIT_VALID",
+      "validated_with_framework_commit": null
+    },
+    {
+      "generated_with_framework_commit": "UNKNOWN",
+      "id": "b00001-g0-2-0-2",
+      "source_file": "factors/routing_campaign_v2/candidates.json",
+      "source_hash": "a36b371a505074439f571e46cbff5eece0513799744ed4330e3ee1ea100939d5",
+      "status": "NUMERIC_PIT_VALID",
+      "validated_with_framework_commit": null
+    },
+    {
+      "generated_with_framework_commit": "UNKNOWN",
+      "id": "b00001-g0-2-3-0",
+      "source_file": "factors/routing_campaign_v2/candidates.json",
+      "source_hash": "abb7752e5e91641a9887bd6a23ea7f2294874d61a882a39d1f08114a5faade72",
+      "status": "REJECTED",
+      "validated_with_framework_commit": null
+    },
+    {
+      "generated_with_framework_commit": "UNKNOWN",
+      "id": "b00001-g0-2-3-1",
+      "source_file": "factors/routing_campaign_v2/candidates.json",
+      "source_hash": "ab8f5c46f937b7108d771f8d694fb6719f4dfea94a0738a4488508f8f47dc0e3",
+      "status": "REJECTED",
+      "validated_with_framework_commit": null
+    },
+    {
+      "generated_with_framework_commit": "UNKNOWN",
+      "id": "b00001-g0-2-3-2",
+      "source_file": "factors/routing_campaign_v2/candidates.json",
+      "source_hash": "82848929bda77ca511c678529f77a5dfe7d68c3d66771ac47e6a335043b38e58",
+      "status": "REJECTED",
+      "validated_with_framework_commit": null
+    },
+    {
+      "generated_with_framework_commit": "UNKNOWN",
+      "id": "b00001-g1-0-0-0",
+      "source_file": "factors/routing_campaign_v2/candidates.json",
+      "source_hash": "0f61720941780ed0c53e356064b218f9f934a930c4c8bf562a8f3103253b0de3",
+      "status": "DUPLICATE",
+      "validated_with_framework_commit": null
+    },
+    {
+      "generated_with_framework_commit": "UNKNOWN",
+      "id": "b00001-g1-0-3-0",
+      "source_file": "factors/routing_campaign_v2/candidates.json",
+      "source_hash": "f47c188ad6a1fbacccd2cacaad5577283d0393a124ba8b266cd0648bcf3ba722",
+      "status": "NUMERIC_PIT_VALID",
+      "validated_with_framework_commit": null
+    },
+    {
+      "generated_with_framework_commit": "UNKNOWN",
+      "id": "b00001-g1-0-3-1",
+      "source_file": "factors/routing_campaign_v2/candidates.json",
+      "source_hash": "495f5a255518d6b4e52a6ab4f73564111508951a0ba920875cb2e687fb2fc33e",
+      "status": "NUMERIC_PIT_VALID",
+      "validated_with_framework_commit": null
+    },
+    {
+      "generated_with_framework_commit": "UNKNOWN",
+      "id": "b00001-g1-1-0-0",
+      "source_file": "factors/routing_campaign_v2/candidates.json",
+      "source_hash": "3b8f1916bd314f64ebd77b08b4e3fc32d18fb4ab6412207dbd4abb106f834e3d",
+      "status": "DUPLICATE",
+      "validated_with_framework_commit": null
+    },
+    {
+      "generated_with_framework_commit": "UNKNOWN",
+      "id": "b00001-g1-1-0-1",
+      "source_file": "factors/routing_campaign_v2/candidates.json",
+      "source_hash": "55f53ae990e97d09b4eb7fe9a8960d99b3b3aacde872ef64f5902b4629ca6797",
+      "status": "NUMERIC_PIT_VALID",
+      "validated_with_framework_commit": null
+    },
+    {
+      "generated_with_framework_commit": "UNKNOWN",
+      "id": "b00001-g1-1-0-2",
+      "source_file": "factors/routing_campaign_v2/candidates.json",
+      "source_hash": "123fbc7728dc0d49fb5cbd92b8003f5a1fe1edfb3340b4bd46aa7fa15e0d4b37",
+      "status": "NUMERIC_PIT_VALID",
+      "validated_with_framework_commit": null
+    },
+    {
+      "generated_with_framework_commit": "UNKNOWN",
+      "id": "b00001-g1-0-0-1",
+      "source_file": "factors/routing_campaign_v2/candidates.json",
+      "source_hash": null,
+      "status": "GENERATED_PENDING_AUDIT",
+      "validated_with_framework_commit": null
+    },
+    {
+      "generated_with_framework_commit": "UNKNOWN",
+      "id": "b00001-g1-0-0-2",
+      "source_file": "factors/routing_campaign_v2/candidates.json",
+      "source_hash": null,
+      "status": "GENERATED_PENDING_AUDIT",
+      "validated_with_framework_commit": null
+    },
+    {
+      "generated_with_framework_commit": "UNKNOWN",
+      "id": "b00001-g1-0-3-2",
+      "source_file": "factors/routing_campaign_v2/candidates.json",
+      "source_hash": null,
+      "status": "GENERATED_PENDING_AUDIT",
+      "validated_with_framework_commit": null
+    }
+  ],
+  "review_supplement_sha256": "dd449567ffd5406f640f73f744eaec01b9481cbd26da7bcd0ff7d26d976b198b",
+  "run_id": "UNKNOWN",
+  "schema_version": 1,
+  "source_hash": "748aeca839ffe4ecf413d7761354eb1716ed7a9b8500d721472a64bab88360f8",
+  "status": "ARCHIVE_ONLY_HISTORICAL_EVIDENCE",
+  "task_contract_hash": "UNKNOWN",
+  "validated_with_framework_commit": null
+}
