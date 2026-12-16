@@ -80,3 +80,5 @@ export UV_CACHE_DIR="$PWD/.local/uv-cache"
 ```
 
 需要追加最新交易日时，指定 `update-data --through YYYY-MM-DD`。同一 provider 的后续日追加到本地视图，已经冻结的开发段文件继续用原哈希校验。冻结因子文件包含 `factor_id`、代码、机制、字段、窗口、类型、时点、AST 哈希和方向。输入 Parquet 使用日期和证券键，日期级因子只有日期键。计算、覆盖、漂移和成熟标签监控独立于 API。数据目录、账本、模型及密钥留在服务器。报告只发布可核验的派生汇总和哈希。
+
+[2026-12-16 的模型回执与独立父代诊断](results/v3/README.md) · [日频因子档案 V3](https://github.com/SelinaMai-source/CoAlpha-Reproduction/tree/%E5%9B%A0%E5%AD%90_v3)

@@ -1,0 +1,93 @@
+{
+  "validation_framework": "7903b6cfeae737ba270384808df14746a3a7ad4e",
+  "feedback": "FORMAT_FALLBACK",
+  "original": {
+    "ic": -0.010058616960660403,
+    "icir": -0.08480163043968078,
+    "mi": 0.028628564056692448,
+    "mi_dates": 2178,
+    "rank_ic": -0.007569818637860321,
+    "rank_icir": -0.06284634866129914,
+    "valid_dates": 2178
+  },
+  "directed": {
+    "ic": 0.010058616960660403,
+    "icir": 0.08480163043968078,
+    "mi": 0.028628564056692448,
+    "mi_dates": 2178,
+    "rank_ic": 0.007569818637860321,
+    "rank_icir": 0.06284634866129914,
+    "valid_dates": 2178
+  },
+  "direction": -1,
+  "factor_id": "6d5569c57c19dcfe4d9f3d88ab78a6c6ff7dbd49d30d7d1b372e88869523c6ae",
+  "definition_hash": "5aa271d2c16f3d949b301bdf419df55d85fc06b31843a8e8aa88d352c9741508",
+  "source_hash": "cdb376b54b2d7e69cad648e4135193dce830f4ec79d21e8ed0795e16a53b961c",
+  "qualified_initial_parent": true,
+  "elite": false,
+  "review_roles": [
+    {
+      "candidate_id": "6d5569c57c19dcfe4d9f3d88ab78a6c6ff7dbd49d30d7d1b372e88869523c6ae",
+      "definition_hash": "5aa271d2c16f3d949b301bdf419df55d85fc06b31843a8e8aa88d352c9741508",
+      "inputs_are_expert_returns": false,
+      "reason": "Uses only current-bar open/high/low/close (visible at signal day close), so no future leakage; vectorized, no loops, denominator guarded by 1e-12 and close magnitude plus range; economically interpretable as intraday exhaustion/reversal proxy. Minor caveat: scale normalization mixes price level with range, so the ratio is only approximately scale-invariant and may carry a price-level component across instruments.",
+      "request_hash": "a2b44a015375deeb9a5d1e35a81f9a9963f5cf463680b3a514c061147d8b6876",
+      "role": "judge_agent",
+      "semantics_match": true,
+      "source_hash": "cdb376b54b2d7e69cad648e4135193dce830f4ec79d21e8ed0795e16a53b961c",
+      "target_role": "STOCK_FORWARD_RETURN",
+      "task_hash": "428ab47cb7272e0f1bedae0a21ea85219977e3e3d3fe48f0ddaba9ceae3edc13",
+      "verdict": "PASS"
+    },
+    {
+      "candidate_id": "6d5569c57c19dcfe4d9f3d88ab78a6c6ff7dbd49d30d7d1b372e88869523c6ae",
+      "definition_hash": "5aa271d2c16f3d949b301bdf419df55d85fc06b31843a8e8aa88d352c9741508",
+      "inputs_are_expert_returns": false,
+      "reason": "Clean vectorized single-bar factor: no syntax errors, no chained indexing or copy issues, no loops, all intermediates defined before use, denominator guarded with 1e-12 for numerical stability, and the returned Series name matches the function name.",
+      "request_hash": "4d87dbc060fdc670eba3427c1d660f5576aaa39580c684127ab702e88593c97f",
+      "role": "code_quality_agent",
+      "semantics_match": true,
+      "source_hash": "cdb376b54b2d7e69cad648e4135193dce830f4ec79d21e8ed0795e16a53b961c",
+      "target_role": "STOCK_FORWARD_RETURN",
+      "task_hash": "428ab47cb7272e0f1bedae0a21ea85219977e3e3d3fe48f0ddaba9ceae3edc13",
+      "verdict": "PASS"
+    }
+  ],
+  "search_blocker": "LIVE_REQUEST_LIMIT",
+  "final_pool": 0,
+  "verified_children": 0,
+  "initial_parent_diagnostic": {
+    "account_sha256": "596f0858a50c8b42b92afe58ca91b0a3f162fdb6c9a38d0392a9ba60d913940c",
+    "classification": "PROJECT_EXTENSION",
+    "comparator": null,
+    "comparator_input": null,
+    "data_provider_identity": {
+      "benchmark": "SH000300",
+      "calendar_sha256": "d495780c61e86732d32d38edf705972c7f256749714b00b214b818a5e4a5bf33",
+      "feature_files": 4692,
+      "features_sha256": "89e0bd3389cb5bd3ce0bdca9d7766bf4225fbc962c06a741e5a44183052815ff",
+      "members_sha256": "3fb609ac36d90abb0a51105bc2508eb4cc8eca521e946d0f2d815a8cbbe4f419",
+      "through": "2025-03-11"
+    },
+    "dataset": "CSI300",
+    "dataset_sha256": "12e3b115b5269a17aa9aecc560ce09d2f2cc0585028f25ef127da6daec66ac8b",
+    "elapsed_seconds": 109.61,
+    "horizon": 10,
+    "measured": {
+      "aer": -0.012108095913378181,
+      "ic": -0.003627959361918936,
+      "icir": -0.02637581857118239,
+      "ir": -0.10680876861156037,
+      "mi": null,
+      "mi_dates": 0,
+      "rank_ic": -0.00505211219015557,
+      "rank_icir": -0.03591961724265443,
+      "valid_dates": 947
+    },
+    "method_protocol": null,
+    "model": "Ridge",
+    "partial": true,
+    "pool_size": 1,
+    "score_sha256": "d1d713c98d8f0e30a9e6a4f2e9b274d4a3bfb8f60aa95ddbc516a637c0322bb3"
+  }
+}

@@ -1,0 +1,810 @@
+{
+  "model_evidence": "Gateway acknowledgement only",
+  "amount_cny": null,
+  "call_limit": 20,
+  "max_tokens": 4096,
+  "calls": [
+    {
+      "run": "factor-v3-20261216",
+      "model": "deepseek-v4-pro",
+      "model_requested": "deepseek-v4-pro",
+      "started_at": "2026-12-16T02:03:06.432662+00:00",
+      "recorded_at": "2026-12-16T02:03:22.155980+00:00",
+      "step": [
+        "initial",
+        "creative",
+        "batch",
+        0
+      ],
+      "input_tokens": 1381,
+      "output_tokens": 434,
+      "cached_input_tokens": 0,
+      "finish_reason": "stop",
+      "prompt_sha256": "a3d89034ab7dbba641023f9107e8bb1ccf650da0b0a4a57d1ab0cb6403a51079",
+      "response_sha256": "25310e65fc35fbef89aa58104b7669e173b34640b0476c2e2489d431fdd8113a",
+      "request_hash": "97b94225870b682b1fdb4480b1483fd750d8f4f775f8fa33a3209e732fac274c",
+      "task_hash": "428ab47cb7272e0f1bedae0a21ea85219977e3e3d3fe48f0ddaba9ceae3edc13",
+      "response_id_sha256": "f813b35c38077a2045102931dcdb99884b859441a3073c31f97478c5191805c1"
+    },
+    {
+      "run": "factor-v3-20261216",
+      "model": "deepseek-v4-pro",
+      "model_requested": "deepseek-v4-pro",
+      "started_at": "2026-12-16T02:03:22.157773+00:00",
+      "recorded_at": "2026-12-16T02:03:37.211024+00:00",
+      "step": [
+        "initial",
+        "creative",
+        "batch",
+        1
+      ],
+      "input_tokens": 1383,
+      "output_tokens": 510,
+      "cached_input_tokens": 640,
+      "finish_reason": "stop",
+      "prompt_sha256": "92c76ba22014d14d81a70ffca0fd00ffa412777d9533e3713daa81721c79f060",
+      "response_sha256": "df127e7ebd3a6e9707cc19a926f47736d124a5a0d0d11ec62e35b9a00b3e76ca",
+      "request_hash": "1b0f5b4c79f5d93b079a365a7dc04c030520a3fd760445c80890ec8e9902564a",
+      "task_hash": "428ab47cb7272e0f1bedae0a21ea85219977e3e3d3fe48f0ddaba9ceae3edc13",
+      "response_id_sha256": "5c09773cf4e8b6b1d32b87323b1b7a91c9c2ab12a85905366adab173e509badb"
+    },
+    {
+      "run": "factor-v3-20261216",
+      "model": "deepseek-v4-pro",
+      "model_requested": "deepseek-v4-pro",
+      "started_at": "2026-12-16T02:03:37.212590+00:00",
+      "recorded_at": "2026-12-16T02:03:51.077857+00:00",
+      "step": [
+        "initial",
+        "creative",
+        "batch",
+        2
+      ],
+      "input_tokens": 1381,
+      "output_tokens": 700,
+      "cached_input_tokens": 640,
+      "finish_reason": "stop",
+      "prompt_sha256": "cc8f61da9b23a02675b2aecebc24d5acaa08b329d3701ac92507cbde97e15f7b",
+      "response_sha256": "797bab61db6a0530c3a5705ab563f8ae4b36fe67f7e11143076b70e68e7e20fd",
+      "request_hash": "a4be0e75df9952be413a6192c796089050d47530715f81140c8e427fb3233b20",
+      "task_hash": "428ab47cb7272e0f1bedae0a21ea85219977e3e3d3fe48f0ddaba9ceae3edc13",
+      "response_id_sha256": "f78cfd173a23f315b06d07b2dadfa3d2ff2d404d03d283507c883944b7154307"
+    },
+    {
+      "run": "factor-v3-20261216",
+      "model": "deepseek-v4-pro",
+      "model_requested": "deepseek-v4-pro",
+      "started_at": "2026-12-16T02:03:51.080765+00:00",
+      "recorded_at": "2026-12-16T02:04:00.806701+00:00",
+      "step": [
+        "creative",
+        1,
+        "generation",
+        1,
+        "inject"
+      ],
+      "input_tokens": 1380,
+      "output_tokens": 457,
+      "cached_input_tokens": 640,
+      "finish_reason": "stop",
+      "prompt_sha256": "74356e30b1266b26d7f1f13bf9fd8d7a7d2c2d76d1170cd2efe0ef9f55978850",
+      "response_sha256": "c1aa24e1cfa73b57e5a6dc7119ba582bc68b86fcf1e4a66a8d8d320f4c87a29a",
+      "request_hash": "5119651ad7dee566ae1dd18c8070d80496506f1702bf1ea92105e14705ecd271",
+      "task_hash": "428ab47cb7272e0f1bedae0a21ea85219977e3e3d3fe48f0ddaba9ceae3edc13",
+      "response_id_sha256": "e048258416db39dedef98e990599a13bfeaa88cc74fc7f44ba707ee8fa427f12"
+    },
+    {
+      "run": "factor-v3-envelope-20261216",
+      "model": "deepseek-v4-pro",
+      "model_requested": "deepseek-v4-pro",
+      "started_at": "2026-12-16T02:05:04.932660+00:00",
+      "recorded_at": "2026-12-16T02:05:16.563431+00:00",
+      "step": [
+        "initial",
+        "creative",
+        "batch",
+        0
+      ],
+      "input_tokens": 1476,
+      "output_tokens": 496,
+      "cached_input_tokens": 384,
+      "finish_reason": "stop",
+      "prompt_sha256": "f57fcba107f61f66a37cd91fab78e02c4b3ac8bdbb5bf2a06d59b31064a27083",
+      "response_sha256": "e66af751790bf034e502e979b6e287f6e4bb77be90a37ab86d25f08b033ba6b9",
+      "request_hash": "6ad5cd0e5e217f98e23e7e73ef86869c19f5b5d3e77272d313e022590e677426",
+      "task_hash": "428ab47cb7272e0f1bedae0a21ea85219977e3e3d3fe48f0ddaba9ceae3edc13",
+      "response_id_sha256": "76482b9b217308c2ed469d94675cf5e523c5301389bfbd3a0b5f6074045ddffc"
+    },
+    {
+      "run": "factor-v3-envelope-20261216",
+      "model": "deepseek-v4-pro",
+      "model_requested": "deepseek-v4-pro",
+      "started_at": "2026-12-16T02:05:16.569703+00:00",
+      "recorded_at": "2026-12-16T02:05:28.012636+00:00",
+      "step": [
+        "initial",
+        "creative",
+        "batch",
+        0,
+        0,
+        "code_quality_agent"
+      ],
+      "input_tokens": 2182,
+      "output_tokens": 303,
+      "cached_input_tokens": 0,
+      "finish_reason": "stop",
+      "prompt_sha256": "398db7f7f557dfc85c580c53ef2fe4b1e0454b1ac34619f344ba53968b454af0",
+      "response_sha256": "8a95ba63094a0eb4f93f9a6c39c218243eaed7a322ff1d71e67941af8d8f19b7",
+      "request_hash": "3dd81b9ab3c09a8047d386d5641902d73993913664ed4e097523a6402a15f32a",
+      "task_hash": "428ab47cb7272e0f1bedae0a21ea85219977e3e3d3fe48f0ddaba9ceae3edc13",
+      "response_id_sha256": "ea8aac6536d62939fcf5f6eed6f8c6296f00fcf1d79f6322b2fb0eb2755530e2"
+    },
+    {
+      "run": "factor-v3-envelope-20261216",
+      "model": "deepseek-v4-pro",
+      "model_requested": "deepseek-v4-pro",
+      "started_at": "2026-12-16T02:05:28.014346+00:00",
+      "recorded_at": "2026-12-16T02:05:40.877567+00:00",
+      "step": [
+        "initial",
+        "creative",
+        "batch",
+        0,
+        0,
+        "judge_agent"
+      ],
+      "input_tokens": 2036,
+      "output_tokens": 370,
+      "cached_input_tokens": 0,
+      "finish_reason": "stop",
+      "prompt_sha256": "6998a42722bed21af5e5ab928cedcbb0a86c8ea6746b00deeef668837937786b",
+      "response_sha256": "56f1870f76e7101d9548ad46c2641aeda210f8c7952e5d9489ad9543e1a595ff",
+      "request_hash": "877e365a4e5d1b39393d21d5afaf9eeb29753e4c615481c45fad0da027f62c49",
+      "task_hash": "428ab47cb7272e0f1bedae0a21ea85219977e3e3d3fe48f0ddaba9ceae3edc13",
+      "response_id_sha256": "13c3f73bfa89362f0811cc85852f9486beed12e5234270953101dfd6efd9a642"
+    },
+    {
+      "run": "factor-v3-envelope-20261216",
+      "model": "deepseek-v4-pro",
+      "model_requested": "deepseek-v4-pro",
+      "started_at": "2026-12-16T02:05:59.402470+00:00",
+      "recorded_at": "2026-12-16T02:06:14.008065+00:00",
+      "step": [
+        "initial",
+        "creative",
+        "batch",
+        0,
+        0,
+        "code_repair_agent"
+      ],
+      "input_tokens": 2353,
+      "output_tokens": 478,
+      "cached_input_tokens": 0,
+      "finish_reason": "stop",
+      "prompt_sha256": "fce8e79d6f222eec397b640e9e076c484afd91c849f58fc3779f4236fb1a0b0b",
+      "response_sha256": "0797d9828c4cb0e2359c9be844399709bd92bb621aead4b937a9bbb1f7369060",
+      "request_hash": "87f4c3cb2df089a1670f9e3e0b1b5b9e464325b145e2b7253bc154a9963d9ed3",
+      "task_hash": "428ab47cb7272e0f1bedae0a21ea85219977e3e3d3fe48f0ddaba9ceae3edc13",
+      "response_id_sha256": "6de05815e3c8fe8b314dfe976f3fae99fbdfb68a396dc2c2731c172002ad53e8"
+    },
+    {
+      "run": "factor-v3-envelope-20261216",
+      "model": "deepseek-v4-pro",
+      "model_requested": "deepseek-v4-pro",
+      "started_at": "2026-12-16T02:06:14.045817+00:00",
+      "recorded_at": "2026-12-16T02:06:26.063844+00:00",
+      "step": [
+        "initial",
+        "creative",
+        "batch",
+        1
+      ],
+      "input_tokens": 1478,
+      "output_tokens": 625,
+      "cached_input_tokens": 768,
+      "finish_reason": "stop",
+      "prompt_sha256": "95258dab9a31fab653fb6cfe19938038a808774edeb4011e9bd9b95b552ec43d",
+      "response_sha256": "bd43bfefb20e33a049eb6f2bf94e191ad29e2ae8a983b54b798ed6193557c523",
+      "request_hash": "f4f869d4fd1dbb72b5d0576455195586e4c1983283dd54fdefaeaf1ee02bf529",
+      "task_hash": "428ab47cb7272e0f1bedae0a21ea85219977e3e3d3fe48f0ddaba9ceae3edc13",
+      "response_id_sha256": "c4fc25ff16d7ad541af27d9262cebfd5e905e4fc961e6462141d9975ed49a879"
+    },
+    {
+      "run": "factor-v3-envelope-20261216",
+      "model": "deepseek-v4-pro",
+      "model_requested": "deepseek-v4-pro",
+      "started_at": "2026-12-16T02:06:26.066080+00:00",
+      "recorded_at": "2026-12-16T02:06:41.836628+00:00",
+      "step": [
+        "initial",
+        "creative",
+        "batch",
+        1,
+        0,
+        "code_repair_agent"
+      ],
+      "input_tokens": 2528,
+      "output_tokens": 363,
+      "cached_input_tokens": 0,
+      "finish_reason": "stop",
+      "prompt_sha256": "6624e4583e44f892c999659f57f73113ecce0b99f010558807e2cbd34c50a2ba",
+      "response_sha256": "e29c28d739d9a4403beb011001ad64dacd54483d9d4c12337624eda0eac62ca6",
+      "request_hash": "aaa356a1c7e387b38c57e066b8ec42c970cba7e8a84777816384c2b18b202030",
+      "task_hash": "428ab47cb7272e0f1bedae0a21ea85219977e3e3d3fe48f0ddaba9ceae3edc13",
+      "response_id_sha256": "c91d1dff16cd46c46ec501734f0b214a606a5e373839ca67da8a17a31d7da597"
+    },
+    {
+      "run": "factor-v3-envelope-20261216",
+      "model": "deepseek-v4-pro",
+      "model_requested": "deepseek-v4-pro",
+      "started_at": "2026-12-16T02:06:41.838000+00:00",
+      "recorded_at": "2026-12-16T02:06:57.920013+00:00",
+      "step": [
+        "initial",
+        "creative",
+        "batch",
+        2
+      ],
+      "input_tokens": 1476,
+      "output_tokens": 540,
+      "cached_input_tokens": 768,
+      "finish_reason": "stop",
+      "prompt_sha256": "12f551658c45deb6437590930021144e0dbee40614357fa42bf95d69e3d8ff47",
+      "response_sha256": "fe42773d4e4adcec6f1e1d85435d4c3c3cd6188faff92f3031b085512ba8eb70",
+      "request_hash": "f64af47b736d468dbdc771d6bbabbf2fa353c977c629670b932a6fdac9da03af",
+      "task_hash": "428ab47cb7272e0f1bedae0a21ea85219977e3e3d3fe48f0ddaba9ceae3edc13",
+      "response_id_sha256": "a97248418b656623360b86195671b4ea9dfa0234258e56d3cbe30a235ef12edb"
+    },
+    {
+      "run": "factor-v3-envelope-20261216",
+      "model": "deepseek-v4-pro",
+      "model_requested": "deepseek-v4-pro",
+      "started_at": "2026-12-16T02:06:57.927134+00:00",
+      "recorded_at": "2026-12-16T02:07:08.386734+00:00",
+      "step": [
+        "initial",
+        "creative",
+        "batch",
+        2,
+        0,
+        "code_quality_agent"
+      ],
+      "input_tokens": 2225,
+      "output_tokens": 279,
+      "cached_input_tokens": 256,
+      "finish_reason": "stop",
+      "prompt_sha256": "80d4648eaea723e7098485e56003b0d654393008805037b214798ced4545227f",
+      "response_sha256": "82e8fb450d0d4ca0d0a4cb66388431825cf98f12ab7101a7f367e103ea30d19b",
+      "request_hash": "23eec6023a426073e96b31f5d2432e329e269884e2190145566a501f53c91d56",
+      "task_hash": "428ab47cb7272e0f1bedae0a21ea85219977e3e3d3fe48f0ddaba9ceae3edc13",
+      "response_id_sha256": "7d659559234c129a086a30529628b6f3e740a364ae1933d48bc0da1e20a7aa31"
+    },
+    {
+      "run": "factor-v3-envelope-20261216",
+      "model": "deepseek-v4-pro",
+      "model_requested": "deepseek-v4-pro",
+      "started_at": "2026-12-16T02:07:08.388648+00:00",
+      "recorded_at": "2026-12-16T02:07:21.344757+00:00",
+      "step": [
+        "initial",
+        "creative",
+        "batch",
+        2,
+        0,
+        "judge_agent"
+      ],
+      "input_tokens": 2079,
+      "output_tokens": 302,
+      "cached_input_tokens": 256,
+      "finish_reason": "stop",
+      "prompt_sha256": "b15195b6a0627525b527ac3be0f0335c786dab911de3a19aa300f2d891ff6900",
+      "response_sha256": "6ce04e2e36b14db126c6d4c4e67ce9296f1c2811eb93edd7250e81b159c326fd",
+      "request_hash": "b47a10091cf5bbaf0327adacdf1320aae90da4b19f005842d97b9482b02177df",
+      "task_hash": "428ab47cb7272e0f1bedae0a21ea85219977e3e3d3fe48f0ddaba9ceae3edc13",
+      "response_id_sha256": "33025ba58d37a197d028f1a7930e4db9d9959701f56dae011bf927a5436ee4bf"
+    },
+    {
+      "run": "factor-v3-envelope-20261216",
+      "model": "deepseek-v4-pro",
+      "model_requested": "deepseek-v4-pro",
+      "started_at": "2026-12-16T02:07:48.722788+00:00",
+      "recorded_at": "2026-12-16T02:07:58.715835+00:00",
+      "step": [
+        "initial",
+        "creative",
+        "batch",
+        2,
+        0,
+        "code_repair_agent"
+      ],
+      "input_tokens": 2399,
+      "output_tokens": 475,
+      "cached_input_tokens": 0,
+      "finish_reason": "stop",
+      "prompt_sha256": "f11eede08a6f959fcb17f48da708f13da2f376330085a76e4153c86809861764",
+      "response_sha256": "419c2d2131841e155e2a54b93a57416749fc0477d12b3c55ea55de1e831169ac",
+      "request_hash": "c394f178667b26809b41b2b9743d148c16e02c8ef06c8b83d327d51742721d31",
+      "task_hash": "428ab47cb7272e0f1bedae0a21ea85219977e3e3d3fe48f0ddaba9ceae3edc13",
+      "response_id_sha256": "111d67e351fe8122f5fc88da568466c95570fcf7e992935c12d72ae84922b6b7"
+    },
+    {
+      "run": "factor-v3-envelope-20261216",
+      "model": "deepseek-v4-pro",
+      "model_requested": "deepseek-v4-pro",
+      "started_at": "2026-12-16T02:07:58.738738+00:00",
+      "recorded_at": "2026-12-16T02:08:10.936908+00:00",
+      "step": [
+        "creative",
+        1,
+        "generation",
+        1,
+        "inject"
+      ],
+      "input_tokens": 1475,
+      "output_tokens": 965,
+      "cached_input_tokens": 640,
+      "finish_reason": "stop",
+      "prompt_sha256": "d6578df0317c794abef9d299b18e1687c1c74dda55474afd9e338a864463fa4a",
+      "response_sha256": "606542259831d59d327ae626b99a777da961072716948a94c97647e5eb94168a",
+      "request_hash": "665b97d3c22353bcb2e0dea076ee93a3231889c847541c2f500c3156a641db5d",
+      "task_hash": "428ab47cb7272e0f1bedae0a21ea85219977e3e3d3fe48f0ddaba9ceae3edc13",
+      "response_id_sha256": "bea34c95d95b12ecdc7b1dee6f9505d850d10ca9ed8aad2cb6d3f49de1e4a0ab"
+    },
+    {
+      "run": "factor-v3-bar-20261216",
+      "model": "deepseek-v4-pro",
+      "model_requested": "deepseek-v4-pro",
+      "started_at": "2026-12-16T02:09:05.636106+00:00",
+      "recorded_at": "2026-12-16T02:09:18.638188+00:00",
+      "step": [
+        "initial",
+        "creative"
+      ],
+      "input_tokens": 1539,
+      "output_tokens": 331,
+      "cached_input_tokens": 768,
+      "finish_reason": "stop",
+      "prompt_sha256": "a81ca53302c55253bd4238615ab6ab41e06aacfb17c466f38783cf9131c89206",
+      "response_sha256": "c11c39ee5d95b8e12570d9e05acdb9a0a5bcb21648ca012e68def1671f0d4e8f",
+      "request_hash": "f2a69d088abec7223d0d04b2226ee6afd9651d1b0210f0d88910f70886852dda",
+      "task_hash": "428ab47cb7272e0f1bedae0a21ea85219977e3e3d3fe48f0ddaba9ceae3edc13",
+      "response_id_sha256": "67a7fa52c344f62dbec87478917c4565790659c95d59eb557a0add65572af2e1"
+    },
+    {
+      "run": "factor-v3-bar-20261216",
+      "model": "deepseek-v4-pro",
+      "model_requested": "deepseek-v4-pro",
+      "started_at": "2026-12-16T02:09:18.645602+00:00",
+      "recorded_at": "2026-12-16T02:09:29.028569+00:00",
+      "step": [
+        "initial",
+        "creative",
+        0,
+        "code_quality_agent"
+      ],
+      "input_tokens": 1864,
+      "output_tokens": 275,
+      "cached_input_tokens": 256,
+      "finish_reason": "stop",
+      "prompt_sha256": "b530190218c6ddd348406f6a2f6a8236bf1fbaad949bdb1053578ba9db110497",
+      "response_sha256": "c5c1602048c26099060b2caca34aef6601289ea6ee199a3d3d55c1347102bc7c",
+      "request_hash": "4d87dbc060fdc670eba3427c1d660f5576aaa39580c684127ab702e88593c97f",
+      "task_hash": "428ab47cb7272e0f1bedae0a21ea85219977e3e3d3fe48f0ddaba9ceae3edc13",
+      "response_id_sha256": "8b6ae138a9fbda35224fdefa252b4e1f782c002cfec672131344a72080afac8d"
+    },
+    {
+      "run": "factor-v3-bar-20261216",
+      "model": "deepseek-v4-pro",
+      "model_requested": "deepseek-v4-pro",
+      "started_at": "2026-12-16T02:09:29.031472+00:00",
+      "recorded_at": "2026-12-16T02:09:40.250963+00:00",
+      "step": [
+        "initial",
+        "creative",
+        0,
+        "judge_agent"
+      ],
+      "input_tokens": 1718,
+      "output_tokens": 310,
+      "cached_input_tokens": 256,
+      "finish_reason": "stop",
+      "prompt_sha256": "ca85396c5aa8e396a80ebc9ddebaed1f7803b78f09ec106115dbbdfd4f823a17",
+      "response_sha256": "b91c7e635448b56712392cca0ad7872e352aaedaa9c82593e92841f2244cd836",
+      "request_hash": "a2b44a015375deeb9a5d1e35a81f9a9963f5cf463680b3a514c061147d8b6876",
+      "task_hash": "428ab47cb7272e0f1bedae0a21ea85219977e3e3d3fe48f0ddaba9ceae3edc13",
+      "response_id_sha256": "1249d6f521e5fc0aee31468840fe16977ea1ecb92fecd01b5ae9caa1fe5e10e0"
+    },
+    {
+      "run": "factor-v3-bar-20261216",
+      "model": "deepseek-v4-pro",
+      "model_requested": "deepseek-v4-pro",
+      "started_at": "2026-12-16T02:10:14.978630+00:00",
+      "recorded_at": "2026-12-16T02:10:27.400592+00:00",
+      "step": [
+        [
+          "creative",
+          1,
+          "generation",
+          1
+        ],
+        "feedback",
+        "effective"
+      ],
+      "input_tokens": 1156,
+      "output_tokens": 269,
+      "cached_input_tokens": 0,
+      "finish_reason": "stop",
+      "prompt_sha256": "3b4516b6f23ea98db16eed05ce1fb100ef7cfc2917f77b7194715f6123901afe",
+      "response_sha256": "c85fb4419dd90d24ec4e8c3582246fc1c36631c495f1cb28343fc48f5a9b4d0e",
+      "request_hash": "9fc751daa0a26cc7ad39e32e8bb18929c45c2f750dbebfe6d2324270574786fe",
+      "task_hash": "428ab47cb7272e0f1bedae0a21ea85219977e3e3d3fe48f0ddaba9ceae3edc13",
+      "response_id_sha256": "91a350e99aa93d3a572f16af7f2b706f22317094f307cce6988f8490e6f5bbf8"
+    },
+    {
+      "run": "factor-v3-bar-20261216",
+      "model": "deepseek-v4-pro",
+      "model_requested": "deepseek-v4-pro",
+      "started_at": "2026-12-16T02:10:27.402649+00:00",
+      "recorded_at": "2026-12-16T02:10:36.266968+00:00",
+      "step": [
+        "creative",
+        1,
+        "generation",
+        1,
+        0,
+        "mutation",
+        "mutation"
+      ],
+      "input_tokens": 2495,
+      "output_tokens": 321,
+      "cached_input_tokens": 0,
+      "finish_reason": "stop",
+      "prompt_sha256": "933b648518f2ab8fc700c973b23757bcdc8333d07655c5ede088cdcd087e3cb0",
+      "response_sha256": "81a6e9e81af9b70a14779d97f842d170decfe6cea3e8cc3acfec31a01646497a",
+      "request_hash": "d4eed1229bc6a3ce632dbe7f9f32c9a03ab624925eef0ce4222abc0e0893d359",
+      "task_hash": "428ab47cb7272e0f1bedae0a21ea85219977e3e3d3fe48f0ddaba9ceae3edc13",
+      "response_id_sha256": "c21ac5102698f51a5ac197a4b47fcd149df0005afdc734500b5c161e9962e616"
+    }
+  ],
+  "runs": [
+    {
+      "run": "factor-v3-20261216",
+      "framework": {
+        "api_version": "2.0",
+        "prompt_tree_sha256": "89d8e4629bd7b56bb3a9f76826380d2567094fe134d6bc18bceb77bf38c1ab5c",
+        "source_tree_sha256": "b38ee10338218aee3ddb7724584b000f4df4362bfb0fd25e03244bc00f13f61e"
+      },
+      "batches": [
+        {
+          "bound_count": 0,
+          "error": "Invalid generation envelope or task hash",
+          "label": [
+            "initial",
+            "creative",
+            "batch",
+            2
+          ],
+          "members": [],
+          "received_count": 1,
+          "requested_count": 1
+        },
+        {
+          "bound_count": 0,
+          "error": "Invalid generation envelope or task hash",
+          "label": [
+            "initial",
+            "creative",
+            "batch",
+            1
+          ],
+          "members": [],
+          "received_count": 1,
+          "requested_count": 1
+        },
+        {
+          "bound_count": 0,
+          "error": "Invalid generation envelope or task hash",
+          "label": [
+            "creative",
+            1,
+            "generation",
+            1,
+            "inject"
+          ],
+          "members": [],
+          "received_count": 1,
+          "requested_count": 1
+        },
+        {
+          "bound_count": 0,
+          "error": "Invalid generation envelope or task hash",
+          "label": [
+            "initial",
+            "creative",
+            "batch",
+            0
+          ],
+          "members": [],
+          "received_count": 1,
+          "requested_count": 1
+        }
+      ],
+      "trials": [
+        {
+          "factor_id": "a69aeffc2d0f02da18857f1b046c38ad749d24a0c3a0fb90661d8faa494af297",
+          "trial": [
+            "initial",
+            "creative",
+            "batch",
+            0,
+            "parse"
+          ],
+          "prompt_request_hash": null,
+          "definition_hash": null,
+          "status": "INVALID_RESPONSE",
+          "reason": "Invalid generation envelope or task hash",
+          "repair_reason": null
+        },
+        {
+          "factor_id": "0c95be45124d4ad52e702fa210c7876b66061f9e1fbec5abf6483c416e1af39b",
+          "trial": [
+            "creative",
+            1,
+            "generation",
+            1,
+            "inject",
+            "parse"
+          ],
+          "prompt_request_hash": null,
+          "definition_hash": null,
+          "status": "INVALID_RESPONSE",
+          "reason": "Invalid generation envelope or task hash",
+          "repair_reason": null
+        },
+        {
+          "factor_id": "1fc816aff1dc00aa9f7b76efce992fcad2a43eff4908b7f00ba28a110efaaf21",
+          "trial": [
+            "initial",
+            "creative",
+            "batch",
+            2,
+            "parse"
+          ],
+          "prompt_request_hash": null,
+          "definition_hash": null,
+          "status": "INVALID_RESPONSE",
+          "reason": "Invalid generation envelope or task hash",
+          "repair_reason": null
+        },
+        {
+          "factor_id": "5f5398140348ad2e9702d0a5e0d7a50895e1a01f44b1d4093bcfab1d515ef647",
+          "trial": [
+            "initial",
+            "creative",
+            "batch",
+            1,
+            "parse"
+          ],
+          "prompt_request_hash": null,
+          "definition_hash": null,
+          "status": "INVALID_RESPONSE",
+          "reason": "Invalid generation envelope or task hash",
+          "repair_reason": null
+        }
+      ]
+    },
+    {
+      "run": "factor-v3-envelope-20261216",
+      "framework": {
+        "api_version": "2.0",
+        "prompt_tree_sha256": "89d8e4629bd7b56bb3a9f76826380d2567094fe134d6bc18bceb77bf38c1ab5c",
+        "source_tree_sha256": "863a0cf5af09653792ca5798aeffa2c2ee0b3f76c5dd37b504e8c7fa8ebebc1e"
+      },
+      "batches": [
+        {
+          "bound_count": 1,
+          "error": null,
+          "label": [
+            "initial",
+            "creative",
+            "batch",
+            2
+          ],
+          "members": [
+            {
+              "candidate_id": "3d5d40fe0c9c7a4aabb1002068e85369930a593ee878a7ababc759d64585bf4a",
+              "definition_hash": "879c4bf3323216aed91fb2c8f205c461b7c22668428c9ee456dc322c8527e646",
+              "source_hash": "8f5e02b5f0f393b252a3119f6bd1fcf0f43f2b1523785708545eda89ecc729e6",
+              "task_hash": "428ab47cb7272e0f1bedae0a21ea85219977e3e3d3fe48f0ddaba9ceae3edc13"
+            }
+          ],
+          "received_count": 1,
+          "requested_count": 1
+        },
+        {
+          "bound_count": 1,
+          "error": null,
+          "label": [
+            "initial",
+            "creative",
+            "batch",
+            1
+          ],
+          "members": [
+            {
+              "candidate_id": "da7b483bf54b8d419916e0ed33e56253fbe41b1cf1ccc1f962470b5a1b1807e0",
+              "definition_hash": "bcdfedf0fba087587828e16d89484b7fffefde890137b5a80e667639ad91e653",
+              "source_hash": "7c578e3bc9c7e1c995ea5412072cb37538667717e301118cbe7d73be33a54ae9",
+              "task_hash": "428ab47cb7272e0f1bedae0a21ea85219977e3e3d3fe48f0ddaba9ceae3edc13"
+            }
+          ],
+          "received_count": 1,
+          "requested_count": 1
+        },
+        {
+          "bound_count": 0,
+          "error": "Unknown or duplicate generation candidate ID",
+          "label": [
+            "creative",
+            1,
+            "generation",
+            1,
+            "inject"
+          ],
+          "members": [],
+          "received_count": 2,
+          "requested_count": 1
+        },
+        {
+          "bound_count": 1,
+          "error": null,
+          "label": [
+            "initial",
+            "creative",
+            "batch",
+            0
+          ],
+          "members": [
+            {
+              "candidate_id": "72a4dba558cc1076cf61d808c025ff91a4dbdd8b138936f6e588cb666daf2f27",
+              "definition_hash": "5abc75fcfff0e28bf4b793fe237fe583f35fe7c841af5aba3da9dea3eee35c0b",
+              "source_hash": "6648385c3e9f892320feb3f26b93c0a2949a2b66e04be8cfa0c19b0442179b43",
+              "task_hash": "428ab47cb7272e0f1bedae0a21ea85219977e3e3d3fe48f0ddaba9ceae3edc13"
+            }
+          ],
+          "received_count": 1,
+          "requested_count": 1
+        }
+      ],
+      "trials": [
+        {
+          "factor_id": "da7b483bf54b8d419916e0ed33e56253fbe41b1cf1ccc1f962470b5a1b1807e0",
+          "trial": [
+            "initial",
+            "creative",
+            "batch",
+            1,
+            0
+          ],
+          "prompt_request_hash": "f4f869d4fd1dbb72b5d0576455195586e4c1983283dd54fdefaeaf1ee02bf529",
+          "definition_hash": "bcdfedf0fba087587828e16d89484b7fffefde890137b5a80e667639ad91e653",
+          "status": "REPAIR_FAILED",
+          "reason": "Expected one top-level factor function with allowlisted imports",
+          "repair_reason": "Repair must bind to the exact reviewed source and task"
+        },
+        {
+          "factor_id": "3d5d40fe0c9c7a4aabb1002068e85369930a593ee878a7ababc759d64585bf4a",
+          "trial": [
+            "initial",
+            "creative",
+            "batch",
+            2,
+            0
+          ],
+          "prompt_request_hash": "f64af47b736d468dbdc771d6bbabbf2fa353c977c629670b932a6fdac9da03af",
+          "definition_hash": "879c4bf3323216aed91fb2c8f205c461b7c22668428c9ee456dc322c8527e646",
+          "status": "REPAIR_FAILED",
+          "reason": "Actual dependency exceeds the declared window",
+          "repair_reason": "Repair must bind to the exact reviewed source and task"
+        },
+        {
+          "factor_id": "0c95be45124d4ad52e702fa210c7876b66061f9e1fbec5abf6483c416e1af39b",
+          "trial": [
+            "creative",
+            1,
+            "generation",
+            1,
+            "inject",
+            "parse"
+          ],
+          "prompt_request_hash": null,
+          "definition_hash": null,
+          "status": "INVALID_RESPONSE",
+          "reason": "Unknown or duplicate generation candidate ID",
+          "repair_reason": null
+        },
+        {
+          "factor_id": "72a4dba558cc1076cf61d808c025ff91a4dbdd8b138936f6e588cb666daf2f27",
+          "trial": [
+            "initial",
+            "creative",
+            "batch",
+            0,
+            0
+          ],
+          "prompt_request_hash": "6ad5cd0e5e217f98e23e7e73ef86869c19f5b5d3e77272d313e022590e677426",
+          "definition_hash": "5abc75fcfff0e28bf4b793fe237fe583f35fe7c841af5aba3da9dea3eee35c0b",
+          "status": "REPAIR_FAILED",
+          "reason": "Actual dependency exceeds the declared window",
+          "repair_reason": "Repair must bind to the exact reviewed source and task"
+        }
+      ]
+    },
+    {
+      "run": "factor-v3-bar-20261216",
+      "framework": {
+        "api_version": "2.0",
+        "prompt_tree_sha256": "89d8e4629bd7b56bb3a9f76826380d2567094fe134d6bc18bceb77bf38c1ab5c",
+        "source_tree_sha256": "6073e937e0bfeb69fd6833cd5b45b214268ac7a41a4d37deca6017bbd34abd88"
+      },
+      "batches": [
+        {
+          "bound_count": 1,
+          "error": null,
+          "label": [
+            "initial",
+            "creative"
+          ],
+          "members": [
+            {
+              "candidate_id": "6d5569c57c19dcfe4d9f3d88ab78a6c6ff7dbd49d30d7d1b372e88869523c6ae",
+              "definition_hash": "5aa271d2c16f3d949b301bdf419df55d85fc06b31843a8e8aa88d352c9741508",
+              "source_hash": "cdb376b54b2d7e69cad648e4135193dce830f4ec79d21e8ed0795e16a53b961c",
+              "task_hash": "428ab47cb7272e0f1bedae0a21ea85219977e3e3d3fe48f0ddaba9ceae3edc13"
+            }
+          ],
+          "received_count": 1,
+          "requested_count": 1
+        },
+        {
+          "bound_count": 1,
+          "error": null,
+          "label": [
+            "creative",
+            1,
+            "generation",
+            1,
+            0,
+            "mutation",
+            "mutation"
+          ],
+          "members": [
+            {
+              "candidate_id": "eda1f4f45b7ef35b6f7ef9a49396930e3b8d7db763d463bdc64cc650e629a9ec",
+              "definition_hash": "e4ea3207bd94d84cf4fe5f79c4f90fd61536e5779dff30b1a3a92bd9243ef218",
+              "source_hash": "8ef2831337fa6e93dedfac036c90b3bcb1ada9b7ea306e69c6080a0e561c44a9",
+              "task_hash": "428ab47cb7272e0f1bedae0a21ea85219977e3e3d3fe48f0ddaba9ceae3edc13"
+            }
+          ],
+          "received_count": 1,
+          "requested_count": 1
+        }
+      ],
+      "trials": [
+        {
+          "factor_id": "6d5569c57c19dcfe4d9f3d88ab78a6c6ff7dbd49d30d7d1b372e88869523c6ae",
+          "trial": [
+            "initial",
+            "creative",
+            0
+          ],
+          "prompt_request_hash": "f2a69d088abec7223d0d04b2226ee6afd9651d1b0210f0d88910f70886852dda",
+          "definition_hash": "5aa271d2c16f3d949b301bdf419df55d85fc06b31843a8e8aa88d352c9741508",
+          "status": "EVALUATED",
+          "reason": null,
+          "repair_reason": null
+        }
+      ]
+    }
+  ]
+}

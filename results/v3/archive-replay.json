@@ -1,0 +1,15 @@
+{
+  "factor_id": "exhaustion_d",
+  "input_sha256": "f7a3de4106f6c807db713b88172c2932be770669d15550a6c15fd5b7fea19598",
+  "output_sha256": "b133362d61caada6a7e4d16540f6a0680429c9832c5c26f2f7d2a86d3ca81db8",
+  "source_hash": "cdb376b54b2d7e69cad648e4135193dce830f4ec79d21e8ed0795e16a53b961c",
+  "checks": {
+    "rows": 35700,
+    "valid_rows": 34142,
+    "dates": 119,
+    "names": 324,
+    "missing_fraction": 0.043641456582633055,
+    "zero_fraction": 0.03186690879268936,
+    "constant_date_fraction": 0.0
+  }
+}
