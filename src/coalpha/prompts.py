@@ -104,7 +104,10 @@ class Prompts:
                 layout = "The declared callable receives a unique date index."
             else:
                 layout = ("The declared stock_scope determines whether (date, instrument_id) is the "
-                          "history of one instrument or the complete keyed panel. Use cs_* only for the latter.")
+                          "history of one instrument or the complete keyed panel. Use cs_* only for the latter. "
+                          "STOCK_CROSS_SECTIONAL describes the evaluator, which ranks instrument outputs "
+                          "across each session. It does not require a cross-sectional transform in the function. "
+                          "Missing values on incomplete trailing windows are expected. Check the complete definition.")
             return text + "\n" + layout + binding + "\nUse the requested slot review in the task contract."
         return (text + self.extra + binding + "\nRepair exactly one definition. Follow required_response. "
                 "Return slot_index and one replacement object. No generation array.\n"

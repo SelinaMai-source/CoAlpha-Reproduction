@@ -319,6 +319,10 @@ class Sandbox:
             raise ValueError("Stock panel execution requires its declared scope")
         columns = keys + list(spec.fields) + ([MEMBER_SCOPE] if scoped else [])
         data = frame[columns].sort_values(keys).reset_index(drop=True)
+        return self._run_ordered(spec, data, keys, scoped, name)
+
+    def _run_ordered(self, spec, data, keys, scoped, name):
+        """Only validated, sorted projections with unique keys enter the sandbox."""
         with self._area() as directory:
             work = Path(directory)
             (work / "in").mkdir()

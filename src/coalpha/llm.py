@@ -10,13 +10,14 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
+from .stream import IncompleteReceipt, chat_response
 from .state import Blocked, Ledger, atomic, digest
 
 KEYS = ("DEEPSEEK_API_KEY", "DEEPSEEK_BASE_URL", "DEEPSEEK_MODEL")
 SOURCES = (*KEYS, "DEEPSEEK_TIMEOUT", "DEEPSEEK_CONCURRENCY", "DEEPSEEK_INPUT_CNY_PER_M",
            "DEEPSEEK_CACHE_CNY_PER_M", "DEEPSEEK_OUTPUT_CNY_PER_M",
            "COALPHA_UNLIMITED_API_BUDGET", "DEEPSEEK_GENERATION_MAX_TOKENS", "DEEPSEEK_GENERATION_BATCH_SIZE",
-           "DEEPSEEK_REASONING_EFFORT",
+           "DEEPSEEK_REASONING_EFFORT", "DEEPSEEK_STREAM",
            "DEEPSEEK_BACKUP_1_BASE_URL", "DEEPSEEK_BACKUP_2_BASE_URL",
            "COALPHA_TOTAL_BUDGET_CNY", "COALPHA_PAPER_BUDGET_CNY",
            "COALPHA_REFERENCE_BASE_URL", "COALPHA_REFERENCE_API_KEY", "COALPHA_REFERENCE_MODEL")
@@ -84,6 +85,7 @@ class APIConfig:
     generation_max_tokens: int = 4096
     generation_batch_size: int = 6
     reasoning_effort: str | None = None
+    stream: bool = False
 
 
 def settings(root, role, *, discover=True, pricing_path=None, role_cap=None):
@@ -151,7 +153,7 @@ def settings(root, role, *, discover=True, pricing_path=None, role_cap=None):
                               or price[1] > price[0]):
         raise ValueError("Invalid pricing")
     return Client(APIConfig(endpoint, model, key, timeout, concurrency, price, sources,
-                            generation_max_tokens, generation_batch_size, reasoning_effort),
+                            generation_max_tokens, generation_batch_size, reasoning_effort, values.get("DEEPSEEK_STREAM")=="1"),
                   ledger, role)
 
 
@@ -182,10 +184,13 @@ def reference_settings(root):
 
 def call_http(endpoint, key, timeout, route, payload=None):
     body = json.dumps(payload, ensure_ascii=False).encode() if payload is not None else None
+    streaming = bool(payload and payload.get("stream"))
     request = Request(endpoint + route, data=body, headers={
-        "Authorization": f"Bearer {key}", "Content-Type": "application/json", "Accept": "application/json",
+        "Authorization": f"Bearer {key}", "Content-Type": "application/json", "Accept": "text/event-stream" if streaming else "application/json",
     })
     with build_opener(NoRedirect()).open(request, timeout=timeout) as response:
+        if route=="/chat/completions":
+            return chat_response(response)
         raw = response.read(16 * 1024 * 1024 + 1)
         if len(raw) > 16 * 1024 * 1024:
             raise ValueError("Oversize API response")
@@ -224,7 +229,9 @@ class Client:
             max_tokens = min(max_tokens, 4096)
         body = {"model": cfg.model, "messages": [{"role": "system", "content": system},
                                                 {"role": "user", "content": prompt}],
-                "max_tokens": max_tokens, "stream": False}
+                "max_tokens": max_tokens, "stream": cfg.stream}
+        if cfg.stream:
+            body["stream_options"]={"include_usage":True}
         if json_mode:
             body["response_format"] = {"type": "json_object"}
         if cfg.reasoning_effort is not None:
@@ -299,6 +306,10 @@ class Client:
                 self.ledger.finish(request, "unknown", None, transport_status=status,
                                    elapsed_seconds=time.monotonic() - start)
                 raise Blocked(status, "Transport ended before a verifiable provider receipt") from None
+            except IncompleteReceipt as error:
+                self.ledger.finish(request, "unknown", None, transport_status="API_RECEIPT_INVALID",
+                                   detail=str(error), elapsed_seconds=time.monotonic()-start)
+                raise Blocked("API_RECONCILIATION_REQUIRED","Unverified chat response: "+str(error)) from None
             except (OSError, KeyError, ValueError, TypeError, AttributeError, IndexError):
                 self.ledger.finish(request, "unknown", None, transport_status="API_RECEIPT_INVALID",
                                    elapsed_seconds=time.monotonic() - start)

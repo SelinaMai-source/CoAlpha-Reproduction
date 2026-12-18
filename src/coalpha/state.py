@@ -145,6 +145,17 @@ class Ledger:
                 if state in {"inflight", "unknown"}:
                     raise Blocked("API_RECONCILIATION_REQUIRED", "Existing request has uncertain billing")
                 if state == "failed":
+                    # A cancelled transport can never produce evidence. On a
+                    # search replay, skip that slot instead of billing it again.
+                    has_audit = conn.execute(
+                        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='reconciliation_audit'"
+                    ).fetchone()
+                    if has_audit and conn.execute(
+                        "SELECT 1 FROM reconciliation_audit WHERE request_id=(SELECT max(id) "
+                        "FROM requests WHERE key=?) AND previous_state='unknown' AND new_state='failed'",
+                        (key,),
+                    ).fetchone():
+                        raise Blocked("API_RECONCILED_FAILED", "Archived transport has no verified model output")
                     raise Blocked("API_REQUEST_FAILED", "This request has exhausted its retries")
                 if state == "rate_limited" and time.time() < json.loads(metadata)["retry_not_before"]:
                     raise Blocked("API_RATE_LIMITED", "The saved gateway cooldown is still active")

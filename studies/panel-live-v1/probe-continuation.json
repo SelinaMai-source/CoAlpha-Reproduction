@@ -1,0 +1,10 @@
+{
+ "run":"gf-light-live-probe-003",
+ "prior_attempts":8,
+ "cap":12,
+ "cumulative_probe_limit":20,
+ "classification":"bounded technical validation",
+ "precondition":"The gateway usage counter rose by 7 on run 002. Six responses were verifiable and one was not. Do not replay that request or assume a zero charge.",
+ "change":"New isolated validation ID, stream with explicit usage and no partial acceptance. Request up to three slots per generation per light profile. Make per-instrument scope explicit and prohibit expensive per-window Python callbacks. Parallelize independent time checks. No changes to fitness.",
+ "gate":"Use all completed generation batches across the probe, including first-attempt failures. Evaluate execution per submitted slot with up to two permitted repairs and report version-level failures separately."
+}

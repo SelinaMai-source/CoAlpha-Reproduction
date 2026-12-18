@@ -1,0 +1,139 @@
+{
+  "first_date": "2014-01-02",
+  "last_date": "2023-12-29",
+  "last_maturity": "2023-12-29",
+  "source_partitions": 370,
+  "source_fingerprint": "1306e83ba88ba79340d2a8d824b914938fe9808bfcb1560d6abcf3c3c188304c",
+  "output_sha256": "2ab010f1045e5bc1fe58ef05cc8c9381ce9ddb9d00381328324b750004e04cfb",
+  "active_rows": 8588204,
+  "annual_counts": [
+    {
+      "eligible": 0,
+      "event": 0,
+      "history_rows": 570340,
+      "instruments": 2594,
+      "missing_sessions": 0,
+      "open_cap": 0,
+      "year": 2014
+    },
+    {
+      "eligible": 0,
+      "event": 0,
+      "history_rows": 569868,
+      "instruments": 2813,
+      "missing_sessions": 0,
+      "open_cap": 0,
+      "year": 2015
+    },
+    {
+      "eligible": 0,
+      "event": 0,
+      "history_rows": 641945,
+      "instruments": 3035,
+      "missing_sessions": 0,
+      "open_cap": 0,
+      "year": 2016
+    },
+    {
+      "eligible": 0,
+      "event": 0,
+      "history_rows": 743537,
+      "instruments": 3467,
+      "missing_sessions": 0,
+      "open_cap": 0,
+      "year": 2017
+    },
+    {
+      "eligible": 7347,
+      "event": 7945,
+      "history_rows": 817103,
+      "instruments": 3570,
+      "missing_sessions": 46,
+      "open_cap": 555,
+      "year": 2018
+    },
+    {
+      "eligible": 10150,
+      "event": 11010,
+      "history_rows": 884863,
+      "instruments": 3766,
+      "missing_sessions": 48,
+      "open_cap": 813,
+      "year": 2019
+    },
+    {
+      "eligible": 12713,
+      "event": 13681,
+      "history_rows": 945958,
+      "instruments": 4154,
+      "missing_sessions": 66,
+      "open_cap": 905,
+      "year": 2020
+    },
+    {
+      "eligible": 14331,
+      "event": 15204,
+      "history_rows": 1058861,
+      "instruments": 4619,
+      "missing_sessions": 81,
+      "open_cap": 795,
+      "year": 2021
+    },
+    {
+      "eligible": 12634,
+      "event": 13487,
+      "history_rows": 1146262,
+      "instruments": 4947,
+      "missing_sessions": 68,
+      "open_cap": 786,
+      "year": 2022
+    },
+    {
+      "eligible": 7342,
+      "event": 7953,
+      "history_rows": 1209467,
+      "instruments": 5141,
+      "missing_sessions": 135,
+      "open_cap": 483,
+      "year": 2023
+    }
+  ],
+  "events": 69280,
+  "eligible": 64517,
+  "eligible_days": 1455,
+  "eligible_days_ge3": 1455,
+  "excluded_next_open_cap": 4337,
+  "missing_next_two_sessions": 444,
+  "unique_instruments": 5251,
+  "entry_cost_bps": 5,
+  "exit_cost_bps": 5,
+  "recorded_utc": "2026-12-18T09:02:46.431906+00:00",
+  "replay_policy": "Both searches must end before any feature-only replay. Only COMPLETE pools qualify. Treat a missing final pool as empty. Do not promote partial results or extend the cap.",
+  "model": "deepseek-v4.1-flash",
+  "review": true,
+  "stream": true,
+  "version": "gf_light",
+  "coverage": "Annual sign agreement divides by all years with eligible sets. Years with no usable scores count as zero.",
+  "pairwise": "Measure signed mean, absolute mean and mean absolute daily rank correlation over common tradable dates within and across frozen pools. Diagnostics only.",
+  "schemas": {
+    "chip_structure_ohlcv": "5e39e7f93680b2bb9f385e3360348f98a0154d4c7200205c6766efb8df5161d2",
+    "left_tail_risk": "7966ea1d11d6e7ccc6fdff4a5298c70278190f2d18e1595645b8dc1dae7af3da"
+  },
+  "source_audit": {
+    "vendor_id_date_matches": 8588204,
+    "mismatched_close_volume_amount_ceiling_adjustment": 0,
+    "mismatched_nonmissing_turnover": 0,
+    "missing_turnover_eligible": 5,
+    "history_ticker_rekeys": 3790,
+    "eligible_quote_updates_after_next_open": 5835,
+    "eligible_adjustment_updates_after_next_open": 26101,
+    "eligible_ceiling_updates_after_next_open": 123,
+    "open_ceiling_all_day": 2130,
+    "open_ceiling_reopened": 2207,
+    "buyable_no_exit_close": 156,
+    "exit_at_floor": 2037,
+    "exit_locked_at_floor": 112,
+    "independent_active_screen_unmatched_suspended": 471,
+    "independent_active_screen_unmatched_ticker_transition": 2
+  }
+}

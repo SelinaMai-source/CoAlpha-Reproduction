@@ -296,8 +296,12 @@ def search_paper(root, profile, dataset, horizon, run_id, tuning=None, *, parent
     if client.ledger.blocking_requests(scope):
         raise Blocked("API_RECONCILIATION_REQUIRED","Provider billing for existing requests is unresolved")
     client.validation_scope = scope if validation else f"formal:{profile}:{run_id}"
-    client.attempt_limit = 20 if validation else config["max_transport_attempts"]
-    sandbox = Sandbox(root)
+    client.attempt_limit = min(20, config["max_transport_attempts"]) if validation else config["max_transport_attempts"]
+    if profile=="gf_light":
+        from .parallel_checks import PanelSandbox
+        sandbox=PanelSandbox(root)
+    else:
+        sandbox = Sandbox(root)
     sandbox.probe()
     data, days, manifest = get_panel(root, profile, dataset, horizon, development_only=True)
     if profile == "paper_reference" and not manifest.get("exact_source_asserted"):
@@ -306,7 +310,7 @@ def search_paper(root, profile, dataset, horizon, run_id, tuning=None, *, parent
                     "prompt_contract": CONTRACT_VERSION, "json_mode": profile in ("deepseek_reproduction","gf_light") or config.get("json_mode",False),
                     "generation_max_tokens": min(config["generation_max_tokens"], client.config.generation_max_tokens),
                     "generation_batch_size": min(config["generation_batch_size"], client.config.generation_batch_size),
-                    "reasoning_effort": client.config.reasoning_effort, "minimal_live_validation": validation,
+                    "reasoning_effort": client.config.reasoning_effort, "stream":getattr(client.config,"stream",False), "minimal_live_validation": validation,
                     "max_transport_attempts": client.attempt_limit,
                     "strict_scale": not validation and profile!="gf_light", "saturate_schedule": not validation and config.get("saturate_schedule",True),
                     "format_corrections": 1}
@@ -320,6 +324,19 @@ def search_paper(root, profile, dataset, horizon, run_id, tuning=None, *, parent
     cfg["run_identity"] = identity
     labels = data.known(*spec["train"], asof=pd.Timestamp(spec["train"][1]) + pd.Timedelta(days=1))
     guidance = "Paper profile: use STOCK_CROSS_SECTIONAL and clock=close."
+    if profile=="gf_light":
+        guidance += (
+            " Use one short def factor(df), vectorized Series math. Input is ALREADY a single "
+            "instrument sorted by date. Use stock_scope=instrument and dependency=finite. "
+            "Use bracket indexing for all fields (including df['open']). Use simple trailing "
+            "Series.rolling with integer windows and fixed nonnegative shifts. No groupby, apply, "
+            "map, loops, nested functions, external dependencies, row callbacks, axis=1, full "
+            "history normalization or rank. Preserve the exact index. Guard denominators. "
+            "Use at most three logical steps. Give the function a concise docstring explaining "
+            "the mechanism and explicitly return result.rename('factor'). A within-instrument "
+            "time-series feature is compared cross-sectionally by the evaluator, not by the function. "
+            "Explain only the hypothesis, never invent results."
+        )
     if validation:
         guidance += (
             " Propose distinct, simple stock_scope=instrument finite factors for a daily panel. "
