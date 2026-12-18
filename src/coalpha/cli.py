@@ -19,7 +19,7 @@ from .paper import evaluate, prepare, run_matrix, search_paper
 from .state import Blocked, atomic, read, write
 from .validation import live_validate
 
-PROFILES = ("paper_reference", "deepseek_reproduction")
+PROFILES = ("paper_reference", "deepseek_reproduction", "gf_light")
 
 
 def root_path(path):
@@ -210,6 +210,19 @@ def main(argv=None):
     replay.add_argument("--archive", type=Path, required=True)
     replay.add_argument("--model", choices=("Ridge", "LightGBM"), default="LightGBM")
     replay.add_argument("--run-id", type=identifier, required=True)
+    ledger = sub.add_parser("ledger").add_subparsers(dest="ledger_action", required=True)
+    reconcile = ledger.add_parser("reconcile", help="Explicitly resolve old unknown transports")
+    reconcile.add_argument("--older-than-minutes", type=int, required=True)
+    reconcile.add_argument("--mark", choices=["failed"], required=True)
+    reconcile.add_argument("--dry-run", action="store_true")
+    panel = sub.add_parser("mine-panel", help="Mine an independent keyed Parquet panel")
+    panel.add_argument("--inputs", "--panel", dest="inputs", type=Path, required=True)
+    panel.add_argument("--schema", type=Path, required=True)
+    panel.add_argument("--run-id", type=identifier, required=True)
+    panel.add_argument("--max-attempts", type=int)
+    panel.add_argument("--no-llm-review", action="store_true")
+    panel.add_argument("--check-only", action="store_true")
+    panel.add_argument("--export-values", action="store_true")
     diagnostic = sub.add_parser("doctor")
     diagnostic.add_argument("--probe-api", action="store_true")
     diagnostic.add_argument("--gateway-usage", action="store_true")
@@ -229,7 +242,14 @@ def main(argv=None):
             cmd.add_argument("--through")
     for name in ("reproduce", "mine", "evaluate", "resume"):
         cmd = sub.add_parser(name)
-        cmd.add_argument("--profile", choices=PROFILES[:2], required=True)
+        cmd.add_argument(
+            "--profile",
+            choices=PROFILES if name in ("mine", "evaluate") else PROFILES[:2],
+            required=True,
+        )
+        if name == "mine":
+            cmd.add_argument("--max-attempts", type=int)
+            cmd.add_argument("--no-llm-review", action="store_true")
         cmd.add_argument("--run-id", type=identifier, required=True)
         cmd.add_argument("--dataset", default="CSI300")
         cmd.add_argument("--horizon", type=int, choices=(10, 30), default=10)
@@ -249,7 +269,7 @@ def main(argv=None):
             arc.add_argument("--output", type=Path, required=True)
             arc.add_argument("--diagnostic", action="store_true")
     examples = sub.add_parser("replay-paper-examples")
-    examples.add_argument("--profile", choices=PROFILES, default="deepseek_reproduction")
+    examples.add_argument("--profile", choices=PROFILES[:2], default="deepseek_reproduction")
     examples.add_argument("--dataset", default="CSI300")
     examples.add_argument("--output", type=Path, required=True)
     cmd = sub.add_parser("compute-frozen")
@@ -266,7 +286,27 @@ def main(argv=None):
     try:
         root = root_path(args.root)
         name = args.command
-        if name == "doctor":
+        if name == "ledger":
+            result = Ledger.reconcile_file(
+                root / ".local/billing.sqlite3",
+                args.older_than_minutes,
+                mark=args.mark,
+                dry_run=args.dry_run,
+            )
+        elif name == "mine-panel":
+            from .panel_mining import mine_panel
+
+            result = mine_panel(
+                root,
+                args.inputs,
+                args.schema,
+                args.run_id,
+                max_attempts=args.max_attempts,
+                no_review=args.no_llm_review,
+                check_only=args.check_only,
+                export_values=args.export_values,
+            )
+        elif name == "doctor":
             result = doctor(root, args.probe_api, args.gateway_usage)
         elif name == "readiness":
             from .readiness import inspect
@@ -309,12 +349,18 @@ def main(argv=None):
                 parent_run_id=args.parent_run_id,
             )
         elif name == "mine":
+            tuning = {}
+            if args.max_attempts is not None:
+                tuning["max_transport_attempts"] = args.max_attempts
+            if args.no_llm_review:
+                tuning["enable_llm_review"] = False
             found, state = search_paper(
                 root,
                 args.profile,
                 args.dataset,
                 args.horizon,
                 args.run_id,
+                tuning,
                 parent_run_id=args.parent_run_id,
             )
             result = {"status": state, "candidates": len(found)}
@@ -364,6 +410,8 @@ def main(argv=None):
             if result and all(row.get("status") == "COMPLETE" for row in result.values())
             else 2
         )
+    if name == "mine-panel" and result["status"] not in {"PANEL_VALIDATED", "COMPLETE"}:
+        return 2
     if name == "mine" and state != "COMPLETE":
         return 2
     if name in {"evaluate", "replay-reviewed"} and result["measured"].get("account_status"):

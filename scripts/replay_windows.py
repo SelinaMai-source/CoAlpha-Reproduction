@@ -44,7 +44,7 @@ for f in sorted(args.trials.glob("*.json")):
             values, cov = sandbox.validate_values(
                 replace(spec, window=w), frame, enforce_window=True
             )
-            item.update(status="NUMERIC_VALID", coverage=cov, **signed(values, labels))
+            item.update(status="NUMERIC_VALID", coverage=cov, **signed(values, labels, use_mi=True))
         except ValueError as ex:
             item.update(status="NUMERIC_REJECTED", reason=str(ex)[:150])
         print(w, item["status"], item.get("reason", ""), flush=True)

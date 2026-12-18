@@ -52,18 +52,15 @@ def analyses(raw, entries):
             raise ProtocolError("Feedback text cannot be empty")
         return v.strip()[:500]
 
-    observed = []
-    for item in obj["analyses"]:
-        if not isinstance(item, dict) or set(item) != {
-            "candidate_id",
-            "definition_hash",
-            "analysis",
-        }:
+    from .contracts import slots
+
+    items = slots(obj["analyses"], len(entries))
+    for item, entry in zip(items, entries, strict=True):
+        if set(item) != {"analysis"}:
             raise ProtocolError("Incomplete feedback member")
         item["analysis"] = bounded(item["analysis"])
-        observed.append((item["candidate_id"], item["definition_hash"]))
-    if sorted(observed) != sorted((x["candidate_id"], x["definition_hash"]) for x in entries):
-        raise ProtocolError("Each reviewed definition must be identified exactly once")
+        item.update({k: entry[k] for k in ("candidate_id", "definition_hash")})
+    obj["analyses"] = items
     return {"analyses": obj["analyses"], "summary": bounded(obj["summary"])}
 
 
@@ -97,7 +94,7 @@ def exchange(search, label, request, validate, *, diverse=False):
                 )
             ):
                 raise ValueError("Exchange mismatch")
-            document(doc["raw"])
+            # The same stage-specific decoder runs below on every replay.
         except (ValueError, TypeError, KeyError, OSError) as exc:
             raise Blocked(
                 "CHECKPOINT_INTEGRITY", "Missing or inconsistent request evidence"
@@ -109,8 +106,6 @@ def exchange(search, label, request, validate, *, diverse=False):
             stage, _prompt(request, attempt), structured=True, diverse=diverse
         )
         try:
-            if maximum:
-                document(raw)
             result = validate(raw)
         except (ValueError, TypeError, KeyError, IndexError, AttributeError) as error:
             if maximum:
@@ -149,7 +144,7 @@ def _prompt(request, correction):
     lead, contract = request.rsplit("\n", 1)
     return (
         lead + "\nYour previous output failed the JSON contract. Regenerate this same task. "
-        "Return exactly required_response as JSON, preserving all binding IDs. No prose or markdown.\n"
+        "Return exactly required_response as JSON, preserving all slot indices. No prose or markdown.\n"
         + contract
     )
 
@@ -175,3 +170,56 @@ def verify_saved(search):
                 raise ValueError("Model evidence mismatch")
         except (OSError, ValueError, KeyError, TypeError) as exc:
             raise Blocked("CHECKPOINT_INTEGRITY", "Unverifiable prior exchange") from exc
+
+
+def code_blocks(raw):
+    """Accept numbered, complete tags or an unambiguous Python module. Never execute during extraction."""
+    import ast
+    import re
+    from textwrap import dedent
+
+    if not isinstance(raw, str) or len(raw) > 200000:
+        raise ProtocolError("Unexpected source response")
+
+    def clean(s):
+        return re.sub(
+            r"^\s*`{3}(?:python|py)?\s*|\s*`{3}\s*$", "", dedent(s).strip(), flags=re.I
+        ).strip()
+
+    if re.search(r"</?function\b", raw, re.I):
+        pattern = re.compile(r"<function\s+(\d+)\s*>(.*?)</function\s+\1\s*>", re.I | re.S)
+        matches = pattern.findall(raw)
+        if not matches or re.search(r"</?function\b", pattern.sub("", raw), re.I):
+            raise ProtocolError("Malformed numbered function")
+        numbers = sorted(int(i) for i, _ in matches)
+        if numbers[0] not in (0, 1) or numbers != list(
+            range(numbers[0], numbers[0] + len(matches))
+        ):
+            raise ProtocolError("Ambiguous numbering")
+        return [{"slot_index": int(i) - numbers[0], "code": clean(text)} for i, text in matches]
+    fenced = re.findall(r"`{3}(?:python|py)?[ \t]*\n(.*?)`{3}", raw, re.S | re.I)
+    blocks = fenced or [
+        re.sub(r"\A.*?(?=^def\s+\w+\s*\()", "", raw, flags=re.S | re.M)
+        if not raw.lstrip().startswith(("def ", "import ", "from ", "@"))
+        else raw
+    ]
+    output = []
+    for block in blocks:
+        code = clean(block)
+        try:
+            tree = ast.parse(code)
+        except SyntaxError as error:
+            raise ProtocolError("Unparseable function") from error
+        if not tree.body or any(
+            not isinstance(n, ast.FunctionDef) or n.decorator_list for n in tree.body
+        ):
+            raise ProtocolError("Raw code must consist solely of functions")
+        for fn in tree.body:
+            output.append(
+                {
+                    "code": ast.get_source_segment(code, fn),
+                    "mechanism": ast.get_docstring(fn)
+                    or "Code only. Economic rationale unspecified.",
+                }
+            )
+    return output

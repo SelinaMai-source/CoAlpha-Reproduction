@@ -1,9 +1,9 @@
 """Versionable source contract and rootless numerical execution."""
 import ast
+import json
 from dataclasses import asdict, dataclass
 import os
 from pathlib import Path
-import re
 import shutil
 import subprocess
 import sys
@@ -139,34 +139,108 @@ def inspect(code):
     if (fn.decorator_list or fn.returns or args.defaults or args.kw_defaults or len(args.args) != 1
             or args.posonlyargs or args.kwarg or args.vararg or args.args[0].annotation):
         raise ValueError("Factor must accept one plain frame argument")
+    # Only unique, unconditional assignments in the function prologue
+    # qualify as nonnegative offsets. Reject shadowing and later stores.
+    from collections import Counter
+
+    stored = Counter(
+        n.id for n in ast.walk(fn) if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store)
+    )
+    aliases = {
+        n.asname or n.name.split(".")[0] for n in ast.walk(fn) if isinstance(n, ast.alias)
+    }
+    names = {n.arg for n in ast.walk(fn) if isinstance(n, ast.arg)}
+    constants = {}
+    for stmt in fn.body:
+        if (
+            isinstance(stmt, ast.Expr)
+            and isinstance(stmt.value, ast.Constant)
+            and isinstance(stmt.value.value, str)
+        ):
+            continue
+        if (
+            not isinstance(stmt, ast.Assign)
+            or len(stmt.targets) != 1
+            or not isinstance(stmt.targets[0], ast.Name)
+        ):
+            break
+        key = stmt.targets[0].id
+        if stored[key] == 1 and key not in aliases | names and _literal_nonnegative(stmt.value):
+            constants[key] = (stmt.end_lineno, stmt.end_col_offset)
     for node in ast.walk(parsed):
-        if isinstance(node, ast.Import) and any(a.name not in ALLOWED_IMPORTS for a in node.names):
+        if isinstance(node, ast.Import) and any(
+            a.name not in ALLOWED_IMPORTS for a in node.names
+        ):
             raise ValueError("Import outside the allowed numerical libraries")
-        if isinstance(node, ast.ImportFrom) and (node.level or (node.module or "") != "scipy" or
-                                                [a.name for a in node.names] != ["stats"]):
+        if isinstance(node, ast.ImportFrom) and (
+            node.level
+            or (node.module or "") != "scipy"
+            or [a.name for a in node.names] != ["stats"]
+        ):
             raise ValueError("Import outside the allowed numerical libraries")
-        if isinstance(node, (ast.Global, ast.Nonlocal, ast.ClassDef, ast.AsyncFunctionDef, ast.While,
-                             ast.With, ast.AsyncWith, ast.Delete, ast.Try, ast.Yield, ast.YieldFrom)):
+        if isinstance(
+            node,
+            (
+                ast.Global,
+                ast.Nonlocal,
+                ast.ClassDef,
+                ast.AsyncFunctionDef,
+                ast.While,
+                ast.With,
+                ast.AsyncWith,
+                ast.Delete,
+                ast.Try,
+                ast.Yield,
+                ast.YieldFrom,
+            ),
+        ):
             raise ValueError("Unsupported construct in factor")
-        if isinstance(node, ast.Name) and (node.id in DANGEROUS or node.id.startswith("_")):
+        if isinstance(node, ast.Name) and (
+            node.id in DANGEROUS
+            or node.id.startswith("__")
+            or (node.id.startswith("_") and node.id not in stored)
+        ):
             raise ValueError("Disallowed name")
-        if isinstance(node, ast.Attribute) and (node.attr in DANGEROUS or node.attr.startswith("_")
-                                                or node.attr.startswith(("read_", "to_", "set_"))):
+        if isinstance(node, ast.Attribute) and (
+            node.attr in DANGEROUS
+            or node.attr.startswith("_")
+            or node.attr.startswith(("read_", "to_", "set_"))
+        ):
             # Pure conversions frequently used by the original templates.
             if node.attr not in {"to_numpy", "to_numeric", "to_frame", "to_datetime"}:
                 raise ValueError("Disallowed attribute")
-        if isinstance(node, (ast.For, ast.ListComp, ast.SetComp, ast.DictComp, ast.GeneratorExp)):
-            if any(type(child).__name__ in BLOCKS - {"Lambda", "FunctionDef"} for child in ast.walk(node) if child is not node):
+        if isinstance(
+            node, (ast.For, ast.ListComp, ast.SetComp, ast.DictComp, ast.GeneratorExp)
+        ):
+            if any(
+                type(child).__name__ in BLOCKS - {"Lambda", "FunctionDef"}
+                for child in ast.walk(node)
+                if child is not node
+            ):
                 raise ValueError("Nested iteration")
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute):
             attr = node.func.attr
             if attr in {"shift", "diff", "pct_change", "roll"}:
                 values = [k.value for k in node.keywords if k.arg in {"periods", "shift"}]
                 values += node.args[1:2] if attr == "roll" else node.args[:1]
-                if any(not _literal_nonnegative(value) for value in values):
+                if any(k.arg is None for k in node.keywords) or any(
+                    not (
+                        _literal_nonnegative(value)
+                        or (
+                            attr != "roll"
+                            and isinstance(value, ast.Name)
+                            and value.id in constants
+                            and constants[value.id] <= (node.lineno, node.col_offset)
+                        )
+                    )
+                    for value in values
+                ):
                     raise ValueError("Temporal offsets must be literal and nonnegative")
-            if any(k.arg == "center" and not (isinstance(k.value, ast.Constant) and k.value.value is False)
-                   for k in node.keywords):
+            if any(
+                k.arg == "center"
+                and not (isinstance(k.value, ast.Constant) and k.value.value is False)
+                for k in node.keywords
+            ):
                 raise ValueError("Centered windows are unavailable at the decision time")
     return parsed, fn.name
 
@@ -258,6 +332,11 @@ class Sandbox:
                 raise ValueError("Factor exceeded execution timeout") from None
             output = work / "out/values.npy"
             if process.returncode or not output.is_file():
+                failure=work/"out/failure.json"
+                if failure.is_file() and not failure.is_symlink() and failure.stat().st_size<1024:
+                    kind,line,detail=json.loads(failure.read_text())
+                    if isinstance(kind,str) and kind.isidentifier() and type(line) is int and isinstance(detail,str):
+                        raise ValueError(f"Factor failed isolated execution ({kind}, source line {line}): {detail}")
                 raise ValueError(f"Factor failed isolated execution ({process.returncode})")
             with os.fdopen(os.open(output, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), "rb") as handle:
                 if os.fstat(handle.fileno()).st_size > len(data) * 8 + 4096:
@@ -292,7 +371,8 @@ class Sandbox:
             subset = frame.loc[frame.date.le(cut)]
             expected = result.loc[result.date.le(cut), "value"]
             truncated = self.compute(spec, subset)
-            np.testing.assert_allclose(truncated.value, expected, rtol=1e-9, atol=1e-12, equal_nan=True)
+            if not np.allclose(truncated.value, expected,rtol=1e-9,atol=1e-12,equal_nan=True):
+                raise AssertionError("Earlier outputs changed after truncation at a development cutoff")
             perturbed = frame.copy()
             for col in spec.fields:
                 future = perturbed.date.gt(cut)
@@ -303,8 +383,8 @@ class Sandbox:
                     changed_later = later * (2 if pd.api.types.is_integer_dtype(later.dtype) else 1.31) + 1
                     perturbed.loc[future, col] = changed_later.astype(later.dtype)
             changed = self.compute(spec, perturbed)
-            np.testing.assert_allclose(changed.loc[changed.date.le(cut), "value"], expected,
-                                       rtol=1e-9, atol=1e-12, equal_nan=True)
+            if not np.allclose(changed.loc[changed.date.le(cut), "value"], expected,rtol=1e-9,atol=1e-12,equal_nan=True):
+                raise AssertionError("Earlier outputs changed under a future-only perturbation")
             if spec.stock_scope == "member_panel" and MEMBER_SCOPE in subset:
                 # Current nonmembers have no lawful influence on the current member cross-section.
                 probe = subset.copy()
@@ -319,7 +399,7 @@ class Sandbox:
                                                rtol=1e-9, atol=1e-12, equal_nan=True)
                 except AssertionError:
                     raise ValueError("The current member cross-section depends on a current nonmember") from None
-            if enforce_window and spec.dependency != "recursive":
+            if (enforce_window or spec.dependency=="finite") and spec.dependency != "recursive":
                 index = days.searchsorted(cut)
                 if index >= spec.window:
                     window_start = days.iloc[index - spec.window + 1]
@@ -329,11 +409,21 @@ class Sandbox:
                         prefix = subset.sort_values(KEYS).groupby("instrument_id",sort=False).tail(spec.window)
                     else:
                         prefix = subset.loc[subset.date.ge(window_start)]
-                    limited = self.compute(spec, prefix)
+                    try:
+                        limited = self.compute(spec, prefix)
+                    except ValueError as exc:
+                        if enforce_window:
+                            raise
+                        stat["window_warning"]=str(exc)
+                        stat["declared_window"]=spec.window
+                        continue
                     expected_last = result.loc[result.date.eq(cut), "value"]
                     try:
                         np.testing.assert_allclose(limited.loc[limited.date.eq(cut), "value"], expected_last,
                                                    rtol=1e-9, atol=1e-12, equal_nan=True)
                     except AssertionError:
-                        raise ValueError("Actual dependency exceeds the declared window") from None
+                        if enforce_window:
+                            raise ValueError("Actual dependency exceeds the declared window") from None
+                        stat["window_warning"]="Actual dependency exceeds the declared window"
+                        stat["declared_window"]=spec.window
         return result, stat

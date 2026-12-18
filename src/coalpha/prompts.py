@@ -13,15 +13,15 @@ AGENTS = (
 )
 STYLES = ("light", "moderate", "creative", "divergent", "concrete")
 VERSION = "69387e2e227b031d7a76c1f7533a1c874efa96f1"
-CONTRACT_VERSION = "structured-json-v4"
-RESPONSE = """Return one JSON object with a "factors" array and an exact "task_hash" string copied from required_response. Each proposed factor has these keys:
+CONTRACT_VERSION = "slot-json-v5"
+RESPONSE = """Return one JSON object with a "factors" array with one short slot_index per entry. Each proposed factor has these keys:
 code (complete Python source with exactly one function of the form def name(df):; one argument,
 no type annotations, no default arguments, and define lookback constants inside the function),
 mechanism (formula and economic explanation),
 fields (whitelist names actually used), window (largest lookback in trading sessions),
 kind (STOCK_CROSS_SECTIONAL, CONDITIONAL_STOCK or TIMING_DAY), clock (close or open),
 timing (optional timing classification for TIMING_DAY, otherwise null).
-Follow the final task contract for actual envelope and IDs. Use escaped newlines in code strings. No markdown.
+Follow the final task contract for actual envelope and slot indices. Use escaped newlines in code strings. No markdown.
 Use only nonnegative lags, past-only transforms and the supplied fields. Preserve the input index.
 Declare dependency finite or recursive. Finite window is the total lifetime in sessions.
 Recursive formulas must declare warmup >= window and initialization=fixed_origin.
@@ -105,9 +105,9 @@ class Prompts:
             else:
                 layout = ("The declared stock_scope determines whether (date, instrument_id) is the "
                           "history of one instrument or the complete keyed panel. Use cs_* only for the latter.")
-            return text + "\n" + layout + binding + "\nUse the exact bound review response in the task contract."
+            return text + "\n" + layout + binding + "\nUse the requested slot review in the task contract."
         return (text + self.extra + binding + "\nRepair exactly one definition. Follow required_response. "
-                "Return the four binding hashes and one replacement object. No generation array.\n"
+                "Return slot_index and one replacement object. No generation array.\n"
                 + RESPONSE[RESPONSE.index("code (complete"):])
 
 

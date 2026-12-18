@@ -104,8 +104,10 @@ def test_repair_mechanism_rechecks_both_roles_and_rejects_stale_hash(tmp_path):
     assert row["ast_hash"]==parent["ast_hash"] and row["definition_hash"]!=parent["definition_hash"]
     assert client.calls.count("judge_agent")==client.calls.count("code_quality_agent")==2
     bound=contracts.identity("id",row["code"],runner.task_spec,row)
-    stale=contracts.review_schema(runner.task_spec,[bound | {"definition_hash":parent["definition_hash"]}])
-    stale["reviews"][0]["verdict"]="PASS"
+    stale=contracts.review_schema(runner.task_spec,[bound])
+    local=stale["reviews"][0]
+    assert local.pop("slot_index")==0
+    local.update(bound, definition_hash=parent["definition_hash"], verdict="PASS")
     with pytest.raises(ValueError):
         contracts.reviews(json.dumps(stale),runner.task_spec,[bound])
     assert runner.check(["other"],proposal,"creative",(),"initial",{})["status"]=="DUPLICATE"
@@ -128,7 +130,10 @@ def test_prompt_coverage_and_feedback_samples(tmp_path):
     evidence=[common | {"factor_id":str(i),"status":"EVALUATED","fitness_class":"rejected"} for i in range(4)]
     evidence += [common | {"factor_id":str(i),"status":"REJECTED"} for i in range(4,9)]
     _, result=runner.feedback(["gen"],evidence)
+    # Only compact indices reach downstream prompts, original evidence stays on disk.
     report=json.loads(result)
+    assert [x["slot_index"] for x in report["ineffective"]["evidence"]]==[0,1]
+    report={r["sample_type"]:r for r in (json.loads(f.read_text()) for f in (runner.out/"feedback").glob("*.json"))}
     assert [x["candidate_id"] for x in report["ineffective"]["evidence"]]==["2","3"]
     assert [x["candidate_id"] for x in report["technical"]["evidence"]]==["4","5"]
 

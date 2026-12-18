@@ -22,17 +22,41 @@ make test
 
 The demo exercises screening, three evolutionary operations, checkpoint replay and deliberate failure cases with deterministic fixtures. It produces no empirical performance claim. The readiness inventory checks local fingerprints and configured model names without network requests.
 
+## Run a small search
+
+With a working Bubblewrap sandbox, run `make demo-light` to exercise the complete `gf_light` schedule on synthetic inputs with an offline model client. A skipped test means the sandbox was unavailable. The test runs seven initial roles, 16 proposals and four generations, including deliberate duplicate candidates. The final pool holds up to 15 factors. Inspect actual coverage before comparing runs.
+
+| Choice | `gf_light` | `paper_reference` and `deepseek_reproduction` |
+|---|---|---|
+| Selection | Mean percentile across four signed metrics plus a floor on each | Each metric must clear its own quantile and floor |
+| Mutual information | Off by default, optionally sample dates with a fixed seed | All qualifying dates |
+| Numerical duplicates | Reject absolute mean daily Spearman above 0.75 on overlapping development rows | No additional correlation threshold |
+| Reviews | Two by default, optional local-only screening | Both required |
+
+Use the [generic panel interface](src/coalpha/panel_mining.py) to mine an independently prepared Parquet file keyed by `date` and `instrument_id`. Adapt the [example schema](configs/panel.example.json) to your fields. Supply either `cross_sectional` for IC, Rank IC and their stability ratios or `topk_event` for equal-weight daily Top-K net return, NDCG@K, conditional Rank IC and annual sign agreement. The first command below runs entirely offline. The second uses a configured provider and a ceiling of 20 transport attempts, including retries. A capped run may stop before the first generation completes.
+
+~~~bash
+export PYTHONPATH=src
+python -m coalpha mine-panel --inputs .local/panel.parquet --schema configs/panel.example.json --run-id check --check-only
+python -m coalpha mine-panel --inputs .local/panel.parquet --schema configs/panel.example.json --run-id trial-01 --max-attempts 20 --export-values
+~~~
+
+Use only fields observable at the decision time. Target, maturity and eligibility columns stay outside the worker. The model sees field descriptions, generated source and aggregate feedback. Without row maturity dates, scoring excludes the last `horizon` sessions. Factor sources and metadata stay in `.local/panel_runs/<run-id>/`. Exported values are direction-adjusted, read-only Parquet files with columns `date, instrument_id, value`. See the [execution guide](README.zh-CN.md) for scoring, cost units and audited recovery of old unknown transport records.
+
 ## Follow a factor through the implementation
 
 ~~~mermaid
 flowchart LR
-    A[Historical OHLCV] --> B[Task and prompt]
+    A[Point-in-time inputs] --> B[Task and prompt]
     B --> C[Candidate code]
-    C --> D[Code and economic reviews]
-    D -->|Flag| E[Bounded repair]
-    E --> D
-    D -->|Pass| F[Sandbox and time checks]
-    F --> G[Development fitness]
+    C --> F[Static checks, sandbox, time checks and duplicate filters]
+    F -->|Invalid code| E[At most two repairs]
+    F -->|Duplicate| R[Reject]
+    E --> F
+    F -->|Valid| D[Code and economic reviews]
+    D -->|Flag| E
+    D -->|Pass| G[Development fitness]
+    F -->|Local-only mode| G
     G --> H[Qualified parents]
     H -->|Feedback and evolution| C
     G --> I[Frozen elites]
@@ -43,7 +67,7 @@ flowchart LR
 | Paper section | Implementation | What to inspect |
 |---|---|---|
 | §3.1–3.2 | [Prompts](src/coalpha/prompts.py) · [Contracts](src/coalpha/contracts.py) | Seven levels, 21 roles, five rewrite styles, field availability |
-| §3.3 | [Message validation](src/coalpha/exchange.py) · [Sandbox](src/coalpha/factor.py) | Exact bindings, repairs, future perturbation, sparse histories |
+| §3.3 | [Message validation](src/coalpha/exchange.py) · [Sandbox](src/coalpha/factor.py) | Local slot bindings, repairs, future perturbation, sparse histories |
 | §3.4 | [Fitness](src/coalpha/fitness.py) | Signed IC, Rank IC, stability, mutual information and both selection gates |
 | §3.5–3.6 | [Search](src/coalpha/search.py) · [Schedule](src/coalpha/schedule.py) | Parent sampling, mutation, crossover, restarts and generation counts |
 | §4 and Appendix B | [Data](src/coalpha/data.py) · [Evaluation](src/coalpha/paper.py) | Membership, label maturity, rolling windows and net excess returns |
@@ -58,13 +82,14 @@ With the [authorized CSI300 data and Qlib environment](docs/data_interface.md) m
 ~~~bash
 export PYTHONPATH=src
 git worktree add --detach ../archive-factor-v3 origin/因子_v3
-python -m coalpha verify-archive --archive ../archive-factor-v3
+git worktree add --detach ../archive-reader 26cf87f5e5fdd090406c3285752c05f56d2077bb
+PYTHONPATH=../archive-reader/src python -m coalpha --root ../archive-reader verify-archive --archive ../archive-factor-v3
 python -m coalpha replay-reviewed --archive ../archive-factor-v3 --run-id parent-study --model Ridge
 python -m coalpha replay-reviewed --archive ../archive-factor-v3 --run-id parent-study --model LightGBM
 python scripts/trace_parent.py ../archive-factor-v3 .local/fixed-direction.json
 ~~~
 
-The original model configuration requires a locally served gpt-oss-120b and matched data. The alternative DeepSeek profile is a separate method experiment. Read the [execution guide](README.zh-CN.md) before starting a live search. A default full search schedules 48,384 terminal child slots before reviews, repairs and intermediate generations. The live validation command has a separate 20-attempt ceiling.
+The original model configuration requires a locally served gpt-oss-120b and matched data. The alternative DeepSeek profile is a separate method experiment. Read the [execution guide](README.zh-CN.md) before starting a live search. A full reference search schedules 48,384 terminal child slots before reviews, repairs and intermediate generations. The live validation command has a separate 20-attempt ceiling.
 
 ## Artifacts and review
 

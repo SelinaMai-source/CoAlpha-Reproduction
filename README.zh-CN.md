@@ -12,6 +12,56 @@ CogAlpha ACL 2026 因子挖掘与复现框架，提供固定数据口径、受�
 
 本轮报告包括 [论文逐项验收](docs/paper_audit_full.csv)、[矩阵与实时报表](REPRODUCTION_REPORT.md)、[数据接口](docs/data_interface.md) 和 [比较器协议](docs/comparator_protocols.md)。
 
+## 轻量搜索与通用面板
+
+`make demo-light` 在可用的 Bubblewrap 沙盒里跑一轮完整的 `gf_light`。用模拟模型与合成数据验证 16 个初始槽位、7 个初始角色、4 代演化、相关性拒绝和最终冻结。输出包含有效子代与冻结数量。宿主缺少隔离能力时 pytest 显示跳过，这种情况不能算作沙盒验收。测试生成的候选不会发布为研究结果。
+
+| 选项 | 轻量模式 | 论文参考与完整复现配置 |
+|---|---|---|
+| 选择规则 | `composite_percentile` 对方向校正后的指标分别按候选排名，取百分位均值，再逐项检查下限 | `strict_all` 要求每项都达到对应分位阈值与下限 |
+| 截面指标 | IC、RankIC、ICIR、RankICIR | 另含逐日 KNN 互信息 |
+| 相关性 | 对开发期共同有效的标的重新排名，至少 3 个，按日等权平均 Spearman，最大绝对值大于 0.75 时拒绝 | 保留原筛选口径，配置中关闭额外相关性阈值 |
+| 规模 | 6 个父代槽位，单个角色演化，每 2 代一个子周期，每 2 代注入 4 个提案，最多冻结 15 个 | 32 个父代槽位，21 个角色，24 代，目标冻结 20 个 |
+
+轻量模式依次检查结构、公式重复、沙盒数值、历史前缀与未来扰动、相关性，再做代码与经济逻辑审核。相关性参照包括已选初始父代、当前父代、历代精英及本批已评估候选。相同批次先通过者优先。低估有限预热窗口会记录警告，前缀或未来扰动失败仍会拒绝。每条候选最多修复两次，修复后从头检查。`--no-llm-review` 可跳过双审，记录为 `LOCAL_ONLY`。生成、改写、反馈和必要的修复仍会请求模型。
+
+### 账本与小规模实测
+
+先在项目根目录检查历史请求和网关侧记录。第一条命令只读。确认超时请求可按传输失败归档后再执行第二条。
+
+```bash
+.venv/bin/python -m coalpha ledger reconcile --older-than-minutes 30 --mark failed --dry-run
+.venv/bin/python -m coalpha ledger reconcile --older-than-minutes 30 --mark failed
+```
+
+仅核销到龄的 `unknown`，保留原请求、元数据和费用预留。缺少结束时间的旧记录按数据库及 WAL 最近修改时间保守估计。变更写入同一 SQLite 的 `reconciliation_audit`。核销不能证明网关没有扣费。仍在执行的请求、未定价账单或预算限制可能继续阻止新调用。新实测使用新运行名。旧请求不会自动重试。
+
+以下命令复用 `deepseek_reproduction` 下已准备的 CSI300 开发期快照，检查指纹后使用本地配置的模型。每个新运行最多发起 20 次网络请求尝试，包含重试。触及上限时会保留进度，不能据此认定已跑完整轮。轻量配置允许父代、子代和精英数量不足，详细数量见运行目录的 `coverage.json`。
+
+```bash
+.venv/bin/python -m coalpha mine --profile gf_light --dataset CSI300 --horizon 10 \
+  --run-id "light-$(date -u +%Y%m%dT%H%M%SZ)" --max-attempts 20
+```
+
+### 通用 Parquet
+
+输入是唯一键 `(date, instrument_id)` 的单个 Parquet 文件。日期为无时区的交易日。参照 [示例 schema](configs/panel.example.json) 声明允许的数值字段，可使用字段名列表或带含义、单位、可见时间和历史长度的字典。模型能看到这些描述、生成代码和汇总反馈。标签、掩码、到期列与未声明列不会作为因子输入。请先确认基础列按当时可见信息构建，时序测试无法识别预先写进一列的未来数据。
+
+- `target_col` 是小数收益率。已扣费标签使用 `cost_bps=0`，否则每条标签扣除一次指定基点。可选 `tradable_col` 接受布尔值或 0/1，缺失视为不可交易。掩码用于评分和相关性比较，保留完整历史用于滚动计算。
+- `development_start` 限制评分起点，允许更早的输入预热。`development_end` 默认取文件末日。可选 `maturity_col` 声明每条标签的到期日，缺失或晚于截止日的标签排除。没有到期列时排除最后 `horizon` 个观测交易日。稀疏日历或不定持有期建议提供到期列。
+- `cross_sectional` 使用四项截面指标。`use_mi=true` 时可设置 `mi_sample_dates`，按固定种子抽取日截面计算 MI，其他指标使用全部有效日期。
+- `topk_event` 先按开发期条件 RankIC 定向，再计算每日等权 Top-K 净收益的均值、NDCG@K、条件 RankIC 和年度同号率。仅纳入至少 `max(3,k)` 条共同有效记录且因子、标签均有变化的日期。按标的键处理并列，NDCG 增益为收益减去当日最小收益。年度同号率按各年日均净收益与全期均值的符号一致比例计算。这些指标用于开发期筛选，不能代替样本外检验。
+- 可选 `quantiles` 依次为合格和精英阈值。可选 `floors` 为两行数值，按上文对应模式的指标顺序列出，启用 MI 时追加第五项。两种模式默认分位分别为 0.65 与 0.80。
+
+```bash
+.venv/bin/python -m coalpha mine-panel --inputs .local/panel.parquet \
+  --schema configs/panel.example.json --run-id panel-check --check-only
+.venv/bin/python -m coalpha mine-panel --inputs .local/panel.parquet \
+  --schema configs/panel.example.json --run-id panel-001 --max-attempts 20 --export-values
+```
+
+第一条命令只做本地校验。第二条会调用模型。输出固定在当前项目 `.local/panel_runs/<run-id>/` 下。`identity.json` 记录输入和配置指纹，`trials/` 保存每次提案及状态，成功冻结的源码与元数据在 `frozen.json`。指定 `--export-values` 后生成只读的 `values/<factor_id>.parquet`，每个文件只有 `date, instrument_id, value` 三列，方向已校正，保留预热期和未入选评分样本的行。摘要在 `value_hashes.json`。只通过这些只读数值文件向下游交付。
+
 ## 服务器快速开始
 
 在仓库根目录执行。项目环境使用 Python 3.13 和 ZyQuant 2.0.10。安装 Python 依赖前先准备 TA-Lib 原生库 v0.6.4。Ubuntu x86-64 按工程工作流使用固定的原生发行包及 SHA-256。论文 Qlib 环境单独使用 Python 3.10 和 `requirements-qlib-lock.txt`。 [TA-Lib 官方发行包](https://github.com/TA-Lib/ta-lib/releases/tag/v0.6.4)
@@ -71,7 +121,7 @@ export UV_CACHE_DIR="$PWD/.local/uv-cache"
 - `COALPHA_UNLIMITED_API_BUDGET=1` 停用本地金额上限，保留调用、并发、未知账单和断点记录。第三方网关缺少核验单价时，成功请求的人民币费用标记为未知。重新启用上限前，可用 `scripts/reconcile_api.py` 按网关确认的费用核账。
 - `DEEPSEEK_GENERATION_MAX_TOKENS` 调整单次候选生成的输出上限，`DEEPSEEK_GENERATION_BATCH_SIZE` 调整单次请求的候选条数。修改后会形成独立的搜索检查点，实验 ID 和候选数量仍按对应配置执行。
 - `DEEPSEEK_REASONING_EFFORT=none` 在兼容 DeepSeek 的网关上显式关闭思考。调用审计仅记录接口是否返回推理字段。[DeepSeek Chat Completions 规范](https://api-docs.deepseek.com/api/create-chat-completion/)
-- 候选生成和评审使用单一 JSON 合同。框架先核验字段和结构，执行代码与逻辑评审，通过后再做沙箱数值和时间前缀检查。生成截断、评审正文缺失和本地计算失败分别记录。合同版本进入新搜索检查点。
+- 生成、审核、修复和反馈使用短索引，框架在本地绑定任务、候选、源码和定义哈希。生成和修复优先解析 JSON，也能读取编号函数块或完整 Python 函数。重复索引、伪造身份和截断响应会被拒绝。
 - 缓存请求身份由用途、模型、授权端点、版本、提示词和运行身份确定。账本保留不明收费的请求预留。用 `.venv/bin/python scripts/reconcile_api.py` 查看请求编号和预留。运行已停止且服务商确认未计费后，可使用 `--request ID --confirmed-unbilled --confirm-run-stopped` 解除预留并继续有限重试。服务商确认已扣费时用 `--confirmed-charge-cny AMOUNT` 记录费用。核对期间仍可评估已经计算的因子。
 
 ## 维护

@@ -193,7 +193,7 @@ def test_quality_order_and_incomplete_review_do_not_trigger_code_repair(tmp_path
 
     class LocalRunner:
         def validate_values(self, factor, frame, *, enforce_window):
-            assert enforce_window
+            assert not enforce_window
             events.append("local")
             return frame.assign(value=frame.close), {"rows": len(frame)}
 
@@ -215,7 +215,7 @@ def test_quality_order_and_incomplete_review_do_not_trigger_code_repair(tmp_path
     search = Search(tmp_path, ReviewClient(), prompts, LocalRunner(), {"stock": panel}, lambda *_: {},
                     {"run_identity": "one", "json_mode": True, "model": "fixture"}, task_spec=paper_task("paper_reference", 10))
     row = search.check(["test", 0], spec, "market_cycle", (), "initial", {})
-    assert events == (["code_quality_agent", "judge_agent", "local"] if complete else ["code_quality_agent"])
+    assert events == (["local", "code_quality_agent", "judge_agent"] if complete else ["local", "code_quality_agent"])
     assert row["status"] == ("EVALUATED" if complete else "LOGIC_UNVERIFIED")
     assert bool(list(search.gates.glob("*.json"))) == complete
 
@@ -227,6 +227,9 @@ def test_bounded_window_and_missing_input_is_not_zero():
                          "Two-session change declared as two observations", ("close",), 2)
     with pytest.raises(ValueError, match="dependency exceeds"):
         runner.validate_values(false_bound, data, enforce_window=True)
+    missing=Factor("def f(df):\n    return df['missing']", "Missing input", ("close",), 1)
+    with pytest.raises(ValueError,match="KeyError, source line 2.*missing"):
+        runner.compute(missing,data)
     data.loc[data.date.eq(dates[5]), "close"] = np.nan
     fill = Factor("def signal(df):\n    return df.close.fillna(0)", "Exercise the raw input mask", ("close",), 1)
     one = runner.compute(fill, data)
@@ -239,9 +242,11 @@ def test_sparse_instrument_window_uses_its_own_observations():
     data, dates = stock_data()
     sparse = data[~(data.instrument_id.eq("AA") & data.date.isin(dates[[19,36]]))].copy()
     sparse["scope_member"] = True
-    spec = Factor("def signal(df):\n    return df.close.diff(2)",
+    spec = Factor("def signal(df):\n    w = 2\n    _tmp = df.close.diff(w)\n    return _tmp",
                   "Two-observation lag", ("close",), 3, dependency="finite",stock_scope="instrument")
     values, _ = runner.validate_values(spec, sparse, enforce_window=True)
     assert values.loc[values.date.eq(dates[20]) & values.instrument_id.eq("AA"),"value"].item() == pytest.approx(3)
+    _,audit = runner.validate_values(replace(spec,window=2), sparse)
+    assert "dependency exceeds" in audit["window_warning"]
     with pytest.raises(ValueError,match="dependency exceeds"):
         runner.validate_values(replace(spec,window=2), sparse, enforce_window=True)

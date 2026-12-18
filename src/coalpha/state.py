@@ -81,7 +81,8 @@ class Ledger:
         self.path, self.caps = Path(path), caps
         self.unlimited = unlimited
         self.path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-        self.path.touch(mode=0o600)
+        if not self.path.exists():
+            self.path.touch(mode=0o600)
         with self.transaction() as conn:
             conn.execute("""CREATE TABLE IF NOT EXISTS requests (
                 id INTEGER PRIMARY KEY, bucket TEXT NOT NULL, key TEXT NOT NULL, reserved INTEGER NOT NULL,
@@ -166,7 +167,7 @@ class Ledger:
                 raise Blocked(status, f"The configured scope has used its {attempt_limit} transport attempts")
             if not self.unlimited:
                 if conn.execute("""SELECT 1 FROM requests WHERE cost IS NULL AND
-                                   (state='done' OR (state IN ('inflight','unknown') AND reserved=0))
+                                   (state='done' OR (state IN ('inflight','unknown','failed') AND reserved=0))
                                    LIMIT 1""").fetchone():
                     raise Blocked("API_RECONCILIATION_REQUIRED", "Reconcile unpriced calls before re-enabling caps")
                 summary = dict(conn.execute(
@@ -188,31 +189,106 @@ class Ledger:
                 tags = json.loads(existing[0] or "{}")
                 conn.execute(
                     "UPDATE requests SET state=?,cost=?,content=?,metadata=? WHERE id=? AND state='inflight'",
-                    (state, cost, canonical(content), canonical(tags | metadata), request)
+                    (state, cost, canonical(content), canonical(tags | metadata | {"finished_at":time.time()}), request)
                 )
 
     def summary(self):
         with self.transaction() as conn:
             limits = dict(conn.execute("SELECT bucket,cap FROM limits"))
-            rows = list(conn.execute("SELECT bucket,state,reserved,cost,metadata FROM requests"))
+            rows = list(
+                conn.execute("SELECT bucket,state,reserved,cost,metadata FROM requests")
+            )
         result = {}
         for bucket in limits:
             selected = [row for row in rows if bucket == "total" or row[0] == bucket]
             accrued = sum(cost or 0 for _, _, _, cost, _ in selected)
             pending = {"inflight", "unknown"}
-            reserved = sum(reserve for _, state, reserve, _, _ in selected if state in pending)
-            unpriced = sum(state == "done" and cost is None for _, state, _, cost, _ in selected)
-            unreserved = any(state in pending and reserve == 0 for _, state, reserve, _, _ in selected)
+            reserved = sum(
+                reserve
+                for _, state, reserve, cost, _ in selected
+                if state in pending or (state == "failed" and cost is None)
+            )
+            unpriced = sum(
+                state in {"done", "failed"} and cost is None
+                for _, state, _, cost, _ in selected
+            )
+            unreserved = any(
+                state in pending and reserve == 0 for _, state, reserve, _, _ in selected
+            )
             usage = [json.loads(row[4] or "{}") for row in selected]
             result[bucket] = {
-                "calls": len(selected), "cost_cny": None if unpriced else accrued / 1_000_000,
+                "calls": len(selected),
+                "cost_cny": None if unpriced else accrued / 1_000_000,
                 "reserved_cny": reserved / 1_000_000,
-                "remaining_cny": None if self.unlimited or unpriced or unreserved
+                "remaining_cny": None
+                if self.unlimited or unpriced or unreserved
                 else (limits[bucket] - accrued - reserved) / 1_000_000,
-                "unpriced_calls": unpriced, "local_cap_enabled": not self.unlimited,
+                "unpriced_calls": unpriced,
+                "local_cap_enabled": not self.unlimited,
                 "input_tokens": sum(m.get("input_tokens", 0) for m in usage),
                 "output_tokens": sum(m.get("output_tokens", 0) for m in usage),
                 "elapsed_seconds": round(sum(m.get("elapsed_seconds", 0) for m in usage), 3),
-                "states": {state: sum(r[1] == state for r in selected) for state in sorted({r[1] for r in selected})},
+                "states": {
+                    state: sum(r[1] == state for r in selected)
+                    for state in sorted({r[1] for r in selected})
+                },
             }
         return result
+
+    @staticmethod
+    def reconcile_file(path, older_than_minutes, *, mark, dry_run=False):
+        """Resolve transport state only. Retain evidence and any monetary reservation."""
+        if mark != "failed" or type(older_than_minutes) is not int or older_than_minutes < 0:
+            raise ValueError("Expected nonnegative age and explicit failed mark")
+        path = Path(path).resolve(strict=True)
+        if not path.is_file():
+            raise ValueError("Ledger must be a file")
+        from contextlib import closing
+
+        uri = path.as_uri() + ("?mode=ro" if dry_run else "?mode=rw")
+        with closing(sqlite3.connect(uri, uri=True, timeout=30)) as db, db:
+            db.execute("BEGIN" if dry_run else "BEGIN IMMEDIATE")
+            # Legacy requests lack row timestamps. The latest database/WAL
+            # modification is a conservative upper bound on their finish time.
+            legacy = max(
+                f.stat().st_mtime for f in (path, Path(str(path) + "-wal")) if f.exists()
+            )
+            now = time.time()
+            selected = []
+            for i, metadata in db.execute(
+                "SELECT id,metadata FROM requests WHERE state='unknown' ORDER BY id"
+            ):
+                fields = json.loads(metadata or "{}")
+                finished = fields.get("finished_at", legacy)
+                if finished <= now - older_than_minutes * 60:
+                    selected.append(
+                        (
+                            i,
+                            finished,
+                            "finished_at" if "finished_at" in fields else "file_upper_bound",
+                        )
+                    )
+            if not dry_run and selected:
+                db.execute("""CREATE TABLE IF NOT EXISTS reconciliation_audit(
+                    request_id INTEGER PRIMARY KEY, previous_state TEXT NOT NULL, new_state TEXT NOT NULL,
+                    action_time REAL NOT NULL, older_than_minutes INTEGER NOT NULL, age_basis TEXT NOT NULL,
+                    last_known_time REAL NOT NULL, operator_uid INTEGER NOT NULL, previous_metadata TEXT,
+                    previous_reserved INTEGER NOT NULL, previous_cost INTEGER)""")
+                for i, finished, basis in selected:
+                    db.execute(
+                        """INSERT INTO reconciliation_audit
+                        SELECT id,state,?,?,?,?,?,?,metadata,reserved,cost FROM requests
+                        WHERE id=? AND state='unknown'""",
+                        (mark, now, older_than_minutes, basis, finished, os.getuid(), i),
+                    )
+                    db.execute(
+                        "UPDATE requests SET state=? WHERE id=? AND state='unknown'", (mark, i)
+                    )
+        return {
+            "status": "PREVIEW" if dry_run else "RECONCILED",
+            "mark": mark,
+            "eligible": len(selected),
+            "updated": 0 if dry_run else len(selected),
+            "request_ids": [x[0] for x in selected],
+            "legacy_age_bounds": sum(x[2] == "file_upper_bound" for x in selected),
+        }

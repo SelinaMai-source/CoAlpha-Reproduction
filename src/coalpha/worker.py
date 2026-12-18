@@ -121,5 +121,39 @@ def factor():
     np.save("/out/values.npy", result.to_numpy(dtype=np.float64, na_value=np.nan), allow_pickle=False)
 
 
+def values_source():
+    return json.loads(Path("/in/spec.json").read_text()).get("code", "")
+
+
 if __name__ == "__main__":
-    {"probe": probe, "factor": factor}[sys.argv[1]]()
+    try:
+        {"probe": probe, "factor": factor}[sys.argv[1]]()
+    except Exception as exc:
+        # Never send values, raw tracebacks or paths to a model.
+        tb = exc.__traceback__
+        line = 0
+        while tb:
+            if tb.tb_frame.f_code.co_filename == "<factor>":
+                line = tb.tb_lineno
+            tb = tb.tb_next
+        message = str(exc)
+        safe = (
+            message
+            if message
+            in {
+                "Expected one index-aligned Series",
+                "Expected one Series aligned to the instrument history",
+                "Expected real numerical values",
+            }
+            else ""
+        )
+        if (
+            isinstance(exc, KeyError)
+            and exc.args
+            and isinstance(exc.args[0], str)
+            and exc.args[0].isidentifier()
+            and exc.args[0] in values_source()
+        ):
+            safe = exc.args[0][:64]
+        Path("/out/failure.json").write_text(json.dumps([type(exc).__name__, line, safe]))
+        raise

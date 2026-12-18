@@ -2,7 +2,7 @@ PYTHON ?= python
 export PYTHONPATH := src
 export OPENBLAS_NUM_THREADS := 1
 export OMP_NUM_THREADS := 1
-.PHONY: test demo readiness
+.PHONY: test demo demo-light readiness
 
 test:
 	$(PYTHON) -m pytest -q
@@ -12,3 +12,6 @@ demo:
 
 readiness:
 	$(PYTHON) -m coalpha readiness
+
+demo-light:
+	$(PYTHON) -m pytest -q -s tests/test_light.py::test_full_light_with_real_sandbox

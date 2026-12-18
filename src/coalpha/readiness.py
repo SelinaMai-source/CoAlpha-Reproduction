@@ -22,12 +22,16 @@ def inspect(root):
         "profiles": {},
     }
     for profile, cfg in read(root / "configs/profiles.json").items():
+        leaders = len(cfg.get("leaders", AGENTS))
         item = {
-            "leaders": len(AGENTS),
+            "leaders": leaders,
+            "max_transport_attempts": cfg["max_transport_attempts"],
+            "selection_mode": cfg["selection_mode"],
+            "use_mi": cfg["use_mi"],
             "generations": cfg["generations"],
             "planned_children_per_search": 3
             * cfg["parent_pool"]
-            * len(AGENTS)
+            * leaders
             * cfg["generations"],
             "initial_proposals": cfg["initial"],
             "required_frozen": cfg["pool_size"],

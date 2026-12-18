@@ -37,7 +37,13 @@
     "rolling_step": 126,
     "generation_max_tokens": 4096,
     "generation_batch_size": 6,
-    "max_transport_attempts": 350000
+    "max_transport_attempts": 350000,
+    "selection_mode": "strict_all",
+    "use_mi": true,
+    "mi_sample_dates": null,
+    "max_pool_corr": null,
+    "enable_llm_review": true,
+    "enforce_window": false
   },
   "deepseek_reproduction": {
     "paper": true,
@@ -76,6 +82,59 @@
     "rolling_step": 126,
     "generation_max_tokens": 4096,
     "generation_batch_size": 6,
-    "max_transport_attempts": 350000
+    "max_transport_attempts": 350000,
+    "selection_mode": "strict_all",
+    "use_mi": true,
+    "mi_sample_dates": null,
+    "max_pool_corr": null,
+    "enable_llm_review": true,
+    "enforce_window": false
+  },
+  "gf_light": {
+    "paper": true,
+    "seed": 34,
+    "initial": 16,
+    "parent_pool": 6,
+    "generations": 4,
+    "subcycle": 2,
+    "pool_size": 15,
+    "quantiles": [
+      0.65,
+      0.8
+    ],
+    "floors": [
+      [
+        0.005,
+        0.005,
+        0.05,
+        0.05
+      ],
+      [
+        0.01,
+        0.01,
+        0.1,
+        0.1
+      ]
+    ],
+    "initial_agents": 7,
+    "elite_carry": 2,
+    "injection_every": 2,
+    "injection_size": 4,
+    "restart_size": 4,
+    "plateau_window": null,
+    "rolling_step": 126,
+    "generation_max_tokens": 4096,
+    "generation_batch_size": 3,
+    "max_transport_attempts": 300,
+    "selection_mode": "composite_percentile",
+    "use_mi": false,
+    "mi_sample_dates": null,
+    "max_pool_corr": 0.75,
+    "enable_llm_review": true,
+    "enforce_window": false,
+    "saturate_schedule": false,
+    "leaders": [
+      "creative"
+    ]
   }
 }

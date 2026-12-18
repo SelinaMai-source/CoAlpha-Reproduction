@@ -42,9 +42,9 @@ def test_review_gate_blocks_bad_candidates_from_parents_and_archive(tmp_path, ki
     a, b = [contracts.identity(r["id"], r["definition"]["code"], task) for r in records]
 
     def ask(key, body):
-        assert body["review"][0]["source_hash"] == a["source_hash"]
+        assert body["review"][0]["slot_index"] == 0 and a["source_hash"] not in json.dumps(body)
         assert "high-low group statistic" in body["checks"][-1]
-        assert body["output"]["reviews"][0]["task_hash"] == task.hash
+        assert task.hash not in json.dumps(body)
         expected = [x | {"verdict": "PASS"} for x in body["output"]["reviews"]]
         changes = {
             "missing": [expected[0]], "placeholder": [expected[0] | {"candidate_id": "candidate"}, expected[1]],
@@ -110,7 +110,7 @@ class FakeClient:
                     row["analysis"]="Fixture analysis of this exact definition"
             else:
                 for row in output["factors"]:
-                    n = int(row["candidate_id"][:8], 16)
+                    n = int(digest([key,row["slot_index"]])[:8], 16)
                     row.update(code=f"def signal(df):\n    return df.close + {n}", fields=["close"])
             text = json.dumps(output)
         else:
@@ -122,7 +122,7 @@ class FakeClient:
 
 class FakeSandbox:
     def validate_values(self, _, frame, *, enforce_window):
-        assert enforce_window
+        assert not enforce_window
         return frame.assign(value=frame.close), {"missing_fraction": 0}
 
 
@@ -215,7 +215,7 @@ def test_repair_repeats_local_and_logic_review(tmp_path, failed_role):
         events.append(role)
         necessary = json.loads(prompt.splitlines()[-1])["required_response"]
         if "replacement" in necessary:
-            assert necessary["source_hash"] == contracts.source_hash(original["code"])
+            assert necessary["slot_index"] == 0 and "source_hash" not in necessary
             necessary["replacement"] = original | {"code": "def signal(df):\n    return df.close + 1"}
         else:
             for check in necessary["reviews"]:
@@ -226,7 +226,7 @@ def test_repair_repeats_local_and_logic_review(tmp_path, failed_role):
     runner.ask = answer
     row = runner.check(["test", 0], original, "creative", (), "initial", {})
     assert row["status"] == "EVALUATED" and row["review_status"] == "REVIEW_PASSED"
-    assert events.count("numeric") == 1 and events[-3:] == ["code_quality_agent", "judge_agent", "numeric"]
+    assert events.count("numeric") == 2 and events[-3:] == ["numeric", "code_quality_agent", "judge_agent"]
     assert events.count("code_repair_agent" if failed_role == "code_quality_agent" else "logic_improvement_agent") == 1
     assert len(row["parents"]) == 1
 

@@ -54,7 +54,7 @@ def qlib(root, out, mode, provider, spec, start, end, output, **flags):
 
 def prepare(root, profile, dataset, provider, *, source, exact=False, update=False, through=None):
     spec = dataset_spec(root, dataset)
-    path = root / ".local/data" / profile / dataset
+    path = root / ".local/data" / ("deepseek_reproduction" if profile=="gf_light" else profile) / dataset
     path.mkdir(parents=True, exist_ok=True)
     out = path / "bars.parquet"
     calendar = out.with_suffix(".calendar.parquet")
@@ -149,7 +149,7 @@ def prepare(root, profile, dataset, provider, *, source, exact=False, update=Fal
 
 
 def data_files(root, profile, dataset):
-    path = root / ".local/data" / profile / dataset
+    path = root / ".local/data" / ("deepseek_reproduction" if profile=="gf_light" else profile) / dataset
     if not (path / "manifest.json").is_file():
         raise Blocked("BLOCKED_DATA", f"Prepare historical source and membership for {dataset}")
     manifest = read(path / "manifest.json")
@@ -162,7 +162,7 @@ def data_files(root, profile, dataset):
 
 def get_panel(root, profile, dataset, horizon, *, development_only=False):
     if development_only:
-        base = root / ".local/data" / profile / dataset
+        base = root / ".local/data" / ("deepseek_reproduction" if profile=="gf_light" else profile) / dataset
         if not (base / "manifest.json").is_file():
             raise Blocked("BLOCKED_DATA", f"Prepare historical source and membership for {dataset}")
         manifest = read(base / "manifest.json")
@@ -281,7 +281,11 @@ def search_paper(root, profile, dataset, horizon, run_id, tuning=None, *, parent
     }
     spec = dataset_spec(root, dataset)
     config = base | (tuning or {})
-    if dataset == "SP500":
+    if not 1<=config["max_transport_attempts"]<=base["max_transport_attempts"]:
+        raise ValueError("Attempt cap outside the configured budget")
+    if profile!="gf_light" and not config.get("enable_llm_review",True):
+        raise ValueError("Review cannot be disabled in reference experiments")
+    if dataset == "SP500" and config.get("use_mi"):
         config["floors"] = [row[:-1] + [.012] for row in config["floors"]]
     if (out / "run_manifest.json").is_file() and not (out / "identity.json").is_file():
         raise Blocked("RUN_IDENTITY_MISMATCH", "Legacy checkpoint is read-only. Assign a new run ID with a parent.")
@@ -299,12 +303,12 @@ def search_paper(root, profile, dataset, horizon, run_id, tuning=None, *, parent
     if profile == "paper_reference" and not manifest.get("exact_source_asserted"):
         raise Blocked("BLOCKED_DATA", "Reference profile requires verified original data provenance")
     cfg = config | {"dataset": dataset, "horizon": horizon, "model": client.config.model,
-                    "prompt_contract": CONTRACT_VERSION, "json_mode": profile == "deepseek_reproduction" or config.get("json_mode",False),
+                    "prompt_contract": CONTRACT_VERSION, "json_mode": profile in ("deepseek_reproduction","gf_light") or config.get("json_mode",False),
                     "generation_max_tokens": min(config["generation_max_tokens"], client.config.generation_max_tokens),
                     "generation_batch_size": min(config["generation_batch_size"], client.config.generation_batch_size),
                     "reasoning_effort": client.config.reasoning_effort, "minimal_live_validation": validation,
                     "max_transport_attempts": client.attempt_limit,
-                    "strict_scale": not validation, "saturate_schedule": not validation,
+                    "strict_scale": not validation and profile!="gf_light", "saturate_schedule": not validation and config.get("saturate_schedule",True),
                     "format_corrections": 1}
     task = paper_task(profile, horizon)
     input_hashes = {k: manifest[k] for k in ("development_sha256", "development_calendar_sha256")}
@@ -321,14 +325,14 @@ def search_paper(root, profile, dataset, horizon, run_id, tuning=None, *, parent
             " Propose distinct, simple stock_scope=instrument finite factors for a daily panel. "
             "Consider recent extreme-price reversal versus liquidity, concentration of abnormal "
             "volume, and compressed volatility before an expansion. Prefer scale-invariant formulas. "
-            "Use df['open'] for open. Do not call groupby, shift by variables, or use inplace assignment. "
+            "Use df['open'] for open. Do not call groupby, or use inplace assignment. "
             "Use basic arithmetic with pandas rolling, shift, abs. Window counts ALL observations, "
             "including lags. Example: rolling 20 after pct_change(1) needs 21. "
-            "Return an index-aligned Series. Copy the identifiers verbatim."
+            "Return an index-aligned Series. Use short numeric slot indices."
         )
     prompts = Prompts(root, OHLCV, horizon, guidance)
-    return Search(out, client, prompts, sandbox, {"stock": data.features(scoped=True)}, paper_fitness(labels), cfg,
-                  task_spec=task).execute(profile)
+    return Search(out, client, prompts, sandbox, {"stock": data.features(scoped=True)}, paper_fitness(labels,cfg), cfg,
+                  task_spec=task,eligible=labels.set_index(KEYS).index).execute(profile)
 
 
 def checked_account_provider(provenance, spec):
@@ -354,7 +358,6 @@ def evaluate(root, profile, dataset, horizon, run_id, estimator="LightGBM", *, a
     spec = dataset_spec(root, dataset)
     if profile == "paper_reference" and not provenance.get("exact_source_asserted"):
         raise Blocked("BLOCKED_DATA", "Reference profile requires verified original data provenance")
-    bars = panel.inputs
     panel_features=panel.features(scoped=True)
     features = panel_features[KEYS+[MEMBER_SCOPE]].rename(columns={MEMBER_SCOPE:"member"})
     columns = []
@@ -383,8 +386,11 @@ def evaluate(root, profile, dataset, horizon, run_id, estimator="LightGBM", *, a
                 raise Blocked("RUN_IDENTITY_MISMATCH", "Prediction must use the frozen framework, dataset and horizon")
             require_prefix(panel.inputs,calendar,bound["data"].get("prefix"))
             pool = read(out / "candidate_pool.json")
-            if any(x.get("review_status") != "REVIEW_PASSED" or x.get("task_hash") != bound["task_hash"] for x in pool):
+            required_status="LOCAL_ONLY" if profile=="gf_light" and not bound["config"].get("enable_llm_review",True) else "REVIEW_PASSED"
+            if any(x.get("review_status") != required_status or x.get("task_hash") != bound["task_hash"] for x in pool):
                 raise Blocked("LOGIC_UNVERIFIED", "Frozen pool contains missing or unbound reviews")
+            if profile=="gf_light":
+                allow_partial=True
             if not pool or (len(pool) < 20 and not allow_partial):
                 raise Blocked("INSUFFICIENT_FACTOR_POOL", "Twenty frozen factors are required for a full paper row")
             freeze(out / "evaluation" / "factor_freeze.json", pool)
@@ -454,6 +460,8 @@ def evaluate(root, profile, dataset, horizon, run_id, estimator="LightGBM", *, a
               "account_sha256": file_hash(output) if measured.get("account_status") is None and output.is_file() else None,
               "data_provider_identity": provenance.get("provider_identity"),
               "elapsed_seconds": round(time.monotonic() - started, 2)}
+    if profile=="gf_light":
+        report.update(classification="LIGHT_SEARCH_DIAGNOSTIC",method_protocol="Exploratory light search")
     if parent_archive is not None:
         report.update(classification="ARCHIVED_PARENT_DIAGNOSTIC", parent_trial=columns[0],
                       method_protocol="One reviewed initial parent. No evolution or final selection.")

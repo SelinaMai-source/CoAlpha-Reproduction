@@ -37,6 +37,10 @@ def utc():
     return datetime.now(timezone.utc).isoformat()
 
 
+def _formula(row):
+    return {k:v for k,v in row["definition"].items() if k in ("code","mechanism","window","fields")}
+
+
 def _definition(row, family, dictionary):
     spec = routing.definition(row, family, allowed=COLUMNS[family])
     max_base = max(dictionary[k]["history"] for k in spec.fields)
@@ -150,7 +154,8 @@ class Campaign:
         if path.is_file():
             return read(path)
         started = utc()
-        prompt = self.task.annotate(json.dumps(body, sort_keys=True, ensure_ascii=False), body.get("output"))
+        prompt = contracts.slot_prompt(self.task, json.dumps(
+            {k:v for k,v in body.items() if k!="output"}, sort_keys=True, ensure_ascii=False), body["output"])
         try:
             response, meta = self.client.chat(SYSTEM, prompt, [self.scope, self.run_identity, key], temperature=.4,
                                              max_tokens=min(self.client.config.generation_max_tokens, 4096),
@@ -191,7 +196,7 @@ class Campaign:
         data = {"purpose": "generate", "requested_count": count, "family": family, "operation": role,
                 "history_rule": "prior calendar session observed data or fully matured historical cohort",
                 "target": self.task.objective,
-                "fields": fields, "parents": [{"id": p["id"], "formula": p["definition"],
+                "fields": fields, "parents": [{"formula": _formula(p),
                                                 "development": p["development"]} for p in parents],
                 "diversity_feedback": [{"mechanism": p.get("mechanism"), "status": p["status"],
                                         "development": p.get("development")} for p in rows if p["family"]==family][-8:],
@@ -236,12 +241,12 @@ class Campaign:
                     binding = contracts.identity(key, candidate["code"], self.task,candidate)
                     body, _, _ = self._proposal(family, previous, "initial", 1)
                     body |= {"purpose": "repair", "source": candidate, "validation_error": reason,
-                             "output": binding | {"replacement": "exactly one complete factor object"}}
+                             "output": {"slot_index": 0, "replacement": "exactly one complete factor object"}}
                     review = self.ask(f"{key}-repair", body)
                     try:
                         if not review["complete"]:
                             raise ValueError("Empty or truncated repair")
-                        candidate = contracts.replacement(review["text"], binding)
+                        candidate = contracts.bind_proposals(review["text"], self.task, [key], repair=binding)
                     except (ValueError, TypeError) as error:
                         row.update({"reason": str(error), "repair_status": "REPAIR_RESPONSE_INVALID"})
                         break
@@ -266,14 +271,14 @@ class Campaign:
         payload = self.ask(f"{location}-independent-review", {
             "purpose": "independent logic and code review; development-only, no performance supplied",
             "family": family,
-            "review": [bound | {"definition": r["definition"]} for bound, r in zip(bindings, audited, strict=True)],
+            "review": [{"slot_index": i, "definition": _formula(r)} for i,r in enumerate(audited)],
             "checks": ["columns and windows", "economic hypothesis", "time leakage", "mechanism duplication",
                        "A and B are the actions specified by TaskSpec. FLAG mechanisms that conflate an input's"
                        " matched high-low group statistic with the B-minus-A target, or give either action a new meaning."],
             "output": contracts.review_schema(self.task, bindings),
         })
         try:
-            verdicts = contracts.reviews(payload["text"], self.task, bindings, complete=payload["complete"])
+            verdicts = contracts.bind_batch_reviews(payload["text"], self.task, bindings, complete=payload["complete"])
         except (ValueError, TypeError) as error:
             status = "REVIEW_ID_INVALID" if str(error).startswith("REVIEW_ID_INVALID") else "REVIEW_RESPONSE_INVALID"
             verdicts = {b["candidate_id"]: b | {"verdict": status, "reason": str(error)} for b in bindings}
@@ -298,8 +303,7 @@ class Campaign:
                     size=min(3,num-offset)
                     prefix=f"b{b:05d}-g{phase}-{j}-{offset}"
                     body,parents,role=self._proposal(family,prior,intended,size)
-                    keys = [f"{prefix}-{i}" for i in range(size)]
-                    body["output"] = contracts.generation_schema(self.task, keys,
+                    body["output"] = contracts.generation_schema(self.task, range(size),
                         {"code": "def factor(df): ...", "fields": ["field"], "window": 1,
                          "mechanism": "economically testable hypothesis and sign"})
                     jobs.append((family,size,prefix,body,parents,role))
@@ -320,7 +324,7 @@ class Campaign:
                 try:
                     if not payload["complete"]:
                         raise ValueError("Empty or truncated generation")
-                    candidates=contracts.proposals(payload["text"], self.task, [f"{prefix}-{i}" for i in range(count)])
+                    candidates=contracts.bind_proposals(payload["text"], self.task, [f"{prefix}-{i}" for i in range(count)])
                 except (ValueError,TypeError):
                     candidates={}
                 accepted=[]

@@ -66,8 +66,7 @@ class TaskSpec:
         return digest(self.as_dict())
 
     def annotate(self, prompt, response):
-        return prompt + "\n" + json.dumps({"task_hash": self.hash, "task_spec": self.as_dict(),
-                                           "required_response": response}, ensure_ascii=False, sort_keys=True)
+        return slot_prompt(self,prompt,response)
 
 
 def _text(value):
@@ -90,29 +89,18 @@ def definition_hash(definition):
 
 
 def generation_schema(task, ids, example):
-    return {"task_hash": task.hash, "factors": [{"candidate_id": key, **example} for key in ids]}
+    """Provider-facing schema. The caller retains ordered slot identities."""
+    return {"factors": [dict(example, slot_index=i) for i, _ in enumerate(ids)]}
 
 
 def proposals(text, task, ids):
-    response = parse_json(text)
-    if (not isinstance(response, dict) or set(response) != {"task_hash", "factors"}
-            or response["task_hash"] != task.hash or not isinstance(response["factors"], list)):
-        raise ValueError("Invalid generation envelope or task hash")
-    items = {}
-    for value in response["factors"]:
-        if not isinstance(value, dict):
-            raise ValueError("Generation item must be an object")
-        key = value.get("candidate_id")
-        if not isinstance(key, str) or key not in ids or key in items:
-            raise ValueError("Unknown or duplicate generation candidate ID")
-        items[key] = {k: v for k, v in value.items() if k != "candidate_id"}
-    return items
+    return bind_proposals(text, task, ids)
 
 
 def review_schema(task, bindings):
-    return {"reviews": [ref | {"verdict": "PASS or FLAG", "reason": "concise reason",
-                               "target_role": task.objective["role"],
-                               "inputs_are_expert_returns": False} for ref in bindings]}
+    return {"reviews": [{"slot_index": i, "verdict": "PASS or FLAG", "reason": "concise reason",
+                       "target_role": task.objective["role"], "inputs_are_expert_returns": False}
+                       for i, _ in enumerate(bindings)]}
 
 
 def reviews(text, task, bindings, *, complete=True):
@@ -180,3 +168,135 @@ def bind_run(path, *, task, framework, data, config, model, parent=None):
         raise Blocked("RUN_IDENTITY_MISMATCH", "Use a new run ID and keep the old checkpoint as a read-only parent")
     freeze(path, snapshot)
     return digest(snapshot)
+
+
+# Provider protocol v5. Full identities stay in the local evidence store.
+def slot_prompt(task, text, example):
+    return (
+        text
+        + "\n"
+        + json.dumps(
+            {"task_spec": task.as_dict(), "required_response": example},
+            sort_keys=True,
+            ensure_ascii=False,
+        )
+    )
+
+
+def slots(rows, count, *, ordered=False):
+    if (
+        not isinstance(rows, list)
+        or len(rows) != count
+        or not all(isinstance(x, dict) for x in rows)
+    ):
+        raise ValueError("Expected exactly one object per requested slot")
+    positional = all("slot_index" not in x for x in rows) and (ordered or count == 1)
+    indexed = {}
+    for pos, row in enumerate(rows):
+        idx = pos if positional else row.get("slot_index")
+        if type(idx) != int or not 0 <= idx < count or idx in indexed:
+            raise ValueError("Unknown, duplicate or ambiguous slot")
+        if set(row) & {
+            "candidate_id",
+            "task_hash",
+            "source_hash",
+            "definition_hash",
+            "factor_id",
+            "ast_hash",
+        }:
+            raise ValueError("Model-supplied identity is not accepted")
+        indexed[idx] = {k: v for k, v in row.items() if k != "slot_index"}
+    return [indexed[i] for i in range(count)]
+
+
+def bind_batch_reviews(raw, task, bindings, *, complete):
+    """Batch review must explicitly attest to the task's semantic roles."""
+    from .exchange import document
+
+    if not complete:
+        raise ValueError("REVIEW_RESPONSE_INVALID: empty or truncated reply")
+    data = document(raw)
+    if set(data) != {"reviews"}:
+        raise ValueError("Expected a reviews array")
+    items = slots(data["reviews"], len(bindings))
+    local = [binding | item for binding, item in zip(bindings, items, strict=True)]
+    return reviews(json.dumps({"reviews": local}), task, bindings)
+
+
+def bind_review(raw, task, binding):
+    from .exchange import document
+
+    data = document(raw)
+    if set(data) != {"reviews"}:
+        raise ValueError("Expected a reviews array")
+    (item,) = slots(data["reviews"], 1)
+    # Reviewers must supply their actual verdict and rationale. Optional
+    # semantic claims, when present, are checked against the immutable task.
+    defaults = {"target_role": task.objective["role"], "inputs_are_expert_returns": False}
+    record = reviews(json.dumps({"reviews": [binding | defaults | item]}), task, [binding])[
+        binding["candidate_id"]
+    ]
+    record["semantic_fields_supplied"] = all(k in item for k in defaults)
+    for key in defaults:
+        if key not in item:
+            record.pop(key)
+    if not record["semantic_fields_supplied"] and record["semantics_match"]:
+        record["semantics_match"] = None
+    return record
+
+
+def bind_proposals(raw, task, ids, *, repair=None):
+    from .exchange import document, code_blocks
+
+    try:
+        obj = document(raw)
+    except json.JSONDecodeError:
+        # Never try to extract code from a malformed JSON envelope.
+        if raw.lstrip().startswith(("{", "[")):
+            raise
+        rows = code_blocks(raw)
+    else:
+        if len(ids) == 1 and "code" in obj:
+            rows = [obj]
+        elif repair is None:
+            if set(obj) != {"factors"}:
+                raise ValueError("Expected factors")
+            rows = obj["factors"]
+        else:
+            (obj,) = slots([obj], 1)
+            if set(obj) != {"replacement"}:
+                raise ValueError("Expected one replacement object")
+            rows = [obj["replacement"]]
+    bound = {}
+    for key, row in zip(ids, slots(rows, len(ids), ordered=True), strict=True):
+        code = row.get("code")
+        if not _text(code) or len(code) > 40000:
+            raise ValueError("Expected bounded source")
+        if "fields" not in row:
+            import ast
+
+            try:
+                tree = ast.parse(code)
+            except SyntaxError:
+                row["fields"] = []  # Hand the source to the bounded repair path.
+            else:
+                mentions = {n.attr for n in ast.walk(tree) if isinstance(n, ast.Attribute)}
+                mentions.update(
+                    n.value
+                    for n in ast.walk(tree)
+                    if isinstance(n, ast.Constant) and isinstance(n.value, str)
+                )
+                row["fields"] = [k for k in task.fields if k in mentions]
+        row.setdefault("mechanism", "Code only. Economic rationale unspecified.")
+        row.setdefault("window", 1)
+        if task.mode != "routing_research":
+            row.setdefault("stock_scope", "instrument")
+            row.setdefault("dependency", "finite")
+            row.setdefault("kind", "STOCK_CROSS_SECTIONAL")
+            row.setdefault("clock", "close")
+        bound[key] = row
+    if repair is not None:
+        return replacement(
+            json.dumps(repair | {"replacement": next(iter(bound.values()))}), repair
+        )
+    return bound

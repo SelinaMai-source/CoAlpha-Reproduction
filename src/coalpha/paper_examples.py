@@ -113,7 +113,7 @@ def run(root, profile, dataset, destination):
         values,check=engine.validate_values(factor,frame,enforce_window=True)
         train=values.merge(training,on=KEYS,validate="one_to_one")
         research.append({"name":name,"status":"COMPUTED_IN_ISOLATED_SANDBOX",
-                         "definition":factor.registered(),"coverage":check,"train_actual":metrics(train)})
+                         "definition":factor.registered(),"coverage":check,"train_actual":metrics(train,use_mi=True)})
         columns=columns.merge(values.rename(columns={"value":name}),on=KEYS,validate="one_to_one")
     columns=columns.loc[columns[MEMBER_SCOPE]].merge(panel.labels,on=KEYS,validate="one_to_one")
     samples=list(FORMULAS)

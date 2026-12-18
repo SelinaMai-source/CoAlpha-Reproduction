@@ -1,0 +1,17 @@
+{
+  "fields": {
+    "sensor_a": {"meaning": "observed intensity", "unit": "units", "visible_at": "session close", "history": 1},
+    "sensor_b": {"meaning": "trailing dispersion", "unit": "units", "visible_at": "session close", "history": 5}
+  },
+  "target_col": "forward_return",
+  "tradable_col": "eligible",
+  "maturity_col": "matured_on",
+  "horizon": 1,
+  "fitness_mode": "topk_event",
+  "k": 2,
+  "cost_bps": 0,
+  "selection_mode": "composite_percentile",
+  "max_pool_corr": 0.75,
+  "use_mi": false,
+  "enable_llm_review": true
+}
