@@ -1,0 +1,15 @@
+{
+ "freeze": "2026-12-18 before first inference",
+ "model":"deepseek-v4-pro",
+ "profile":"gf_light",
+ "seed":34,
+ "scope":"Only generated proposals. No manually seeded signals. Same thresholds across retries. No performance-driven retries.",
+ "hypotheses":[
+  {"run":"gf-light-live-probe-001","cap":20,"criterion":"more than 80% of completed first generation replies parse and more than 50% of attempted generated slots pass sandbox including temporal validation; a budget stop is expected. Malformed and truncated generation responses count as failures. Log repair and incomplete slot separately."},
+  {"run":"gf-light-live-full-001","cap":300,"criterion":"At least one final elite, verify pairwise mean daily Spearman threshold 0.75. Post-freeze measure 2020 validation RankIC divided by signed 2011-2019 development RankIC using frozen signs. Never use validation to select."},
+  {"run":"chip-structure-live-001","cap":300,"criterion":"At least one price-volume structure elite, positive eligible Top-2 average net return and annual sign agreement >= 0.5."},
+  {"run":"left-tail-live-001","cap":300,"criterion":"At least one safety elite with positive daily Top-2 avoidance uplift, daily AUC above 0.5 and annual direction agreement >= 0.5. Tail = net return < -0.05."}
+ ],
+ "panel":{"start":"2018-01-01","end":"2023-12-31","warmup":"only earlier observations","physical_maturity_cutoff":"2023-12-31","metric":"topk_event","k":2,"use_mi":false,"selection_mode":"composite_percentile","max_pool_corr":0.70,"post_freeze":"causal feature-only replay, no reselection"},
+ "disclosure":"Register every slot, transport failure, rejection, repair and technical rerun, including failed hypotheses. Report actual coverage. Unpriced is never zero."
+}
