@@ -1,0 +1,10 @@
+{
+  "registered_utc": "2026-12-18T13:24:38.397447+00:00",
+  "classification": "Post hoc explanation. The first 18 scored structure candidates were already observed. No selection, new formula, changed threshold or validation-year access.",
+  "primary_observation": "All 18 scored structure candidates had negative absolute top-two means, despite 15 meeting the parent RankIC floor.",
+  "checks": [
+    "Describe equally weighted daily outcomes across all eligible observations and the daily safety rate by development year. Hypothesis: the all-event mean is negative.",
+    "Count each metric floor failure, joint passes and absence of parents for each batch. Hypothesis: the absolute net-return floor removes more scored structure candidates than the RankIC floor.",
+    "Tabulate local validation and review failures separately from economic rejection. Report realized coverage without adding diagnostic proposals to the pool."
+  ]
+}
