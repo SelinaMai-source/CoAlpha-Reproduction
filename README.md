@@ -5,7 +5,7 @@
 
 An independent implementation of CogAlpha, a framework that uses language models to propose financial factors as code. This repository traces a proposal from its prompt and data boundary through review, evolutionary selection, rolling prediction and a Qlib portfolio.
 
-**Reproduction status** · The engineering pipeline is testable offline. A bounded DeepSeek search produced one reviewed initial parent and zero final factors. Its standalone out-of-period result was negative. **Full paper metrics remain unreplicated.** See [measured results and blockers](results/diagnostics/README.md) and the [69-row experiment registry](docs/reproduction_matrix.csv).
+**Reproduction status** · The engineering pipeline is testable offline. An earlier bounded search produced one initial parent and zero final factors. The [live light-profile study](studies/panel-live-v1/README.md) subsequently froze two related volume concentration factors and validated them in 2020. **Full paper metrics remain unreplicated.** See [measured results and blockers](results/diagnostics/README.md) and the [69-row experiment registry](docs/reproduction_matrix.csv).
 
 ## Run the offline example
 

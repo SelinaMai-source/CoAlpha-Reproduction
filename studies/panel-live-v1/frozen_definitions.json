@@ -1,0 +1,64 @@
+{
+  "gf-light-live-full-002": [
+    {
+      "factor_id": "55f5007b4803f3239ee6c73b1f6591a4841c7b157b750df119f87c25bf20cc3d",
+      "source_hash": "3bc37fc5798364ab47899a47f388e087f2db73360e4a60f0630b6fd55e969083",
+      "task_hash": "428ab47cb7272e0f1bedae0a21ea85219977e3e3d3fe48f0ddaba9ceae3edc13",
+      "definition_hash": "b9cb04ea023d7374f9704de04c7ae36c593d954c0839da4be152008a5bb9df10",
+      "model": "deepseek-v4.1-flash",
+      "agent": "volume_structure",
+      "operation": "initial",
+      "parents": [],
+      "fields": [
+        "volume"
+      ],
+      "window": 60,
+      "stock_scope": "instrument",
+      "dependency": "finite",
+      "direction": -1,
+      "code": "def factor(df):\n    \"\"\"Volume inequality (Gini) over 20 days, standardized by its own 60-day median level.\n    Elevated dispersion of daily volumes signals uneven participation rhythm, hypothesized to predict weaker forward returns.\"\"\"\n    v = df['volume'].astype(float).clip(lower=0.0)\n    n = 20\n    s = v.rolling(n).sum()\n    # weighted sum over sorted ranks approximated with rolling mean of rank-weighted volume via uniform weights on levels is not causal; use Herfindahl-style concentration instead\n    hhi = v.pow(2).rolling(n).sum() / s.pow(2).replace(0.0, np.nan)\n    hhi = hhi.fillna(1.0 / n)\n    baseline = hhi.rolling(60).median()\n    return (hhi - baseline).rename('factor')",
+      "mechanism": "Herfindahl index of daily volume shares over 20 bars measures concentration/inequality of participation; the 60-bar median provides a robust baseline of typical activity dispersion. Deviations above baseline indicate bursty, uneven volume structure that may reflect fragile liquidity or event clustering, hypothesized to predict cross-sectional underperformance over the 10-day horizon.",
+      "score": {
+        "ic": 0.023760357077523858,
+        "icir": 0.22495851172304976,
+        "mi": null,
+        "mi_dates": 0,
+        "rank_ic": 0.018536498683159264,
+        "rank_icir": 0.16867434384120095,
+        "valid_dates": 2178
+      },
+      "review_status": "REVIEW_PASSED"
+    },
+    {
+      "factor_id": "eda1f4f45b7ef35b6f7ef9a49396930e3b8d7db763d463bdc64cc650e629a9ec",
+      "source_hash": "f10dca5145e8428b2b286671bf104ab6cde5df0fd7789188c98dcc036f03eadb",
+      "task_hash": "428ab47cb7272e0f1bedae0a21ea85219977e3e3d3fe48f0ddaba9ceae3edc13",
+      "definition_hash": "0b8315db1055be513dc4ca33cdd7a0d26d61cc2e2a112e5b2db122e1d5fd5924",
+      "model": "deepseek-v4.1-flash",
+      "agent": "creative",
+      "operation": "mutation",
+      "parents": [
+        "55f5007b4803f3239ee6c73b1f6591a4841c7b157b750df119f87c25bf20cc3d"
+      ],
+      "fields": [
+        "volume"
+      ],
+      "window": 99,
+      "stock_scope": "instrument",
+      "dependency": "finite",
+      "direction": -1,
+      "code": "def factor(df):\n    \"\"\"Volume concentration tuned to the 10-day horizon: Herfindahl index of daily volume shares over 10 days, compressed with log and standardized by its own 90-day median level.\n    Elevated dispersion of recent participation shares signals bursty, uneven trading rhythm that is hypothesized to predict weaker forward returns.\"\"\"\n    import numpy as np\n    v = df['volume'].astype(float).clip(lower=0.0)\n    n = 10\n    w = 90\n    s = v.rolling(n).sum()\n    hhi = v.pow(2).rolling(n).sum() / s.pow(2).replace(0.0, np.nan)\n    hhi = np.log(hhi.clip(lower=1e-12))\n    baseline = hhi.rolling(w).median()\n    return (hhi - baseline).rename('factor')\n",
+      "mechanism": "Herfindahl concentration of daily volume shares over 10 bars, log-compressed and compared to its own 90-day median, measuring dispersion of participation timing. More uneven recent participation tends to reflect event clustering and fragile liquidity, hypothesized to predict weaker 10-day forward returns.",
+      "score": {
+        "ic": 0.016842864021710712,
+        "icir": 0.15671318017567626,
+        "mi": null,
+        "mi_dates": 0,
+        "rank_ic": 0.015199488478926713,
+        "rank_icir": 0.13453034032916886,
+        "valid_dates": 2178
+      },
+      "review_status": "REVIEW_PASSED"
+    }
+  ]
+}

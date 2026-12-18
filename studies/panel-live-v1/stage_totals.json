@@ -1,0 +1,88 @@
+[
+  {
+    "stage": "probe",
+    "runs": [
+      "gf-light-live-probe-001",
+      "gf-light-live-probe-002",
+      "gf-light-live-probe-003"
+    ],
+    "elapsed_seconds": 909,
+    "wall_seconds": 1164,
+    "model_acknowledgements": {
+      "deepseek-v4.1-flash": 18
+    },
+    "incremental_usage": {
+      "requests": 19,
+      "input_tokens": 31203,
+      "output_tokens": 6058,
+      "cache_read_tokens": 1920,
+      "actual_cost": 9.5
+    },
+    "unit": "USD",
+    "historically_uncertain": 1,
+    "http_failures": {
+      "404": 1
+    },
+    "transports": 20,
+    "verified_receipts": 18,
+    "batch_count": 3,
+    "parsed_first_try": 2,
+    "requested_slots": 5,
+    "bound_slots": 4,
+    "repair_attempts": 6,
+    "dsr_attempts": 11,
+    "submitted_slots": 3,
+    "first_pass_slots": 2,
+    "local_pass_slots": 3,
+    "attempted_versions": 10,
+    "checked_versions": 8,
+    "valid_versions": 6,
+    "temporal_failures": 0,
+    "duplicate_versions": 0,
+    "qualified_reviews": 2,
+    "final_pool": 0
+  },
+  {
+    "stage": "full",
+    "runs": [
+      "gf-light-live-full-001",
+      "gf-light-live-full-002"
+    ],
+    "elapsed_seconds": 11348,
+    "wall_seconds": 11348,
+    "model_acknowledgements": {
+      "deepseek-v4.1-flash": 142
+    },
+    "incremental_usage": {
+      "requests": 145,
+      "input_tokens": 333661,
+      "output_tokens": 43764,
+      "cache_read_tokens": 27520,
+      "actual_cost": 72.5
+    },
+    "unit": "USD",
+    "historically_uncertain": 11,
+    "http_failures": {
+      "500": 5,
+      "503": 1
+    },
+    "transports": 153,
+    "verified_receipts": 142,
+    "batch_count": 45,
+    "parsed_first_try": 41,
+    "requested_slots": 62,
+    "bound_slots": 57,
+    "repair_attempts": 11,
+    "dsr_attempts": 73,
+    "submitted_slots": 57,
+    "first_pass_slots": 53,
+    "local_pass_slots": 55,
+    "attempted_versions": 65,
+    "checked_versions": 60,
+    "valid_versions": 59,
+    "temporal_failures": 0,
+    "duplicate_versions": 20,
+    "qualified_reviews": 30,
+    "final_pool": 2
+  }
+]

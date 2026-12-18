@@ -1,6 +1,6 @@
 # CogAlpha 中文运行指南
 
-[项目首页](README.md) · [最新复核和复现边界](results/diagnostics/README.md) · [给作者的核对清单](docs/AUTHOR_REVIEW.md)
+[项目首页](README.md) · [轻量搜索实测与验证](studies/panel-live-v1/README.md) · [最新复核和复现边界](results/diagnostics/README.md) · [给作者的核对清单](docs/AUTHOR_REVIEW.md)
 
 首次查看可先用 make demo 检查离线流程，再用 make readiness 核对数据指纹与本地配置。完整搜索会消耗大量模型请求。后文的在线命令仅供明确授权后使用。
 

@@ -1,0 +1,207 @@
+{
+  "classification": "FIXED_DIRECTION_VALIDATION_ONLY",
+  "development_prefix_verified": true,
+  "final_pool": {
+    "count": 2,
+    "direction_agreement": 1.0,
+    "equal_rank_composite": {
+      "development_rank_ic": 0.018679417858644742,
+      "fractional_decay": -0.5483717500566716,
+      "same_direction": true,
+      "valid_dates": {
+        "development": 2178,
+        "validation": 232
+      },
+      "validation_over_development": 1.5483717500566716,
+      "validation_rank_ic": 0.028922682919829603
+    },
+    "factors": {
+      "55f5007b4803f3239ee6c73b1f6591a4841c7b157b750df119f87c25bf20cc3d": {
+        "development_rank_ic": 0.018536498683159264,
+        "fractional_decay": -0.60991122842261,
+        "frozen_direction": -1,
+        "same_direction": true,
+        "valid_dates": {
+          "development": 2178,
+          "validation": 232
+        },
+        "validation_over_development": 1.60991122842261,
+        "validation_rank_ic": 0.029842117365659025
+      },
+      "eda1f4f45b7ef35b6f7ef9a49396930e3b8d7db763d463bdc64cc650e629a9ec": {
+        "development_rank_ic": 0.015199488478926713,
+        "fractional_decay": -0.5282995653401625,
+        "frozen_direction": -1,
+        "same_direction": true,
+        "valid_dates": {
+          "development": 2178,
+          "validation": 232
+        },
+        "validation_over_development": 1.5282995653401625,
+        "validation_rank_ic": 0.023229371635736504
+      }
+    },
+    "mean_factor_rank_ic": {
+      "development_rank_ic": 0.01686799358104299,
+      "fractional_decay": -0.5731417238929846,
+      "same_direction": true,
+      "validation_over_development": 1.5731417238929846,
+      "validation_rank_ic": 0.026535744500697764
+    },
+    "paired_factors": 2,
+    "pairwise": {
+      "development": {
+        "max_abs_daily_mean_spearman": 0.5025572605312999,
+        "mean_abs_daily_mean_spearman": 0.5025572605312999,
+        "pairs": [
+          {
+            "abs_mean": 0.5025572605312999,
+            "dates": 2178,
+            "first": "55f5007b4803f3239ee6c73b1f6591a4841c7b157b750df119f87c25bf20cc3d",
+            "second": "eda1f4f45b7ef35b6f7ef9a49396930e3b8d7db763d463bdc64cc650e629a9ec",
+            "signed_mean": 0.5025572605312999
+          }
+        ],
+        "valid_pairs": 1
+      },
+      "validation": {
+        "max_abs_daily_mean_spearman": 0.493590899151397,
+        "mean_abs_daily_mean_spearman": 0.493590899151397,
+        "pairs": [
+          {
+            "abs_mean": 0.493590899151397,
+            "dates": 232,
+            "first": "55f5007b4803f3239ee6c73b1f6591a4841c7b157b750df119f87c25bf20cc3d",
+            "second": "eda1f4f45b7ef35b6f7ef9a49396930e3b8d7db763d463bdc64cc650e629a9ec",
+            "signed_mean": 0.493590899151397
+          }
+        ],
+        "valid_pairs": 1
+      }
+    },
+    "status": "ESTIMATED"
+  },
+  "horizon": 10,
+  "periods": {
+    "development": {
+      "last_maturity": "2019-12-31 09:30:00",
+      "last_signal": "2019-12-16",
+      "observations": 621383,
+      "signal_bounds": [
+        "2011-01-01",
+        "2019-12-31"
+      ]
+    },
+    "validation": {
+      "last_maturity": "2020-12-31 09:30:00",
+      "last_signal": "2020-12-16",
+      "observations": 69362,
+      "signal_bounds": [
+        "2020-01-01",
+        "2020-12-31"
+      ]
+    }
+  },
+  "pool_digest": "d7c4c4ae9da713bbf6c247504c3a828097a6b4551284b21c8d3c1925036e0ea9",
+  "qualified_initial_diagnostics_only": {
+    "count": 2,
+    "direction_agreement": 0.0,
+    "equal_rank_composite": {
+      "development_rank_ic": 0.011866755201276832,
+      "fractional_decay": 1.6447679881981787,
+      "same_direction": false,
+      "valid_dates": {
+        "development": 2178,
+        "validation": 232
+      },
+      "validation_over_development": -0.6447679881981786,
+      "validation_rank_ic": -0.007651303877567535
+    },
+    "factors": {
+      "128d75d04fccabb3c1b4276d2fa7715b4722e7d403839ee439194dd6eb53f509": {
+        "development_rank_ic": 0.010504453416802945,
+        "fractional_decay": 1.4503172228963461,
+        "frozen_direction": 1,
+        "same_direction": false,
+        "valid_dates": {
+          "development": 2178,
+          "validation": 232
+        },
+        "validation_over_development": -0.45031722289634607,
+        "validation_rank_ic": -0.004730336290698736
+      },
+      "667ae7fcf51bd43ab2d39f658f2a9add372ed5b101ca237db6af01d950196fe5": {
+        "development_rank_ic": 0.008300790886232883,
+        "fractional_decay": 1.9403977540729616,
+        "frozen_direction": 1,
+        "same_direction": false,
+        "valid_dates": {
+          "development": 2178,
+          "validation": 232
+        },
+        "validation_over_development": -0.9403977540729616,
+        "validation_rank_ic": -0.007806045106442712
+      }
+    },
+    "mean_factor_rank_ic": {
+      "development_rank_ic": 0.009402622151517914,
+      "fractional_decay": 1.6666428361751002,
+      "same_direction": false,
+      "validation_over_development": -0.6666428361751001,
+      "validation_rank_ic": -0.006268190698570724
+    },
+    "paired_factors": 2,
+    "pairwise": {
+      "development": {
+        "max_abs_daily_mean_spearman": 0.2651454704410968,
+        "mean_abs_daily_mean_spearman": 0.2651454704410968,
+        "pairs": [
+          {
+            "abs_mean": 0.2651454704410968,
+            "dates": 2178,
+            "first": "128d75d04fccabb3c1b4276d2fa7715b4722e7d403839ee439194dd6eb53f509",
+            "second": "667ae7fcf51bd43ab2d39f658f2a9add372ed5b101ca237db6af01d950196fe5",
+            "signed_mean": 0.2651454704410968
+          }
+        ],
+        "valid_pairs": 1
+      },
+      "validation": {
+        "max_abs_daily_mean_spearman": 0.2839663163241528,
+        "mean_abs_daily_mean_spearman": 0.2839663163241528,
+        "pairs": [
+          {
+            "abs_mean": 0.2839663163241528,
+            "dates": 232,
+            "first": "128d75d04fccabb3c1b4276d2fa7715b4722e7d403839ee439194dd6eb53f509",
+            "second": "667ae7fcf51bd43ab2d39f658f2a9add372ed5b101ca237db6af01d950196fe5",
+            "signed_mean": 0.2839663163241528
+          }
+        ],
+        "valid_pairs": 1
+      }
+    },
+    "status": "ESTIMATED"
+  },
+  "run_id": "gf-light-live-full-002",
+  "search_status": "COMPLETE",
+  "through_validation": {
+    "calendar_sha256": "b46af82b834f7685c422175b5c2ea891d38445208ae62ce47a4b2a84d93db55b",
+    "columns": {
+      "available_at": "datetime64[ns]",
+      "close": "float32",
+      "date": "datetime64[ns]",
+      "decision_at": "datetime64[ns]",
+      "high": "float32",
+      "instrument_id": "object",
+      "low": "float32",
+      "member": "bool",
+      "open": "float32",
+      "paused": "bool",
+      "volume": "float32"
+    },
+    "contents_sha256": "4c7fe1808f180809002d886de5c48ce1d6519db94a4afd17f10ef01260abe972",
+    "last": "2020-12-31",
+    "rows": 1628921
+  }
+}
