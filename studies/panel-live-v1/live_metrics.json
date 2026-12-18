@@ -376,5 +376,178 @@
       "recorded_generations": 4,
       "underfilled_generations": 4
     }
+  },
+  {
+    "batch_count": 18,
+    "batch_receipts": 18,
+    "declared_unfinished_slots": 0,
+    "unmapped_generation_steps": 0,
+    "unmapped_rewrites": 0,
+    "unattributed_bound_slots": 0,
+    "registry_complete": true,
+    "parsed_first_try": 17,
+    "first_parse_rate": 0.9444444444444444,
+    "requested_slots": 37,
+    "bound_slots": 36,
+    "slot_delivery": {
+      "BOUND": 36,
+      "UNAVAILABLE": 1
+    },
+    "protocol_errors": 4,
+    "unavailable_requests": 4,
+    "format_corrections": 3,
+    "final_parse_rate": 0.972972972972973,
+    "submitted_slots": 36,
+    "local_pass_slots": 30,
+    "slot_pass_rate": 0.8333333333333334,
+    "first_pass_slots": 19,
+    "attempted_versions": 64,
+    "journal_versions": 64,
+    "repair_attempts": 31,
+    "repair_versions": 28,
+    "repair_delivery": {
+      "BOUND": 28,
+      "UNAVAILABLE": 2,
+      "NOT_RETURNED": 1
+    },
+    "dsr_attempts": 68,
+    "checked_versions": 63,
+    "valid_versions": 31,
+    "temporal_failures": 0,
+    "temporal_pass_rate": 1.0,
+    "duplicate_versions": 4,
+    "duplicate_rate": 0.0625,
+    "qualified_reviews": 24,
+    "states": {
+      "REPAIR_PARENT": 28,
+      "REJECTED": 3,
+      "CORR_DUPLICATE": 4,
+      "EVALUATED": 24,
+      "LOGIC_UNVERIFIED": 2,
+      "INCOMPLETE_GENERATION": 1,
+      "REPAIR_FAILED": 3
+    },
+    "manifest_receipts": 122,
+    "verified_receipts": 122,
+    "run": "chip-structure-live-001",
+    "transports": 126,
+    "transport_states": {
+      "done": 122,
+      "failed": 4
+    },
+    "request_seconds": 4031.634,
+    "input_tokens": 173569,
+    "output_tokens": 46736,
+    "models": {
+      "deepseek-v4.1-flash": 122
+    },
+    "ledger_cny": null,
+    "status": "COMPLETE",
+    "final_pool": 1,
+    "checkpoint_count": 1,
+    "coverage": {
+      "actual_frozen": 1,
+      "deviations": [
+        "CHILDREN_UNDERFILLED",
+        "POOL_UNDERFILLED"
+      ],
+      "evaluated_children": 1,
+      "expected_generations": 4,
+      "generated_children": 1,
+      "initial_bound": 16,
+      "invalid_feedback_groups": 0,
+      "planned_children": 72,
+      "recorded_generations": 4,
+      "underfilled_generations": 4
+    }
+  },
+  {
+    "batch_count": 45,
+    "batch_receipts": 45,
+    "declared_unfinished_slots": 0,
+    "unmapped_generation_steps": 0,
+    "unmapped_rewrites": 0,
+    "unattributed_bound_slots": 0,
+    "registry_complete": true,
+    "parsed_first_try": 39,
+    "first_parse_rate": 0.8666666666666667,
+    "requested_slots": 60,
+    "bound_slots": 54,
+    "slot_delivery": {
+      "BOUND": 54,
+      "PARSE_ERROR": 3,
+      "UNAVAILABLE": 3
+    },
+    "protocol_errors": 21,
+    "unavailable_requests": 6,
+    "format_corrections": 16,
+    "final_parse_rate": 0.9,
+    "submitted_slots": 54,
+    "local_pass_slots": 40,
+    "slot_pass_rate": 0.7407407407407407,
+    "first_pass_slots": 28,
+    "attempted_versions": 89,
+    "journal_versions": 89,
+    "repair_attempts": 39,
+    "repair_versions": 35,
+    "repair_delivery": {
+      "BOUND": 35,
+      "UNAVAILABLE": 3,
+      "PARSE_ERROR": 1
+    },
+    "dsr_attempts": 99,
+    "checked_versions": 86,
+    "valid_versions": 40,
+    "temporal_failures": 0,
+    "temporal_pass_rate": 1.0,
+    "duplicate_versions": 16,
+    "duplicate_rate": 0.1797752808988764,
+    "qualified_reviews": 23,
+    "states": {
+      "EVALUATED": 23,
+      "REPAIR_PARENT": 35,
+      "INVALID_RESPONSE": 3,
+      "REJECTED": 10,
+      "REPAIR_FAILED": 4,
+      "CORR_DUPLICATE": 15,
+      "REWRITE_FALLBACK": 1,
+      "DUPLICATE": 1,
+      "INCOMPLETE_GENERATION": 2,
+      "LOGIC_UNVERIFIED": 1
+    },
+    "manifest_receipts": 165,
+    "verified_receipts": 165,
+    "run": "left-tail-live-001",
+    "transports": 171,
+    "transport_states": {
+      "done": 165,
+      "failed": 6
+    },
+    "request_seconds": 6017.943,
+    "input_tokens": 330214,
+    "output_tokens": 63390,
+    "models": {
+      "deepseek-v4.1-flash": 165
+    },
+    "ledger_cny": null,
+    "status": "COMPLETE",
+    "final_pool": 5,
+    "checkpoint_count": 5,
+    "coverage": {
+      "actual_frozen": 5,
+      "deviations": [
+        "INITIAL_UNDERFILLED",
+        "CHILDREN_UNDERFILLED",
+        "POOL_UNDERFILLED"
+      ],
+      "evaluated_children": 10,
+      "expected_generations": 4,
+      "generated_children": 20,
+      "initial_bound": 14,
+      "invalid_feedback_groups": 0,
+      "planned_children": 72,
+      "recorded_generations": 4,
+      "underfilled_generations": 4
+    }
   }
 ]

@@ -1,9 +1,9 @@
 {
   "rule": "One per requested generation slot plus one per logical repair attempt, including failures. Exclude formatting, rewrites, reviews and transport retries.",
   "registry_complete": true,
-  "dsr_attempts": 84,
-  "requested_slots": 67,
-  "repair_attempts": 17,
-  "candidate_versions": 75,
+  "dsr_attempts": 251,
+  "requested_slots": 164,
+  "repair_attempts": 87,
+  "candidate_versions": 228,
   "unfinished_metadata_digest": "235eff0c84d6d16d2aa8f615f3a90466f993eda18c7e688fa00bc4e3a1f21129"
 }

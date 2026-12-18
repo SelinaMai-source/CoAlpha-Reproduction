@@ -1,0 +1,172 @@
+{
+  "batches": {
+    "chip-structure-live-001": {
+      "all_trial_statuses": {
+        "CORR_DUPLICATE": 4,
+        "EVALUATED": 24,
+        "INCOMPLETE_GENERATION": 1,
+        "LOGIC_UNVERIFIED": 2,
+        "REJECTED": 3,
+        "REPAIR_FAILED": 3,
+        "REPAIR_PARENT": 28
+      },
+      "floors_before_percentiles": {
+        "elite": {
+          "fail_count": {
+            "annual_sign_rate": 0,
+            "ndcg_at_k": 0,
+            "rank_ic": 6,
+            "topk_net_return": 23
+          },
+          "pass_all_floors": 1
+        },
+        "parent": {
+          "fail_count": {
+            "annual_sign_rate": 0,
+            "ndcg_at_k": 0,
+            "rank_ic": 4,
+            "topk_net_return": 23
+          },
+          "pass_all_floors": 1
+        }
+      },
+      "generations_without_parents": 3,
+      "phases_for_unscored": {
+        "code_quality_agent": 1,
+        "judge_agent": 2,
+        "local_validation": 32,
+        "other": 5,
+        "schema": 1
+      },
+      "score_ranges": {
+        "annual_sign_rate": {
+          "max": 1.0,
+          "min": 0.5
+        },
+        "ndcg_at_k": {
+          "max": 0.4524884566974764,
+          "min": 0.40219538679119793
+        },
+        "rank_ic": {
+          "max": 0.04950573781659558,
+          "min": 0.0005703864795938979
+        },
+        "topk_net_return": {
+          "max": 0.0004087482349430298,
+          "min": -0.013090653952211711
+        }
+      },
+      "scored": 24
+    },
+    "left-tail-live-001": {
+      "all_trial_statuses": {
+        "CORR_DUPLICATE": 15,
+        "DUPLICATE": 1,
+        "EVALUATED": 23,
+        "INCOMPLETE_GENERATION": 2,
+        "INVALID_RESPONSE": 3,
+        "LOGIC_UNVERIFIED": 1,
+        "REJECTED": 10,
+        "REPAIR_FAILED": 4,
+        "REPAIR_PARENT": 35,
+        "REWRITE_FALLBACK": 1
+      },
+      "floors_before_percentiles": {
+        "elite": {
+          "fail_count": {
+            "annual_sign_rate": 6,
+            "rank_ic": 4,
+            "tail_auc": 1,
+            "topk_avoidance_lift": 7
+          },
+          "pass_all_floors": 14
+        },
+        "parent": {
+          "fail_count": {
+            "annual_sign_rate": 6,
+            "rank_ic": 1,
+            "tail_auc": 1,
+            "topk_avoidance_lift": 7
+          },
+          "pass_all_floors": 15
+        }
+      },
+      "generations_without_parents": 0,
+      "phases_for_unscored": {
+        "judge_agent": 2,
+        "local_validation": 46,
+        "other": 22,
+        "schema": 2
+      },
+      "score_ranges": {
+        "annual_sign_rate": {
+          "max": 1.0,
+          "min": 0.16666666666666666
+        },
+        "rank_ic": {
+          "max": 0.11869626529905462,
+          "min": -0.02014828376841756
+        },
+        "tail_auc": {
+          "max": 0.5932807847595252,
+          "min": 0.4875185100193941
+        },
+        "topk_avoidance_lift": {
+          "max": 0.06294174541820222,
+          "min": -0.0339540634510913
+        }
+      },
+      "scored": 23
+    }
+  },
+  "diagnostics": {
+    "negative_daily_mean": "PASS",
+    "net_more_restrictive_than_rank_ic": "PASS"
+  },
+  "sample": {
+    "pooled": {
+      "dates": 1455,
+      "events": 64517,
+      "net": -0.003848159338314532,
+      "safety": 0.775202584478705
+    },
+    "yearly": {
+      "2018": {
+        "dates": 243,
+        "events": 7347,
+        "net": -0.006666747092548856,
+        "safety": 0.7693974592967441
+      },
+      "2019": {
+        "dates": 244,
+        "events": 10150,
+        "net": -0.005784166115416825,
+        "safety": 0.7624763840192081
+      },
+      "2020": {
+        "dates": 243,
+        "events": 12713,
+        "net": -0.0018028748505664264,
+        "safety": 0.7827697235401653
+      },
+      "2021": {
+        "dates": 243,
+        "events": 14331,
+        "net": -0.000512546254950849,
+        "safety": 0.7834806499614894
+      },
+      "2022": {
+        "dates": 242,
+        "events": 12634,
+        "net": -0.004287180045612199,
+        "safety": 0.7661732871460109
+      },
+      "2023": {
+        "dates": 240,
+        "events": 7342,
+        "net": -0.004031545257990489,
+        "safety": 0.7870798494020145
+      }
+    }
+  }
+}

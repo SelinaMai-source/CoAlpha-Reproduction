@@ -84,5 +84,83 @@
     "duplicate_versions": 20,
     "qualified_reviews": 30,
     "final_pool": 2
+  },
+  {
+    "stage": "structure",
+    "runs": [
+      "chip-structure-live-001"
+    ],
+    "elapsed_seconds": 5522,
+    "wall_seconds": 5522,
+    "model_acknowledgements": {
+      "deepseek-v4.1-flash": 122
+    },
+    "incremental_usage": {
+      "requests": 125,
+      "input_tokens": 173072,
+      "output_tokens": 47760,
+      "cache_read_tokens": 5888,
+      "actual_cost": 62.5
+    },
+    "unit": "USD",
+    "historically_uncertain": 4,
+    "http_failures": {},
+    "transports": 126,
+    "verified_receipts": 122,
+    "batch_count": 18,
+    "parsed_first_try": 17,
+    "requested_slots": 37,
+    "bound_slots": 36,
+    "repair_attempts": 31,
+    "dsr_attempts": 68,
+    "submitted_slots": 36,
+    "first_pass_slots": 19,
+    "local_pass_slots": 30,
+    "attempted_versions": 64,
+    "checked_versions": 63,
+    "valid_versions": 31,
+    "temporal_failures": 0,
+    "duplicate_versions": 4,
+    "qualified_reviews": 24,
+    "final_pool": 1
+  },
+  {
+    "stage": "risk",
+    "runs": [
+      "left-tail-live-001"
+    ],
+    "elapsed_seconds": 9317,
+    "wall_seconds": 9317,
+    "model_acknowledgements": {
+      "deepseek-v4.1-flash": 165
+    },
+    "incremental_usage": {
+      "requests": 170,
+      "input_tokens": 300918,
+      "output_tokens": 66772,
+      "cache_read_tokens": 35200,
+      "actual_cost": 84.5
+    },
+    "unit": "USD",
+    "historically_uncertain": 6,
+    "http_failures": {},
+    "transports": 171,
+    "verified_receipts": 165,
+    "batch_count": 45,
+    "parsed_first_try": 39,
+    "requested_slots": 60,
+    "bound_slots": 54,
+    "repair_attempts": 39,
+    "dsr_attempts": 99,
+    "submitted_slots": 54,
+    "first_pass_slots": 28,
+    "local_pass_slots": 40,
+    "attempted_versions": 89,
+    "checked_versions": 86,
+    "valid_versions": 40,
+    "temporal_failures": 0,
+    "duplicate_versions": 16,
+    "qualified_reviews": 23,
+    "final_pool": 5
   }
 ]

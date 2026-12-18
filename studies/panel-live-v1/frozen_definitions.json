@@ -60,5 +60,195 @@
       },
       "review_status": "REVIEW_PASSED"
     }
+  ],
+  "chip-structure-live-001": [
+    {
+      "factor_id": "6cbd57e3698dacd11a7089a1289d3fc426cc012288b82e1a6c84d97b59b35a8c",
+      "export_id": "cd3ec38b57e47749cc285dafd907afed1acb6f744297d12aa2d14ad5138ddfd0",
+      "source_hash": "9db617234eb27369ae1a21906bfaf812531a13587dce59f9c18fbe763c86feb8",
+      "task_hash": "e7ab707241e8db847fced7e31d455a4fa8892ffcbaffbdf05b6564f7d760861e",
+      "definition_hash": "c066ef0b58b5a8ebeb46baacdd1ec9a6f37e9f8c1a5703f9b8c63f85ed484ec5",
+      "model": "deepseek-v4.1-flash",
+      "agent": "creative",
+      "operation": "injection",
+      "parents": [],
+      "fields": [
+        "close",
+        "amount",
+        "volume",
+        "high",
+        "low"
+      ],
+      "window": 60,
+      "stock_scope": "instrument",
+      "dependency": "finite",
+      "direction": 1,
+      "code": "def factor(df):\n    \"\"\"Signed distance below trailing 40-day traded cost, normalized by 20-day return volatility.\"\"\"\n    import pandas as pd\n    c = df['close']\n    v = df['volume']\n    a = df['amount']\n    vs = v.rolling(40, min_periods=20).sum()\n    cost = a.rolling(40, min_periods=20).sum() / vs.where(vs > 0, 1.0)\n    fallback = (df['high'] + df['low'] + c) / 3.0\n    cost = cost.where(cost > 0, fallback)\n    dist = c / cost.where(cost > 0, 1.0) - 1.0\n    r = c / c.shift(1).where(c.shift(1) > 0, 1.0) - 1.0\n    sd = r.rolling(20, min_periods=10).std()\n    result = -dist / (sd.where(sd > 0) + 1e-8)\n    return result.rename('factor')\n",
+      "mechanism": "Averaging cost (amount/volume) over 40 sessions proxies the recency-tilted traded cost of apparent buyers. Large negative distance means the close sits well below that cost and holders are at a loss, so closing pressure is exhausted and mean reversion is likely; volatility normalization keeps comparability across names.",
+      "score": {
+        "annual_sign_rate": 0.6666666666666666,
+        "ndcg_at_k": 0.4524884566974764,
+        "rank_ic": 0.0325906029598692,
+        "topk_net_return": 0.0004087482349430298
+      },
+      "review_status": "REVIEW_PASSED"
+    }
+  ],
+  "left-tail-live-001": [
+    {
+      "factor_id": "388b4e57c155ac72a542845e9ed0c1eacde1b94b84d90863b129e2ddeaee219d",
+      "export_id": "64a134c3dc9e440950f57f01e41dae2634023c4feae21daad0d685affb1d7982",
+      "source_hash": "f649d8324fb9d91d5d456df300548e4a1851ef5b4abc1996e4b6de950e0cf41b",
+      "task_hash": "bd60ef94a679890a3479bc04f8683dd26d6817c901ad9d08bbd3e79f147764cc",
+      "definition_hash": "3a1dc5355450d0c5fe42997c6b146a73cd342f8661eabd60a088a08f9f6bf297",
+      "model": "deepseek-v4.1-flash",
+      "agent": "creative",
+      "operation": "repair",
+      "parents": [
+        "5005e4548c020f2c0b215e7d031cfe9c74dd873105c4ff0640b4c803595a5baa"
+      ],
+      "fields": [
+        "open"
+      ],
+      "window": 1,
+      "stock_scope": "instrument",
+      "dependency": "finite",
+      "direction": -1,
+      "code": "def factor(df):\n    \"\"\"Upper-wick distribution risk using open only; higher means riskier, lower is safer.\"\"\"\n    o = df['open'].astype(float)\n    denom = o.abs().where(o.abs() > 1e-12, 1e-12)\n    prev = o.shift(1)\n    prev_denom = prev.abs().where(prev.abs() > 1e-12, 1e-12)\n    ret = ((o - prev) / prev_denom).clip(lower=-0.5, upper=0.5).fillna(0.0)\n    pos_gain = ret.clip(lower=0.0, upper=0.5)\n    raw = (pos_gain * 2.0).fillna(0.0)\n    result = raw.rolling(5, min_periods=1).mean().clip(lower=0.0, upper=1.0).fillna(0.0)\n    return result.rename('factor')\n",
+      "mechanism": "Positive trailing open-to-open gains flag advancing prices on the only declared field; higher scores indicate greater reversal risk, so lower scores are the safer direction for avoiding severe forward losses.",
+      "score": {
+        "annual_sign_rate": 1.0,
+        "rank_ic": 0.11869626529905462,
+        "tail_auc": 0.5932807847595252,
+        "topk_avoidance_lift": 0.06294174541820222
+      },
+      "review_status": "REVIEW_PASSED"
+    },
+    {
+      "factor_id": "ad171b2be8563cf6152efb2b96ff0ad7f9a9505f3be1b25fe25c3e821614bdcc",
+      "export_id": "1798b2ebeffe605652563adb09785fb2e862fe35c9af6b24450cfbbfcbb148fb",
+      "source_hash": "3c07102a963fa013b6e8967369cce3441099e20e41e8baaa38a46982686b79f4",
+      "task_hash": "bd60ef94a679890a3479bc04f8683dd26d6817c901ad9d08bbd3e79f147764cc",
+      "definition_hash": "94fec8394c28e695b4f91349be26f2db9aaa405b478c80a48daadcd6ad3e9869",
+      "model": "deepseek-v4.1-flash",
+      "agent": "stability",
+      "operation": "repair",
+      "parents": [
+        "0bc4321cae290b13b22634340c11ccf279d769444d8988e0225442d6da54dacc"
+      ],
+      "fields": [
+        "open"
+      ],
+      "window": 5,
+      "stock_scope": "instrument",
+      "dependency": "finite",
+      "direction": -1,
+      "code": "def factor(df):\n    \"\"\"Failed gap-up fragility: trailing open-vs-prior-close gap scaled by trailing bar range; higher is less safe.\"\"\"\n    prev_open = df['open'].shift(1)\n    gap = df['open'] / prev_open.replace(0, float('nan')) - 1\n    gap = gap.fillna(0.0)\n    rng = df['open'].rolling(5, min_periods=1).std().fillna(0.0)\n    rng_mean = rng.rolling(5, min_periods=1).mean().replace(0, float('nan')).fillna(1e-6)\n    gap_ratio = gap.rolling(5, min_periods=1).mean() / rng_mean\n    result = gap_ratio.clip(-1e3, 1e3)\n    return result.rename('factor')",
+      "mechanism": "Failed gap-ups: openings that repeatedly gap above the prior open relative to recent open dispersion reflect expiry of demand at the open. Positive values indicate gap-failure fragility and lower safety; lower (or negative) values are safer.",
+      "score": {
+        "annual_sign_rate": 1.0,
+        "rank_ic": 0.0905045870535153,
+        "tail_auc": 0.5704298395655629,
+        "topk_avoidance_lift": 0.06019260452473143
+      },
+      "review_status": "REVIEW_PASSED"
+    },
+    {
+      "factor_id": "5cb283dc6b90d5c44294669edd6445f36ad6468ae9c7fa0bf5dddd739049ad7d",
+      "export_id": "ea32c91ed086ce7a058a3a84e259107e70a9456180e999a0f8012d298f24ae54",
+      "source_hash": "2e944dcdeccc2e24eedf0739523efa79968f760a0d908ccd05039368a9b9338e",
+      "task_hash": "bd60ef94a679890a3479bc04f8683dd26d6817c901ad9d08bbd3e79f147764cc",
+      "definition_hash": "89cdf1ee91fc9f6461534363c408b4db5f164dfcc2ca24216f46beeebd4dd813",
+      "model": "deepseek-v4.1-flash",
+      "agent": "creative",
+      "operation": "injection",
+      "parents": [],
+      "fields": [
+        "high",
+        "low",
+        "close",
+        "turnover"
+      ],
+      "window": 5,
+      "stock_scope": "instrument",
+      "dependency": "finite",
+      "direction": -1,
+      "code": "def factor(df):\n    \"\"\"Close location near high combined with elevated turnover and accelerating gain; higher = riskier, lower = safer.\"\"\"\n    prev_c = df['close'].shift(1)\n    rng = (df['high'] - df['low']).clip(lower=1e-12)\n    cp = ((df['close'] - df['low']) / rng).clip(lower=0.0, upper=1.0).fillna(0.5)\n    near_high = cp ** 3\n    ret = (df['close'] / prev_c.where(prev_c.abs() > 1e-12) - 1.0).replace([float('inf'), float('-inf')], 0.0).fillna(0.0).clip(-1.0, 1.0)\n    acc = ret.rolling(5, min_periods=1).sum().clip(lower=0.0, upper=1.0)\n    turn = df['turnover'].clip(lower=0.0).rolling(5, min_periods=1).mean().fillna(0.0)\n    turn_dec = turn / (turn + 0.01)\n    raw = (near_high * acc) * (0.25 + 0.75 * turn_dec)\n    result = raw.fillna(0.0).rolling(5, min_periods=1).mean().clip(lower=0.0, upper=1.0)\n    return result.rename('factor')\n",
+      "mechanism": "Price strength accepted near the bar high with escalating gains and elevated turnover is late-stage crowding; higher scores flag severe subsequent drawdown risk, lower scores are safer.",
+      "score": {
+        "annual_sign_rate": 0.8333333333333334,
+        "rank_ic": 0.1093335665750692,
+        "tail_auc": 0.5841113328024132,
+        "topk_avoidance_lift": 0.03958545544925234
+      },
+      "review_status": "REVIEW_PASSED"
+    },
+    {
+      "factor_id": "d4fcafda4e0608cdcc6088d8563de972a52cd8012b0fd007fcd3fadc8d197ae7",
+      "export_id": "c5647e975726ca26d37aae972394c7fa6d24148ff2e1a6db33252f546ff9360f",
+      "source_hash": "f4e7165b9b7f9f3d7585afdc4cbd3beb9fbea9df357bdfc903fb3bacc223771c",
+      "task_hash": "bd60ef94a679890a3479bc04f8683dd26d6817c901ad9d08bbd3e79f147764cc",
+      "definition_hash": "597e6e7012d0ce3e96fb7f19bf0f1215f5cb20345b285915250b60a8e7c62470",
+      "model": "deepseek-v4.1-flash",
+      "agent": "creative",
+      "operation": "crossover",
+      "parents": [
+        "667ae7fcf51bd43ab2d39f658f2a9add372ed5b101ca237db6af01d950196fe5",
+        "37baae46c614bc46c19538dee5749128e7c4a2d51bf34e20b942dd40bf8e10f7"
+      ],
+      "fields": [
+        "high",
+        "low",
+        "amount",
+        "volume",
+        "turnover"
+      ],
+      "window": 5,
+      "stock_scope": "instrument",
+      "dependency": "finite",
+      "direction": -1,
+      "code": "def factor(df):\n    \"\"\"Volume-pinned-low safety score: average traded price near bar low with weak turnover is less distribution; higher within-bar volume location is riskier later.\"\"\"\n    rng = (df['high'] - df['low']).clip(lower=1e-12)\n    apv = df['amount'] / df['volume'].clip(lower=1e-12)\n    vloc = ((apv - df['low']) / rng).clip(lower=0.0, upper=1.5).fillna(0.5)\n    t = df['turnover'].clip(lower=0.0)\n    weight = t / (t + 0.01)\n    score = vloc * (0.25 + 0.75 * weight)\n    result = score.rolling(5, min_periods=1).mean().clip(lower=0.0, upper=1.5)\n    return result.rename('factor')",
+      "mechanism": "Volume-location offset: when amount/volume sits near the bar low with muted turnover, participation is concentrated low without upper distribution; higher volume-location scores are less safe, lower scores are safer.",
+      "score": {
+        "annual_sign_rate": 0.8333333333333334,
+        "rank_ic": 0.07943798840096666,
+        "tail_auc": 0.5591198539832803,
+        "topk_avoidance_lift": 0.04474009462451007
+      },
+      "review_status": "REVIEW_PASSED"
+    },
+    {
+      "factor_id": "56e2f1a29cfaf4a1ee42bd9df780026d10bf900ed645082fd3aa7f912bc62fa1",
+      "export_id": "295ee00221cfbc70554fa2fc0eb96ca60a55f2357a74ea0f85df054327e37b31",
+      "source_hash": "9e5bbc103d6acf3263c79a48c778cea8ea7dea2d0a13c1722ab39971f56815ba",
+      "task_hash": "bd60ef94a679890a3479bc04f8683dd26d6817c901ad9d08bbd3e79f147764cc",
+      "definition_hash": "e11a9b6683a78563a86a80ff972fe523ffdc306d964e79373303d0efe00e5820",
+      "model": "deepseek-v4.1-flash",
+      "agent": "creative",
+      "operation": "repair",
+      "parents": [
+        "ec0198da80a9258cb0157480690276547c3292e65fc8fc747c936bfa57b3e811"
+      ],
+      "fields": [
+        "open",
+        "close",
+        "high",
+        "low",
+        "turnover"
+      ],
+      "window": 5,
+      "stock_scope": "instrument",
+      "dependency": "finite",
+      "direction": -1,
+      "code": "def factor(df):\n    \"\"\"Upper-wick distribution on heavy turnover; higher values flag supply risk, lower is safer.\"\"\"\n    rng = (df['high'] - df['low']).abs()\n    rng = rng.where(rng > 1e-12, 1e-12)\n    wick = ((df['high'] - df[['open', 'close']].max(axis=1)) / rng).clip(lower=0.0, upper=1.0)\n    wick = wick.fillna(0.0)\n    heavy = df['turnover'].rolling(20, min_periods=1).mean()\n    heavy = heavy.where(heavy > 1e-12, 1e-12)\n    rel = (df['turnover'] / heavy).clip(lower=0.0, upper=5.0).fillna(0.0)\n    raw = (wick * rel.clip(lower=0.0, upper=2.0) / 2.0).fillna(0.0)\n    result = raw.rolling(5, min_periods=1).mean().fillna(0.0).clip(lower=0.0, upper=1.0)\n    return result.rename('factor')\n",
+      "mechanism": "A long upper wick relative to the day's range combined with turnover above its trailing average indicates supply overwhelming demand near highs. Higher scores flag distribution risk; low scores are the safer side.",
+      "score": {
+        "annual_sign_rate": 0.6666666666666666,
+        "rank_ic": 0.04858733185668639,
+        "tail_auc": 0.536617436865264,
+        "topk_avoidance_lift": 0.0083139777860221
+      },
+      "review_status": "REVIEW_PASSED"
+    }
   ]
 }

@@ -1,0 +1,1453 @@
+{
+  "batches": {
+    "chip_structure_ohlcv": {
+      "factors": [
+        {
+          "annual_net": {
+            "2018": -0.0011506549899029993,
+            "2019": -0.0011192189066352794,
+            "2020": 0.0010929711683551348,
+            "2021": 0.0011110559815829335,
+            "2022": 0.001428757673579822,
+            "2023": 0.0011087054298594898
+          },
+          "day_coverage": 1.0,
+          "direction": 1,
+          "eligible_coverage": 0.9977215307593348,
+          "eligible_days": 1455,
+          "eligible_days_by_year": {
+            "2018": 243,
+            "2019": 244,
+            "2020": 243,
+            "2021": 243,
+            "2022": 242,
+            "2023": 240
+          },
+          "eligible_nonmissing": 64370,
+          "eligible_rows": 64517,
+          "eligible_years": 6,
+          "evaluated_days_by_year": {
+            "2018": 243,
+            "2019": 244,
+            "2020": 243,
+            "2021": 243,
+            "2022": 242,
+            "2023": 240
+          },
+          "evaluated_years": 6,
+          "event_days": 1455,
+          "factor_id": "cd3ec38b57e47749cc285dafd907afed1acb6f744297d12aa2d14ad5138ddfd0",
+          "finite_rows": 8540977,
+          "score": {
+            "annual_sign_rate": 0.6666666666666666,
+            "ndcg_at_k": 0.4524884566974764,
+            "rank_ic": 0.0325906029598692,
+            "topk_net_return": 0.0004087482349430298
+          },
+          "sha256": "c985f05ed17db7c99aeb6fc1b08ce7ee6fa6ec5904d282b852d85f30ec85219a",
+          "value_rows": 8588204,
+          "year_coverage": 1.0
+        }
+      ],
+      "frozen_count": 1,
+      "frozen_digest": "49a2028785c2f3288684941c02730aaeaf908878fddd2710e8173f9c2da2464b",
+      "run_identity": "0396c58fcecdad68a9828b35e9b8c2eee5620140a71ba495a0a1bf3caac8166e",
+      "status": "COMPLETE"
+    },
+    "left_tail_risk": {
+      "factors": [
+        {
+          "annual_avoidance_lift": {
+            "2018": 0.014553157987206458,
+            "2019": 0.07768755040702142,
+            "2020": 0.08348542049275659,
+            "2021": 0.053967909709292605,
+            "2022": 0.052008531035807326,
+            "2023": 0.09625348393131881
+          },
+          "day_coverage": 1.0,
+          "direction": -1,
+          "eligible_coverage": 1.0,
+          "eligible_days": 1455,
+          "eligible_days_by_year": {
+            "2018": 243,
+            "2019": 244,
+            "2020": 243,
+            "2021": 243,
+            "2022": 242,
+            "2023": 240
+          },
+          "eligible_nonmissing": 64517,
+          "eligible_rows": 64517,
+          "eligible_years": 6,
+          "evaluated_days_by_year": {
+            "2018": 243,
+            "2019": 244,
+            "2020": 243,
+            "2021": 243,
+            "2022": 242,
+            "2023": 240
+          },
+          "evaluated_years": 6,
+          "event_days": 1455,
+          "factor_id": "64a134c3dc9e440950f57f01e41dae2634023c4feae21daad0d685affb1d7982",
+          "finite_rows": 8588204,
+          "mixed_days": 1403,
+          "score": {
+            "annual_sign_rate": 1.0,
+            "rank_ic": 0.11869626529905462,
+            "tail_auc": 0.5932807847595252,
+            "topk_avoidance_lift": 0.06294174541820222
+          },
+          "sha256": "97bb433c358ee9f0c49bba3cd8ff03c195ea8b89a41f25a5cd340e934e1b6db6",
+          "tail_threshold": -0.05,
+          "topk_avoidance": 0.8381443298969072,
+          "universe_avoidance": 0.775202584478705,
+          "value_rows": 8588204,
+          "year_coverage": 1.0
+        },
+        {
+          "annual_avoidance_lift": {
+            "2018": 0.03718690284317354,
+            "2019": 0.04490066516111979,
+            "2020": 0.08554303366148086,
+            "2021": 0.07865926773398396,
+            "2022": 0.027215142606055263,
+            "2023": 0.08792015059798548
+          },
+          "day_coverage": 1.0,
+          "direction": -1,
+          "eligible_coverage": 1.0,
+          "eligible_days": 1455,
+          "eligible_days_by_year": {
+            "2018": 243,
+            "2019": 244,
+            "2020": 243,
+            "2021": 243,
+            "2022": 242,
+            "2023": 240
+          },
+          "eligible_nonmissing": 64517,
+          "eligible_rows": 64517,
+          "eligible_years": 6,
+          "evaluated_days_by_year": {
+            "2018": 243,
+            "2019": 244,
+            "2020": 243,
+            "2021": 243,
+            "2022": 242,
+            "2023": 240
+          },
+          "evaluated_years": 6,
+          "event_days": 1455,
+          "factor_id": "1798b2ebeffe605652563adb09785fb2e862fe35c9af6b24450cfbbfcbb148fb",
+          "finite_rows": 8588204,
+          "mixed_days": 1403,
+          "score": {
+            "annual_sign_rate": 1.0,
+            "rank_ic": 0.0905045870535153,
+            "tail_auc": 0.5704298395655629,
+            "topk_avoidance_lift": 0.06019260452473143
+          },
+          "sha256": "ebcda5411bbf1fd52e23340bafbf599f967bd1e59456480fd8dd2822f1326feb",
+          "tail_threshold": -0.05,
+          "topk_avoidance": 0.8353951890034365,
+          "universe_avoidance": 0.775202584478705,
+          "value_rows": 8588204,
+          "year_coverage": 1.0
+        },
+        {
+          "annual_avoidance_lift": {
+            "2018": -0.012172001079473445,
+            "2019": 0.05924492745620175,
+            "2020": 0.05467883613061667,
+            "2021": 0.03133416485332553,
+            "2022": 0.05825155478944835,
+            "2023": 0.04625348393131881
+          },
+          "day_coverage": 1.0,
+          "direction": -1,
+          "eligible_coverage": 0.9999225010462359,
+          "eligible_days": 1455,
+          "eligible_days_by_year": {
+            "2018": 243,
+            "2019": 244,
+            "2020": 243,
+            "2021": 243,
+            "2022": 242,
+            "2023": 240
+          },
+          "eligible_nonmissing": 64512,
+          "eligible_rows": 64517,
+          "eligible_years": 6,
+          "evaluated_days_by_year": {
+            "2018": 243,
+            "2019": 244,
+            "2020": 243,
+            "2021": 243,
+            "2022": 242,
+            "2023": 240
+          },
+          "evaluated_years": 6,
+          "event_days": 1455,
+          "factor_id": "ea32c91ed086ce7a058a3a84e259107e70a9456180e999a0f8012d298f24ae54",
+          "finite_rows": 8586203,
+          "mixed_days": 1403,
+          "score": {
+            "annual_sign_rate": 0.8333333333333334,
+            "rank_ic": 0.1093335665750692,
+            "tail_auc": 0.5841113328024132,
+            "topk_avoidance_lift": 0.03958545544925234
+          },
+          "sha256": "74d49e4b1bc8d3f54ab41c2cf7befc14028bab2ef8aa3c94ee812fa3890ef847",
+          "tail_threshold": -0.05,
+          "topk_avoidance": 0.8147766323024055,
+          "universe_avoidance": 0.7751911768531531,
+          "value_rows": 8588204,
+          "year_coverage": 1.0
+        },
+        {
+          "annual_avoidance_lift": {
+            "2018": -0.003941548404576327,
+            "2019": 0.02850722253816897,
+            "2020": 0.07113974148041091,
+            "2021": 0.05602552287801688,
+            "2022": 0.05825155478944836,
+            "2023": 0.058753483931318816
+          },
+          "day_coverage": 1.0,
+          "direction": -1,
+          "eligible_coverage": 0.9999225010462359,
+          "eligible_days": 1455,
+          "eligible_days_by_year": {
+            "2018": 243,
+            "2019": 244,
+            "2020": 243,
+            "2021": 243,
+            "2022": 242,
+            "2023": 240
+          },
+          "eligible_nonmissing": 64512,
+          "eligible_rows": 64517,
+          "eligible_years": 6,
+          "evaluated_days_by_year": {
+            "2018": 243,
+            "2019": 244,
+            "2020": 243,
+            "2021": 243,
+            "2022": 242,
+            "2023": 240
+          },
+          "evaluated_years": 6,
+          "event_days": 1455,
+          "factor_id": "c5647e975726ca26d37aae972394c7fa6d24148ff2e1a6db33252f546ff9360f",
+          "finite_rows": 8586203,
+          "mixed_days": 1403,
+          "score": {
+            "annual_sign_rate": 0.8333333333333334,
+            "rank_ic": 0.07943798840096666,
+            "tail_auc": 0.5591198539832803,
+            "topk_avoidance_lift": 0.04474009462451007
+          },
+          "sha256": "f4f8a46d5d3a84ad5f85ec9678c0a6024f3344f9456ff5c1ce14137166850860",
+          "tail_threshold": -0.05,
+          "topk_avoidance": 0.8199312714776632,
+          "universe_avoidance": 0.7751911768531531,
+          "value_rows": 8588204,
+          "year_coverage": 1.0
+        },
+        {
+          "annual_avoidance_lift": {
+            "2018": 0.006346517439045073,
+            "2019": 0.024408861882431264,
+            "2020": 0.017641799093579633,
+            "2021": 0.025161325347152687,
+            "2022": -0.02026084190476652,
+            "2023": -0.0037465160686811832
+          },
+          "day_coverage": 1.0,
+          "direction": -1,
+          "eligible_coverage": 0.9999225010462359,
+          "eligible_days": 1455,
+          "eligible_days_by_year": {
+            "2018": 243,
+            "2019": 244,
+            "2020": 243,
+            "2021": 243,
+            "2022": 242,
+            "2023": 240
+          },
+          "eligible_nonmissing": 64512,
+          "eligible_rows": 64517,
+          "eligible_years": 6,
+          "evaluated_days_by_year": {
+            "2018": 243,
+            "2019": 244,
+            "2020": 243,
+            "2021": 243,
+            "2022": 242,
+            "2023": 240
+          },
+          "evaluated_years": 6,
+          "event_days": 1455,
+          "factor_id": "295ee00221cfbc70554fa2fc0eb96ca60a55f2357a74ea0f85df054327e37b31",
+          "finite_rows": 8586203,
+          "mixed_days": 1403,
+          "score": {
+            "annual_sign_rate": 0.6666666666666666,
+            "rank_ic": 0.04858733185668639,
+            "tail_auc": 0.536617436865264,
+            "topk_avoidance_lift": 0.0083139777860221
+          },
+          "sha256": "0e07ae5aebdfc6f96f4ad7878667a26672ce324324291e2e8d497dde00e19dca",
+          "tail_threshold": -0.05,
+          "topk_avoidance": 0.7835051546391752,
+          "universe_avoidance": 0.7751911768531531,
+          "value_rows": 8588204,
+          "year_coverage": 1.0
+        }
+      ],
+      "frozen_count": 5,
+      "frozen_digest": "64f2011b6a67ceb913cc869e4a2031fd33605317b1591d58aeb3716b3eff4156",
+      "run_identity": "7956f82a3caa9f1b73608324f0ea9b1c0b3dc7f1c394a677c4f3b8ae83ddd843",
+      "status": "COMPLETE"
+    }
+  },
+  "classification": "FROZEN_DEVELOPMENT_AUDIT_ONLY",
+  "correlation": {
+    "across_presets": {
+      "above_reference": 0,
+      "by_year": {
+        "2018": {
+          "above_reference": 0,
+          "estimable_pairs": 5,
+          "max_abs_mean_spearman": 0.4528652656749369,
+          "max_abs_spearman": 0.9856107606091623,
+          "mean_abs_mean_spearman": 0.32081686897418454,
+          "mean_of_mean_abs_spearman": 0.36565031071119997,
+          "pair_count": 5,
+          "status": "ESTIMATED"
+        },
+        "2019": {
+          "above_reference": 0,
+          "estimable_pairs": 5,
+          "max_abs_mean_spearman": 0.5125307312404059,
+          "max_abs_spearman": 0.9168818981289503,
+          "mean_abs_mean_spearman": 0.3592170797392679,
+          "mean_of_mean_abs_spearman": 0.37892518511863016,
+          "pair_count": 5,
+          "status": "ESTIMATED"
+        },
+        "2020": {
+          "above_reference": 0,
+          "estimable_pairs": 5,
+          "max_abs_mean_spearman": 0.5711694160289019,
+          "max_abs_spearman": 0.9702291586486095,
+          "mean_abs_mean_spearman": 0.40351689634128984,
+          "mean_of_mean_abs_spearman": 0.41683434129532254,
+          "pair_count": 5,
+          "status": "ESTIMATED"
+        },
+        "2021": {
+          "above_reference": 0,
+          "estimable_pairs": 5,
+          "max_abs_mean_spearman": 0.5471458294921706,
+          "max_abs_spearman": 0.8610023887197832,
+          "mean_abs_mean_spearman": 0.3922092057991427,
+          "mean_of_mean_abs_spearman": 0.3993686944869249,
+          "pair_count": 5,
+          "status": "ESTIMATED"
+        },
+        "2022": {
+          "above_reference": 0,
+          "estimable_pairs": 5,
+          "max_abs_mean_spearman": 0.552704548214403,
+          "max_abs_spearman": 0.9586370038317829,
+          "mean_abs_mean_spearman": 0.3868115595952825,
+          "mean_of_mean_abs_spearman": 0.39297511718956946,
+          "pair_count": 5,
+          "status": "ESTIMATED"
+        },
+        "2023": {
+          "above_reference": 0,
+          "estimable_pairs": 5,
+          "max_abs_mean_spearman": 0.5653860533469786,
+          "max_abs_spearman": 0.9090909090909091,
+          "mean_abs_mean_spearman": 0.40758199053724253,
+          "mean_of_mean_abs_spearman": 0.4180815151163687,
+          "pair_count": 5,
+          "status": "ESTIMATED"
+        }
+      },
+      "estimable_pairs": 5,
+      "max_abs_mean_spearman": 0.5335405609034019,
+      "max_abs_spearman": 0.9856107606091623,
+      "mean_abs_mean_spearman": 0.37827971449362885,
+      "mean_of_mean_abs_spearman": 0.3952492442300054,
+      "pair_count": 5,
+      "pairs": [
+        {
+          "abs_mean_spearman": 0.39190578752676236,
+          "by_year": {
+            "2018": {
+              "abs_mean_spearman": 0.3857725275529242,
+              "common_days": 243,
+              "common_rows": 7338,
+              "max_abs_spearman": 0.8857142857142857,
+              "mean_abs_spearman": 0.4135818072209351,
+              "mean_spearman": 0.3857725275529242
+            },
+            "2019": {
+              "abs_mean_spearman": 0.36638957758012397,
+              "common_days": 244,
+              "common_rows": 10137,
+              "max_abs_spearman": 0.9030303030303031,
+              "mean_abs_spearman": 0.3900190126578756,
+              "mean_spearman": 0.36638957758012397
+            },
+            "2020": {
+              "abs_mean_spearman": 0.3651266271304538,
+              "common_days": 243,
+              "common_rows": 12686,
+              "max_abs_spearman": 0.8230144916448304,
+              "mean_abs_spearman": 0.3951881599110581,
+              "mean_spearman": 0.3651266271304538
+            },
+            "2021": {
+              "abs_mean_spearman": 0.39328252222777926,
+              "common_days": 243,
+              "common_rows": 14283,
+              "max_abs_spearman": 0.8148598625066102,
+              "mean_abs_spearman": 0.4049365705700975,
+              "mean_spearman": 0.39328252222777926
+            },
+            "2022": {
+              "abs_mean_spearman": 0.3879230478193213,
+              "common_days": 242,
+              "common_rows": 12603,
+              "max_abs_spearman": 0.8226600985221675,
+              "mean_abs_spearman": 0.3980399239129218,
+              "mean_spearman": 0.3879230478193213
+            },
+            "2023": {
+              "abs_mean_spearman": 0.45379307858417517,
+              "common_days": 240,
+              "common_rows": 7323,
+              "max_abs_spearman": 0.8507692307692307,
+              "mean_abs_spearman": 0.45765964878204834,
+              "mean_spearman": 0.45379307858417517
+            }
+          },
+          "common_days": 1455,
+          "common_rows": 64370,
+          "first": "1798b2ebeffe605652563adb09785fb2e862fe35c9af6b24450cfbbfcbb148fb",
+          "max_abs_spearman": 0.9030303030303031,
+          "mean_abs_spearman": 0.40980020965274805,
+          "mean_spearman": 0.39190578752676236,
+          "second": "cd3ec38b57e47749cc285dafd907afed1acb6f744297d12aa2d14ad5138ddfd0"
+        },
+        {
+          "abs_mean_spearman": 0.24824706946224984,
+          "by_year": {
+            "2018": {
+              "abs_mean_spearman": 0.22997561145588583,
+              "common_days": 243,
+              "common_rows": 7335,
+              "max_abs_spearman": 0.8296703296703297,
+              "mean_abs_spearman": 0.28238316763872895,
+              "mean_spearman": 0.22997561145588583
+            },
+            "2019": {
+              "abs_mean_spearman": 0.2641379864075375,
+              "common_days": 244,
+              "common_rows": 10137,
+              "max_abs_spearman": 0.8545454545454545,
+              "mean_abs_spearman": 0.2786870000668919,
+              "mean_spearman": 0.2641379864075375
+            },
+            "2020": {
+              "abs_mean_spearman": 0.25423953345095957,
+              "common_days": 243,
+              "common_rows": 12686,
+              "max_abs_spearman": 0.7342105263157894,
+              "mean_abs_spearman": 0.2713909265847602,
+              "mean_spearman": 0.25423953345095957
+            },
+            "2021": {
+              "abs_mean_spearman": 0.2114731099516857,
+              "common_days": 243,
+              "common_rows": 14283,
+              "max_abs_spearman": 0.603312629399586,
+              "mean_abs_spearman": 0.22544724373363395,
+              "mean_spearman": 0.2114731099516857
+            },
+            "2022": {
+              "abs_mean_spearman": 0.24749078455165185,
+              "common_days": 242,
+              "common_rows": 12602,
+              "max_abs_spearman": 0.6667888563049853,
+              "mean_abs_spearman": 0.2554873946767625,
+              "mean_spearman": 0.24749078455165185
+            },
+            "2023": {
+              "abs_mean_spearman": 0.28252000663338167,
+              "common_days": 240,
+              "common_rows": 7323,
+              "max_abs_spearman": 0.8505494505494505,
+              "mean_abs_spearman": 0.30910975340806235,
+              "mean_spearman": 0.28252000663338167
+            }
+          },
+          "common_days": 1455,
+          "common_rows": 64366,
+          "first": "295ee00221cfbc70554fa2fc0eb96ca60a55f2357a74ea0f85df054327e37b31",
+          "max_abs_spearman": 0.8545454545454545,
+          "mean_abs_spearman": 0.2703537480890818,
+          "mean_spearman": 0.24824706946224984,
+          "second": "cd3ec38b57e47749cc285dafd907afed1acb6f744297d12aa2d14ad5138ddfd0"
+        },
+        {
+          "abs_mean_spearman": 0.44615624575268886,
+          "by_year": {
+            "2018": {
+              "abs_mean_spearman": 0.39338854121496314,
+              "common_days": 243,
+              "common_rows": 7338,
+              "max_abs_spearman": 0.9856107606091623,
+              "mean_abs_spearman": 0.4028275295621496,
+              "mean_spearman": 0.39338854121496314
+            },
+            "2019": {
+              "abs_mean_spearman": 0.43236117332565016,
+              "common_days": 244,
+              "common_rows": 10137,
+              "max_abs_spearman": 0.9168818981289503,
+              "mean_abs_spearman": 0.43977234515254293,
+              "mean_spearman": 0.43236117332565016
+            },
+            "2020": {
+              "abs_mean_spearman": 0.49251881581575385,
+              "common_days": 243,
+              "common_rows": 12686,
+              "max_abs_spearman": 0.9440559440559441,
+              "mean_abs_spearman": 0.4970199168409924,
+              "mean_spearman": 0.49251881581575385
+            },
+            "2021": {
+              "abs_mean_spearman": 0.48161220880978967,
+              "common_days": 243,
+              "common_rows": 14283,
+              "max_abs_spearman": 0.769221022315843,
+              "mean_abs_spearman": 0.48213843684229934,
+              "mean_spearman": 0.48161220880978967
+            },
+            "2022": {
+              "abs_mean_spearman": 0.44590867388991295,
+              "common_days": 242,
+              "common_rows": 12603,
+              "max_abs_spearman": 0.7997936016511867,
+              "mean_abs_spearman": 0.44625378332593146,
+              "mean_spearman": 0.44590867388991295
+            },
+            "2023": {
+              "abs_mean_spearman": 0.4310169070754231,
+              "common_days": 240,
+              "common_rows": 7323,
+              "max_abs_spearman": 0.874025974025974,
+              "mean_abs_spearman": 0.43143041832972717,
+              "mean_spearman": 0.4310169070754231
+            }
+          },
+          "common_days": 1455,
+          "common_rows": 64370,
+          "first": "64a134c3dc9e440950f57f01e41dae2634023c4feae21daad0d685affb1d7982",
+          "max_abs_spearman": 0.9856107606091623,
+          "mean_abs_spearman": 0.4499407132713902,
+          "mean_spearman": 0.44615624575268886,
+          "second": "cd3ec38b57e47749cc285dafd907afed1acb6f744297d12aa2d14ad5138ddfd0"
+        },
+        {
+          "abs_mean_spearman": 0.2715489088230411,
+          "by_year": {
+            "2018": {
+              "abs_mean_spearman": 0.14208239897221278,
+              "common_days": 243,
+              "common_rows": 7335,
+              "max_abs_spearman": 0.9642857142857143,
+              "mean_abs_spearman": 0.26392763158247384,
+              "mean_spearman": 0.14208239897221278
+            },
+            "2019": {
+              "abs_mean_spearman": 0.2206659301426219,
+              "common_days": 244,
+              "common_rows": 10137,
+              "max_abs_spearman": 0.8088235294117647,
+              "mean_abs_spearman": 0.2674617209239869,
+              "mean_spearman": 0.2206659301426219
+            },
+            "2020": {
+              "abs_mean_spearman": 0.33453008928038014,
+              "common_days": 243,
+              "common_rows": 12686,
+              "max_abs_spearman": 0.916083916083916,
+              "mean_abs_spearman": 0.34741304708170956,
+              "mean_spearman": 0.33453008928038014
+            },
+            "2021": {
+              "abs_mean_spearman": 0.3275323585142882,
+              "common_days": 243,
+              "common_rows": 14283,
+              "max_abs_spearman": 0.7551892551892552,
+              "mean_abs_spearman": 0.3367424316938939,
+              "mean_spearman": 0.3275323585142882
+            },
+            "2022": {
+              "abs_mean_spearman": 0.3000307435011235,
+              "common_days": 242,
+              "common_rows": 12602,
+              "max_abs_spearman": 0.8283455674760023,
+              "mean_abs_spearman": 0.3114627034050083,
+              "mean_spearman": 0.3000307435011235
+            },
+            "2023": {
+              "abs_mean_spearman": 0.3051939070462543,
+              "common_days": 240,
+              "common_rows": 7323,
+              "max_abs_spearman": 0.8321428571428572,
+              "mean_abs_spearman": 0.3268217017150269,
+              "mean_spearman": 0.3051939070462543
+            }
+          },
+          "common_days": 1455,
+          "common_rows": 64366,
+          "first": "c5647e975726ca26d37aae972394c7fa6d24148ff2e1a6db33252f546ff9360f",
+          "max_abs_spearman": 0.9642857142857143,
+          "mean_abs_spearman": 0.30890449371689627,
+          "mean_spearman": 0.2715489088230411,
+          "second": "cd3ec38b57e47749cc285dafd907afed1acb6f744297d12aa2d14ad5138ddfd0"
+        },
+        {
+          "abs_mean_spearman": 0.5335405609034019,
+          "by_year": {
+            "2018": {
+              "abs_mean_spearman": 0.4528652656749369,
+              "common_days": 243,
+              "common_rows": 7335,
+              "max_abs_spearman": 0.9285714285714286,
+              "mean_abs_spearman": 0.4655314175517122,
+              "mean_spearman": 0.4528652656749369
+            },
+            "2019": {
+              "abs_mean_spearman": 0.5125307312404059,
+              "common_days": 244,
+              "common_rows": 10137,
+              "max_abs_spearman": 0.9155156597651982,
+              "mean_abs_spearman": 0.5186858467918536,
+              "mean_spearman": 0.5125307312404059
+            },
+            "2020": {
+              "abs_mean_spearman": 0.5711694160289019,
+              "common_days": 243,
+              "common_rows": 12686,
+              "max_abs_spearman": 0.9702291586486095,
+              "mean_abs_spearman": 0.5731596560580927,
+              "mean_spearman": 0.5711694160289019
+            },
+            "2021": {
+              "abs_mean_spearman": 0.5471458294921706,
+              "common_days": 243,
+              "common_rows": 14283,
+              "max_abs_spearman": 0.8610023887197832,
+              "mean_abs_spearman": 0.5475787895947,
+              "mean_spearman": 0.5471458294921706
+            },
+            "2022": {
+              "abs_mean_spearman": 0.552704548214403,
+              "common_days": 242,
+              "common_rows": 12602,
+              "max_abs_spearman": 0.9586370038317829,
+              "mean_abs_spearman": 0.553631780627223,
+              "mean_spearman": 0.552704548214403
+            },
+            "2023": {
+              "abs_mean_spearman": 0.5653860533469786,
+              "common_days": 240,
+              "common_rows": 7323,
+              "max_abs_spearman": 0.9090909090909091,
+              "mean_abs_spearman": 0.5653860533469786,
+              "mean_spearman": 0.5653860533469786
+            }
+          },
+          "common_days": 1455,
+          "common_rows": 64366,
+          "first": "cd3ec38b57e47749cc285dafd907afed1acb6f744297d12aa2d14ad5138ddfd0",
+          "max_abs_spearman": 0.9702291586486095,
+          "mean_abs_spearman": 0.5372470564199104,
+          "mean_spearman": 0.5335405609034019,
+          "second": "ea32c91ed086ce7a058a3a84e259107e70a9456180e999a0f8012d298f24ae54"
+        }
+      ],
+      "status": "ESTIMATED"
+    },
+    "cross_batch_is_descriptive": true,
+    "daily_rule": "At least three pairs, average ties, exclude constant ranks, equal date weights",
+    "population": "Common mature tradable observations with finite values",
+    "reference_limit": 0.7,
+    "reference_statistic": "abs_mean_spearman",
+    "within_risk": {
+      "above_reference": 0,
+      "by_year": {
+        "2018": {
+          "above_reference": 0,
+          "estimable_pairs": 10,
+          "max_abs_mean_spearman": 0.6082232269850565,
+          "max_abs_spearman": 0.9340659340659341,
+          "mean_abs_mean_spearman": 0.32168849260077054,
+          "mean_of_mean_abs_spearman": 0.3702701747473047,
+          "pair_count": 10,
+          "status": "ESTIMATED"
+        },
+        "2019": {
+          "above_reference": 0,
+          "estimable_pairs": 10,
+          "max_abs_mean_spearman": 0.6221772525449832,
+          "max_abs_spearman": 0.9761904761904762,
+          "mean_abs_mean_spearman": 0.34161032453785856,
+          "mean_of_mean_abs_spearman": 0.37089866811121214,
+          "pair_count": 10,
+          "status": "ESTIMATED"
+        },
+        "2020": {
+          "above_reference": 1,
+          "estimable_pairs": 10,
+          "max_abs_mean_spearman": 0.7042697396571299,
+          "max_abs_spearman": 0.9387054675733839,
+          "mean_abs_mean_spearman": 0.38977420885760655,
+          "mean_of_mean_abs_spearman": 0.40935280254430595,
+          "pair_count": 10,
+          "status": "ESTIMATED"
+        },
+        "2021": {
+          "above_reference": 1,
+          "estimable_pairs": 10,
+          "max_abs_mean_spearman": 0.7095393707477574,
+          "max_abs_spearman": 0.9267728603797565,
+          "mean_abs_mean_spearman": 0.3871553881057388,
+          "mean_of_mean_abs_spearman": 0.40501796777954313,
+          "pair_count": 10,
+          "status": "ESTIMATED"
+        },
+        "2022": {
+          "above_reference": 0,
+          "estimable_pairs": 10,
+          "max_abs_mean_spearman": 0.6699096105400664,
+          "max_abs_spearman": 0.8810962392742597,
+          "mean_abs_mean_spearman": 0.3819783446698134,
+          "mean_of_mean_abs_spearman": 0.396260470905628,
+          "pair_count": 10,
+          "status": "ESTIMATED"
+        },
+        "2023": {
+          "above_reference": 0,
+          "estimable_pairs": 10,
+          "max_abs_mean_spearman": 0.6853118383588428,
+          "max_abs_spearman": 0.9474073233581815,
+          "mean_abs_mean_spearman": 0.4050893913517086,
+          "mean_of_mean_abs_spearman": 0.42372036941464525,
+          "pair_count": 10,
+          "status": "ESTIMATED"
+        }
+      },
+      "estimable_pairs": 10,
+      "max_abs_mean_spearman": 0.6588027338277072,
+      "max_abs_spearman": 0.9761904761904762,
+      "mean_abs_mean_spearman": 0.37111843868441413,
+      "mean_of_mean_abs_spearman": 0.3958453245980089,
+      "pair_count": 10,
+      "pairs": [
+        {
+          "abs_mean_spearman": 0.15023526007582588,
+          "by_year": {
+            "2018": {
+              "abs_mean_spearman": 0.1476762314066977,
+              "common_days": 243,
+              "common_rows": 7344,
+              "max_abs_spearman": 0.6691176470588235,
+              "mean_abs_spearman": 0.23081204230317068,
+              "mean_spearman": 0.1476762314066977
+            },
+            "2019": {
+              "abs_mean_spearman": 0.14908936215769103,
+              "common_days": 244,
+              "common_rows": 10150,
+              "max_abs_spearman": 0.6776135741652983,
+              "mean_abs_spearman": 0.20583789732768507,
+              "mean_spearman": 0.14908936215769103
+            },
+            "2020": {
+              "abs_mean_spearman": 0.14566010191501097,
+              "common_days": 243,
+              "common_rows": 12713,
+              "max_abs_spearman": 0.6808976464148878,
+              "mean_abs_spearman": 0.1950811274871508,
+              "mean_spearman": 0.14566010191501097
+            },
+            "2021": {
+              "abs_mean_spearman": 0.1268552537269013,
+              "common_days": 243,
+              "common_rows": 14331,
+              "max_abs_spearman": 0.5547842401500938,
+              "mean_abs_spearman": 0.17441922781444222,
+              "mean_spearman": 0.1268552537269013
+            },
+            "2022": {
+              "abs_mean_spearman": 0.1406436187040049,
+              "common_days": 242,
+              "common_rows": 12632,
+              "max_abs_spearman": 0.7181818181818181,
+              "mean_abs_spearman": 0.2093186772839775,
+              "mean_spearman": 0.1406436187040049
+            },
+            "2023": {
+              "abs_mean_spearman": 0.19196744860278606,
+              "common_days": 240,
+              "common_rows": 7342,
+              "max_abs_spearman": 0.8736263736263736,
+              "mean_abs_spearman": 0.24663834914586016,
+              "mean_spearman": 0.19196744860278606
+            }
+          },
+          "common_days": 1455,
+          "common_rows": 64512,
+          "first": "1798b2ebeffe605652563adb09785fb2e862fe35c9af6b24450cfbbfcbb148fb",
+          "max_abs_spearman": 0.8736263736263736,
+          "mean_abs_spearman": 0.21027400911590496,
+          "mean_spearman": 0.15023526007582588,
+          "second": "295ee00221cfbc70554fa2fc0eb96ca60a55f2357a74ea0f85df054327e37b31"
+        },
+        {
+          "abs_mean_spearman": 0.5788903405716882,
+          "by_year": {
+            "2018": {
+              "abs_mean_spearman": 0.6082232269850565,
+              "common_days": 243,
+              "common_rows": 7347,
+              "max_abs_spearman": 0.9340659340659341,
+              "mean_abs_spearman": 0.6120981674788739,
+              "mean_spearman": 0.6082232269850565
+            },
+            "2019": {
+              "abs_mean_spearman": 0.537115804885905,
+              "common_days": 244,
+              "common_rows": 10150,
+              "max_abs_spearman": 0.9153680508580901,
+              "mean_abs_spearman": 0.5433900710421514,
+              "mean_spearman": 0.537115804885905
+            },
+            "2020": {
+              "abs_mean_spearman": 0.5597798193359879,
+              "common_days": 243,
+              "common_rows": 12713,
+              "max_abs_spearman": 0.8519061583577713,
+              "mean_abs_spearman": 0.562108518028839,
+              "mean_spearman": 0.5597798193359879
+            },
+            "2021": {
+              "abs_mean_spearman": 0.5964804704877014,
+              "common_days": 243,
+              "common_rows": 14331,
+              "max_abs_spearman": 0.8527813171401434,
+              "mean_abs_spearman": 0.5964804704877014,
+              "mean_spearman": 0.5964804704877014
+            },
+            "2022": {
+              "abs_mean_spearman": 0.5900325297021549,
+              "common_days": 242,
+              "common_rows": 12634,
+              "max_abs_spearman": 0.8685496230971802,
+              "mean_abs_spearman": 0.5900325297021549,
+              "mean_spearman": 0.5900325297021549
+            },
+            "2023": {
+              "abs_mean_spearman": 0.5819659265299949,
+              "common_days": 240,
+              "common_rows": 7342,
+              "max_abs_spearman": 0.9090598290598291,
+              "mean_abs_spearman": 0.5819659265299949,
+              "mean_spearman": 0.5819659265299949
+            }
+          },
+          "common_days": 1455,
+          "common_rows": 64517,
+          "first": "1798b2ebeffe605652563adb09785fb2e862fe35c9af6b24450cfbbfcbb148fb",
+          "max_abs_spearman": 0.9340659340659341,
+          "mean_abs_spearman": 0.580978591612571,
+          "mean_spearman": 0.5788903405716882,
+          "second": "64a134c3dc9e440950f57f01e41dae2634023c4feae21daad0d685affb1d7982"
+        },
+        {
+          "abs_mean_spearman": 0.2054578562007165,
+          "by_year": {
+            "2018": {
+              "abs_mean_spearman": 0.08892248827847483,
+              "common_days": 243,
+              "common_rows": 7344,
+              "max_abs_spearman": 0.8424242424242424,
+              "mean_abs_spearman": 0.23109777257334985,
+              "mean_spearman": 0.08892248827847483
+            },
+            "2019": {
+              "abs_mean_spearman": 0.13590360156343148,
+              "common_days": 244,
+              "common_rows": 10150,
+              "max_abs_spearman": 0.706794425087108,
+              "mean_abs_spearman": 0.2213507413537049,
+              "mean_spearman": 0.13590360156343148
+            },
+            "2020": {
+              "abs_mean_spearman": 0.2424314276204445,
+              "common_days": 243,
+              "common_rows": 12713,
+              "max_abs_spearman": 0.7362637362637363,
+              "mean_abs_spearman": 0.2747523493086681,
+              "mean_spearman": 0.2424314276204445
+            },
+            "2021": {
+              "abs_mean_spearman": 0.2707457602295054,
+              "common_days": 243,
+              "common_rows": 14331,
+              "max_abs_spearman": 0.6880105401844532,
+              "mean_abs_spearman": 0.28427769196155306,
+              "mean_spearman": 0.2707457602295054
+            },
+            "2022": {
+              "abs_mean_spearman": 0.24126916034017398,
+              "common_days": 242,
+              "common_rows": 12632,
+              "max_abs_spearman": 0.7323376007586534,
+              "mean_abs_spearman": 0.263042975956689,
+              "mean_spearman": 0.24126916034017398
+            },
+            "2023": {
+              "abs_mean_spearman": 0.2545139328709832,
+              "common_days": 240,
+              "common_rows": 7342,
+              "max_abs_spearman": 0.795748987854251,
+              "mean_abs_spearman": 0.28803154503461925,
+              "mean_spearman": 0.2545139328709832
+            }
+          },
+          "common_days": 1455,
+          "common_rows": 64512,
+          "first": "1798b2ebeffe605652563adb09785fb2e862fe35c9af6b24450cfbbfcbb148fb",
+          "max_abs_spearman": 0.8424242424242424,
+          "mean_abs_spearman": 0.2603399385870235,
+          "mean_spearman": 0.2054578562007165,
+          "second": "c5647e975726ca26d37aae972394c7fa6d24148ff2e1a6db33252f546ff9360f"
+        },
+        {
+          "abs_mean_spearman": 0.48916851017630236,
+          "by_year": {
+            "2018": {
+              "abs_mean_spearman": 0.4556038943737587,
+              "common_days": 243,
+              "common_rows": 7344,
+              "max_abs_spearman": 0.8773109243697479,
+              "mean_abs_spearman": 0.4737840247055546,
+              "mean_spearman": 0.4556038943737587
+            },
+            "2019": {
+              "abs_mean_spearman": 0.43684143763510513,
+              "common_days": 244,
+              "common_rows": 10150,
+              "max_abs_spearman": 0.9079538924922889,
+              "mean_abs_spearman": 0.4513015844766586,
+              "mean_spearman": 0.43684143763510513
+            },
+            "2020": {
+              "abs_mean_spearman": 0.47974911894970235,
+              "common_days": 243,
+              "common_rows": 12713,
+              "max_abs_spearman": 0.8615491901088,
+              "mean_abs_spearman": 0.4851399964574989,
+              "mean_spearman": 0.47974911894970235
+            },
+            "2021": {
+              "abs_mean_spearman": 0.5311027893003926,
+              "common_days": 243,
+              "common_rows": 14331,
+              "max_abs_spearman": 0.8203659587283542,
+              "mean_abs_spearman": 0.531135189822689,
+              "mean_spearman": 0.5311027893003926
+            },
+            "2022": {
+              "abs_mean_spearman": 0.5135303652854203,
+              "common_days": 242,
+              "common_rows": 12632,
+              "max_abs_spearman": 0.8331535213708969,
+              "mean_abs_spearman": 0.5156263975953563,
+              "mean_spearman": 0.5135303652854203
+            },
+            "2023": {
+              "abs_mean_spearman": 0.5188656795286924,
+              "common_days": 240,
+              "common_rows": 7342,
+              "max_abs_spearman": 0.8720778538909563,
+              "mean_abs_spearman": 0.5188656795286924,
+              "mean_spearman": 0.5188656795286924
+            }
+          },
+          "common_days": 1455,
+          "common_rows": 64512,
+          "first": "1798b2ebeffe605652563adb09785fb2e862fe35c9af6b24450cfbbfcbb148fb",
+          "max_abs_spearman": 0.9079538924922889,
+          "mean_abs_spearman": 0.4958840729806203,
+          "mean_spearman": 0.48916851017630236,
+          "second": "ea32c91ed086ce7a058a3a84e259107e70a9456180e999a0f8012d298f24ae54"
+        },
+        {
+          "abs_mean_spearman": 0.18319541003186546,
+          "by_year": {
+            "2018": {
+              "abs_mean_spearman": 0.16870574427491047,
+              "common_days": 243,
+              "common_rows": 7344,
+              "max_abs_spearman": 0.8,
+              "mean_abs_spearman": 0.21841498195639963,
+              "mean_spearman": 0.16870574427491047
+            },
+            "2019": {
+              "abs_mean_spearman": 0.18500715063825984,
+              "common_days": 244,
+              "common_rows": 10150,
+              "max_abs_spearman": 0.7857142857142857,
+              "mean_abs_spearman": 0.22654075947212718,
+              "mean_spearman": 0.18500715063825984
+            },
+            "2020": {
+              "abs_mean_spearman": 0.18069384771863797,
+              "common_days": 243,
+              "common_rows": 12713,
+              "max_abs_spearman": 0.6894409937888198,
+              "mean_abs_spearman": 0.21829049200197223,
+              "mean_spearman": 0.18069384771863797
+            },
+            "2021": {
+              "abs_mean_spearman": 0.1362635067441746,
+              "common_days": 243,
+              "common_rows": 14331,
+              "max_abs_spearman": 0.6631100897351718,
+              "mean_abs_spearman": 0.18347975380039783,
+              "mean_spearman": 0.1362635067441746
+            },
+            "2022": {
+              "abs_mean_spearman": 0.1976816731373062,
+              "common_days": 242,
+              "common_rows": 12632,
+              "max_abs_spearman": 0.5030769230769231,
+              "mean_abs_spearman": 0.2123454267832103,
+              "mean_spearman": 0.1976816731373062
+            },
+            "2023": {
+              "abs_mean_spearman": 0.2314686622838916,
+              "common_days": 240,
+              "common_rows": 7342,
+              "max_abs_spearman": 0.8461538461538461,
+              "mean_abs_spearman": 0.26256713232854273,
+              "mean_spearman": 0.2314686622838916
+            }
+          },
+          "common_days": 1455,
+          "common_rows": 64512,
+          "first": "295ee00221cfbc70554fa2fc0eb96ca60a55f2357a74ea0f85df054327e37b31",
+          "max_abs_spearman": 0.8461538461538461,
+          "mean_abs_spearman": 0.2201956430906991,
+          "mean_spearman": 0.18319541003186546,
+          "second": "64a134c3dc9e440950f57f01e41dae2634023c4feae21daad0d685affb1d7982"
+        },
+        {
+          "abs_mean_spearman": 0.17576163685869006,
+          "by_year": {
+            "2018": {
+              "abs_mean_spearman": 0.13901302130204932,
+              "common_days": 243,
+              "common_rows": 7344,
+              "max_abs_spearman": 0.9,
+              "mean_abs_spearman": 0.23114403335541023,
+              "mean_spearman": 0.13901302130204932
+            },
+            "2019": {
+              "abs_mean_spearman": 0.15447625206887725,
+              "common_days": 244,
+              "common_rows": 10150,
+              "max_abs_spearman": 0.8197802197802198,
+              "mean_abs_spearman": 0.2094532489013211,
+              "mean_spearman": 0.15447625206887725
+            },
+            "2020": {
+              "abs_mean_spearman": 0.2015332744431205,
+              "common_days": 243,
+              "common_rows": 12713,
+              "max_abs_spearman": 0.7707509881422925,
+              "mean_abs_spearman": 0.23848413482302308,
+              "mean_spearman": 0.2015332744431205
+            },
+            "2021": {
+              "abs_mean_spearman": 0.16578048706224394,
+              "common_days": 243,
+              "common_rows": 14331,
+              "max_abs_spearman": 0.6200467562828755,
+              "mean_abs_spearman": 0.20138836882608793,
+              "mean_spearman": 0.16578048706224394
+            },
+            "2022": {
+              "abs_mean_spearman": 0.1826214390483562,
+              "common_days": 242,
+              "common_rows": 12632,
+              "max_abs_spearman": 0.6324675324675325,
+              "mean_abs_spearman": 0.20184279771326977,
+              "mean_spearman": 0.1826214390483562
+            },
+            "2023": {
+              "abs_mean_spearman": 0.21170491521951765,
+              "common_days": 240,
+              "common_rows": 7342,
+              "max_abs_spearman": 0.7468298109010011,
+              "mean_abs_spearman": 0.24956669521475602,
+              "mean_spearman": 0.21170491521951765
+            }
+          },
+          "common_days": 1455,
+          "common_rows": 64512,
+          "first": "295ee00221cfbc70554fa2fc0eb96ca60a55f2357a74ea0f85df054327e37b31",
+          "max_abs_spearman": 0.9,
+          "mean_abs_spearman": 0.22192823032451803,
+          "mean_spearman": 0.17576163685869006,
+          "second": "c5647e975726ca26d37aae972394c7fa6d24148ff2e1a6db33252f546ff9360f"
+        },
+        {
+          "abs_mean_spearman": 0.22012491715489663,
+          "by_year": {
+            "2018": {
+              "abs_mean_spearman": 0.23190810078559504,
+              "common_days": 243,
+              "common_rows": 7344,
+              "max_abs_spearman": 0.7636363636363637,
+              "mean_abs_spearman": 0.27566883906223616,
+              "mean_spearman": 0.23190810078559504
+            },
+            "2019": {
+              "abs_mean_spearman": 0.22285122608123514,
+              "common_days": 244,
+              "common_rows": 10150,
+              "max_abs_spearman": 0.789010989010989,
+              "mean_abs_spearman": 0.2488217607824421,
+              "mean_spearman": 0.22285122608123514
+            },
+            "2020": {
+              "abs_mean_spearman": 0.23133433061070152,
+              "common_days": 243,
+              "common_rows": 12713,
+              "max_abs_spearman": 0.6514035610330967,
+              "mean_abs_spearman": 0.2624819884826504,
+              "mean_spearman": 0.23133433061070152
+            },
+            "2021": {
+              "abs_mean_spearman": 0.17201530249192035,
+              "common_days": 243,
+              "common_rows": 14331,
+              "max_abs_spearman": 0.5484594831207993,
+              "mean_abs_spearman": 0.2066886640680117,
+              "mean_spearman": 0.17201530249192035
+            },
+            "2022": {
+              "abs_mean_spearman": 0.2141265545481893,
+              "common_days": 242,
+              "common_rows": 12632,
+              "max_abs_spearman": 0.614434831171455,
+              "mean_abs_spearman": 0.22745819970182715,
+              "mean_spearman": 0.2141265545481893
+            },
+            "2023": {
+              "abs_mean_spearman": 0.2488324990043945,
+              "common_days": 240,
+              "common_rows": 7342,
+              "max_abs_spearman": 0.8333333333333334,
+              "mean_abs_spearman": 0.27225981662348836,
+              "mean_spearman": 0.2488324990043945
+            }
+          },
+          "common_days": 1455,
+          "common_rows": 64512,
+          "first": "295ee00221cfbc70554fa2fc0eb96ca60a55f2357a74ea0f85df054327e37b31",
+          "max_abs_spearman": 0.8333333333333334,
+          "mean_abs_spearman": 0.24886305595211652,
+          "mean_spearman": 0.22012491715489663,
+          "second": "ea32c91ed086ce7a058a3a84e259107e70a9456180e999a0f8012d298f24ae54"
+        },
+        {
+          "abs_mean_spearman": 0.43869720726496886,
+          "by_year": {
+            "2018": {
+              "abs_mean_spearman": 0.2995057614047443,
+              "common_days": 243,
+              "common_rows": 7344,
+              "max_abs_spearman": 0.8649350649350649,
+              "mean_abs_spearman": 0.33701700701824155,
+              "mean_spearman": 0.2995057614047443
+            },
+            "2019": {
+              "abs_mean_spearman": 0.38075219499541857,
+              "common_days": 244,
+              "common_rows": 10150,
+              "max_abs_spearman": 0.8945054945054945,
+              "mean_abs_spearman": 0.38514734823022095,
+              "mean_spearman": 0.38075219499541857
+            },
+            "2020": {
+              "abs_mean_spearman": 0.4948393491285124,
+              "common_days": 243,
+              "common_rows": 12713,
+              "max_abs_spearman": 0.8826612903225807,
+              "mean_abs_spearman": 0.49546859999930914,
+              "mean_spearman": 0.4948393491285124
+            },
+            "2021": {
+              "abs_mean_spearman": 0.5065705443102365,
+              "common_days": 243,
+              "common_rows": 14331,
+              "max_abs_spearman": 0.8573080481036077,
+              "mean_abs_spearman": 0.5065705443102365,
+              "mean_spearman": 0.5065705443102365
+            },
+            "2022": {
+              "abs_mean_spearman": 0.45986764087644105,
+              "common_days": 242,
+              "common_rows": 12632,
+              "max_abs_spearman": 0.8203812316715543,
+              "mean_abs_spearman": 0.4629272392637078,
+              "mean_spearman": 0.45986764087644105
+            },
+            "2023": {
+              "abs_mean_spearman": 0.49162678238574986,
+              "common_days": 240,
+              "common_rows": 7342,
+              "max_abs_spearman": 0.8431372549019608,
+              "mean_abs_spearman": 0.49444839473733426,
+              "mean_spearman": 0.49162678238574986
+            }
+          },
+          "common_days": 1455,
+          "common_rows": 64512,
+          "first": "64a134c3dc9e440950f57f01e41dae2634023c4feae21daad0d685affb1d7982",
+          "max_abs_spearman": 0.8945054945054945,
+          "mean_abs_spearman": 0.4467784222540232,
+          "mean_spearman": 0.43869720726496886,
+          "second": "c5647e975726ca26d37aae972394c7fa6d24148ff2e1a6db33252f546ff9360f"
+        },
+        {
+          "abs_mean_spearman": 0.6588027338277072,
+          "by_year": {
+            "2018": {
+              "abs_mean_spearman": 0.5621322934696789,
+              "common_days": 243,
+              "common_rows": 7344,
+              "max_abs_spearman": 0.9030303030303031,
+              "mean_abs_spearman": 0.5680724116478475,
+              "mean_spearman": 0.5621322934696789
+            },
+            "2019": {
+              "abs_mean_spearman": 0.6221772525449832,
+              "common_days": 244,
+              "common_rows": 10150,
+              "max_abs_spearman": 0.9761904761904762,
+              "mean_abs_spearman": 0.6252543067181312,
+              "mean_spearman": 0.6221772525449832
+            },
+            "2020": {
+              "abs_mean_spearman": 0.7042697396571299,
+              "common_days": 243,
+              "common_rows": 12713,
+              "max_abs_spearman": 0.9281975705483088,
+              "mean_abs_spearman": 0.7042697396571299,
+              "mean_spearman": 0.7042697396571299
+            },
+            "2021": {
+              "abs_mean_spearman": 0.7095393707477574,
+              "common_days": 243,
+              "common_rows": 14331,
+              "max_abs_spearman": 0.9267728603797565,
+              "mean_abs_spearman": 0.7095393707477574,
+              "mean_spearman": 0.7095393707477574
+            },
+            "2022": {
+              "abs_mean_spearman": 0.6699096105400664,
+              "common_days": 242,
+              "common_rows": 12632,
+              "max_abs_spearman": 0.8810962392742597,
+              "mean_abs_spearman": 0.6699096105400664,
+              "mean_spearman": 0.6699096105400664
+            },
+            "2023": {
+              "abs_mean_spearman": 0.6853118383588428,
+              "common_days": 240,
+              "common_rows": 7342,
+              "max_abs_spearman": 0.9474073233581815,
+              "mean_abs_spearman": 0.6853118383588428,
+              "mean_spearman": 0.6853118383588428
+            }
+          },
+          "common_days": 1455,
+          "common_rows": 64512,
+          "first": "64a134c3dc9e440950f57f01e41dae2634023c4feae21daad0d685affb1d7982",
+          "max_abs_spearman": 0.9761904761904762,
+          "mean_abs_spearman": 0.6603108093847815,
+          "mean_spearman": 0.6588027338277072,
+          "second": "ea32c91ed086ce7a058a3a84e259107e70a9456180e999a0f8012d298f24ae54"
+        },
+        {
+          "abs_mean_spearman": 0.6108505146814802,
+          "by_year": {
+            "2018": {
+              "abs_mean_spearman": 0.5151941637267398,
+              "common_days": 243,
+              "common_rows": 7344,
+              "max_abs_spearman": 0.8866515569937294,
+              "mean_abs_spearman": 0.5245924673719636,
+              "mean_spearman": 0.5151941637267398
+            },
+            "2019": {
+              "abs_mean_spearman": 0.5918889628076788,
+              "common_days": 244,
+              "common_rows": 10150,
+              "max_abs_spearman": 0.9370629370629371,
+              "mean_abs_spearman": 0.5918889628076788,
+              "mean_spearman": 0.5918889628076788
+            },
+            "2020": {
+              "abs_mean_spearman": 0.6574510791968176,
+              "common_days": 243,
+              "common_rows": 12713,
+              "max_abs_spearman": 0.9387054675733839,
+              "mean_abs_spearman": 0.6574510791968176,
+              "mean_spearman": 0.6574510791968176
+            },
+            "2021": {
+              "abs_mean_spearman": 0.6562003959565544,
+              "common_days": 243,
+              "common_rows": 14331,
+              "max_abs_spearman": 0.8890173748330611,
+              "mean_abs_spearman": 0.6562003959565544,
+              "mean_spearman": 0.6562003959565544
+            },
+            "2022": {
+              "abs_mean_spearman": 0.610100854516021,
+              "common_days": 242,
+              "common_rows": 12632,
+              "max_abs_spearman": 0.8727272727272727,
+              "mean_abs_spearman": 0.610100854516021,
+              "mean_spearman": 0.610100854516021
+            },
+            "2023": {
+              "abs_mean_spearman": 0.6346362287322334,
+              "common_days": 240,
+              "common_rows": 7342,
+              "max_abs_spearman": 0.9339525283797729,
+              "mean_abs_spearman": 0.6375483166443213,
+              "mean_spearman": 0.6346362287322334
+            }
+          },
+          "common_days": 1455,
+          "common_rows": 64512,
+          "first": "c5647e975726ca26d37aae972394c7fa6d24148ff2e1a6db33252f546ff9360f",
+          "max_abs_spearman": 0.9387054675733839,
+          "mean_abs_spearman": 0.6129004726778312,
+          "mean_spearman": 0.6108505146814802,
+          "second": "ea32c91ed086ce7a058a3a84e259107e70a9456180e999a0f8012d298f24ae54"
+        }
+      ],
+      "status": "ESTIMATED"
+    },
+    "within_structure": {
+      "above_reference": 0,
+      "by_year": {
+        "2018": {
+          "above_reference": 0,
+          "estimable_pairs": 0,
+          "max_abs_mean_spearman": null,
+          "max_abs_spearman": null,
+          "mean_abs_mean_spearman": null,
+          "mean_of_mean_abs_spearman": null,
+          "pair_count": 0,
+          "status": "NOT_ESTIMABLE"
+        },
+        "2019": {
+          "above_reference": 0,
+          "estimable_pairs": 0,
+          "max_abs_mean_spearman": null,
+          "max_abs_spearman": null,
+          "mean_abs_mean_spearman": null,
+          "mean_of_mean_abs_spearman": null,
+          "pair_count": 0,
+          "status": "NOT_ESTIMABLE"
+        },
+        "2020": {
+          "above_reference": 0,
+          "estimable_pairs": 0,
+          "max_abs_mean_spearman": null,
+          "max_abs_spearman": null,
+          "mean_abs_mean_spearman": null,
+          "mean_of_mean_abs_spearman": null,
+          "pair_count": 0,
+          "status": "NOT_ESTIMABLE"
+        },
+        "2021": {
+          "above_reference": 0,
+          "estimable_pairs": 0,
+          "max_abs_mean_spearman": null,
+          "max_abs_spearman": null,
+          "mean_abs_mean_spearman": null,
+          "mean_of_mean_abs_spearman": null,
+          "pair_count": 0,
+          "status": "NOT_ESTIMABLE"
+        },
+        "2022": {
+          "above_reference": 0,
+          "estimable_pairs": 0,
+          "max_abs_mean_spearman": null,
+          "max_abs_spearman": null,
+          "mean_abs_mean_spearman": null,
+          "mean_of_mean_abs_spearman": null,
+          "pair_count": 0,
+          "status": "NOT_ESTIMABLE"
+        },
+        "2023": {
+          "above_reference": 0,
+          "estimable_pairs": 0,
+          "max_abs_mean_spearman": null,
+          "max_abs_spearman": null,
+          "mean_abs_mean_spearman": null,
+          "mean_of_mean_abs_spearman": null,
+          "pair_count": 0,
+          "status": "NOT_ESTIMABLE"
+        }
+      },
+      "estimable_pairs": 0,
+      "max_abs_mean_spearman": null,
+      "max_abs_spearman": null,
+      "mean_abs_mean_spearman": null,
+      "mean_of_mean_abs_spearman": null,
+      "pair_count": 0,
+      "pairs": [],
+      "status": "NOT_ESTIMABLE"
+    }
+  },
+  "development": [
+    "2018-01-01",
+    "2023-12-31"
+  ],
+  "eligible_days": 1455,
+  "eligible_rows": 64517,
+  "input_sha256": "2ab010f1045e5bc1fe58ef05cc8c9381ce9ddb9d00381328324b750004e04cfb",
+  "selection_changed": false
+}
