@@ -241,6 +241,10 @@ class Search:
             "dependency": "finite",
             "stock_scope": "instrument",
         }
+        if self.config.get("preset"):
+            # A literal one-column example was copied even for multi-input code.
+            # Let the existing binder infer fields from the allowed vocabulary.
+            example.pop("fields")
         if self.config.get("minimal_live_validation"):
             prompt += "\nPropose a new mechanism for this slot: " + json.dumps(label)
             if operation == "initial":
@@ -541,6 +545,9 @@ class Search:
                     )
                 try:
                     binding = contracts.identity(digest(trial), current["code"], task, current)
+                    template = dict(current)
+                    if self.config.get("preset"):
+                        template.pop("fields", None)
                     repair_prompt = contracts.slot_prompt(
                         task,
                         self.prompts.quality(
@@ -548,7 +555,7 @@ class Search:
                         ),
                         {
                             "slot_index": 0,
-                            "replacement": current
+                            "replacement": template
                             | {
                                 "code": "complete revised function",
                                 "mechanism": "revised rationale",

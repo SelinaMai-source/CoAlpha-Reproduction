@@ -1,5 +1,6 @@
 """Development-only, keyed Parquet input. No application-specific imports or data."""
 
+import ast
 import json
 import os
 import re
@@ -475,6 +476,40 @@ def _require_local_history(spec):
         raise ValueError("Presets require finite, per-instrument, close-time panel functions")
 
 
+def _check_declared_reads(spec):
+    """Report every missing literal name together, before allocating workers."""
+    tree = ast.parse(spec.code)
+    fn = next(node for node in tree.body if isinstance(node, ast.FunctionDef))
+    frame = fn.args.args[0].arg
+    used = set()
+    for node in ast.walk(fn):
+        if not (
+            isinstance(node, (ast.Attribute, ast.Subscript))
+            and isinstance(node.ctx, ast.Load)
+            and isinstance(node.value, ast.Name)
+            and node.value.id == frame
+        ):
+            continue
+        if isinstance(node, ast.Attribute):
+            if node.attr in BASE_FIELDS:
+                used.add(node.attr)
+            continue
+        key = node.slice
+        keys = key.elts if isinstance(key, (ast.List, ast.Tuple)) else [key]
+        used.update(
+            k.value for k in keys if isinstance(k, ast.Constant) and isinstance(k.value, str)
+        )
+    if used - set(BASE_FIELDS):
+        raise ValueError("A preset read a field outside the allowed base fields")
+    missing = used - set(spec.fields)
+    if missing:
+        raise ValueError(
+            "Undeclared input reads: "
+            + ", ".join(sorted(missing))
+            + ". Omit fields in the replacement. The framework infers them from source."
+        )
+
+
 class _EventSandbox:
     """Run the full temporal checks first. Keep only eligible rows for fitness and novelty."""
 
@@ -496,6 +531,7 @@ class _EventSandbox:
 
     def validate_values(self, spec, frame, **options):
         _require_local_history(spec)
+        _check_declared_reads(spec)
         values, stat = self.worker.validate_values(spec, frame, **options)
         selected = self._project(values)
         coverage = float(selected.value.notna().mean())
@@ -520,7 +556,12 @@ class PanelPrompts:
         if preset:
             self.system += " " + task.objective["meaning"] + " " + PRESETS[preset]
             self.extra += (
-                " The worker already provides one instrument in chronological order. "
+                " In proposals and replacements omit the fields array. The framework infers "
+                "inputs from literal column names. A previous proposal's input list may be wrong. "
+                "Read columns with df['column'] or df[['column1', 'column2']]. "
+                "For reviews flag any disagreement between the docstring, input units, "
+                "economic mechanism and actual computation. "
+                "The worker already provides one instrument in chronological order. "
                 "Use simple pandas Series arithmetic with fixed trailing windows of 1 to 120 "
                 "observations. Use literal, nonnegative lags and guard denominators. "
                 "No groupby, apply, centered windows, full-history ranks or future alignment. "

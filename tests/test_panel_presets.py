@@ -124,7 +124,8 @@ class MockProvider(PanelMock):
         if kwargs["json_mode"]:
             reply = json.loads(body.splitlines()[-1])["required_response"]
             for item in reply.get("factors", []):
-                item.update(fields=["volume"], code="def f(df):\n    return df['volume']")
+                assert "fields" not in item
+                item.update(code="def f(df):\n    return df['volume']")
             for item in reply.get("reviews", []):
                 item.update(verdict="PASS", reason="Test review")
             for item in reply.get("analyses", []):
@@ -246,3 +247,27 @@ def test_signal_cannot_remove_unsuccessful_years_from_denominator(function, loss
     assert result["evaluated_days_by_year"] == {
         str(y): (2 if y == 2023 else 0) for y in range(2018, 2024)
     }
+
+
+def test_multi_input_repair_never_silently_adds_fields(daily):
+    from coalpha.contracts import bind_proposals
+    from coalpha.panel_mining import _check_declared_reads
+
+    dev = load_panel(ROOT, daily[0], ROOT / "configs/left_tail_risk.json")
+    code = """def signal(x):
+    h=x[['open','close']].max(axis=1)
+    return (h - x.low) * x['volume']
+"""
+
+    def bind(code, **kw):
+        reply = json.dumps({"code": code, **kw})
+        return Factor.from_dict(bind_proposals(reply, dev.task, ["f"])["f"])
+
+    incomplete = bind(code, fields=["open"])
+    with pytest.raises(ValueError, match="Undeclared input reads: close, low, volume"):
+        _EventSandbox(Worker(), dev).validate_values(incomplete, dev.inputs)
+    inferred = bind(code)
+    assert set(inferred.fields) == {"open", "low", "volume", "close"}
+    _check_declared_reads(inferred)
+    with pytest.raises(ValueError, match="outside"):
+        _check_declared_reads(bind("def f(x): return x['forward_return']", fields=["open"]))
