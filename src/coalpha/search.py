@@ -85,15 +85,15 @@ class Search:
                 json_mode=structured and self.config.get("json_mode", False),
             )
         except Blocked as error:
-            if error.status != "API_RECONCILED_FAILED":
+            if error.status not in {"API_RECONCILED_FAILED", "API_RECEIPT_PENDING"}:
                 raise
-            # The ledger tombstone is final. Treat this logical reply as
+            # Billing stays separate. Treat this logical reply as
             # missing, never as a PASS and never as a fresh paid retry.
             freeze(
                 self.out / "unavailable" / f"{digest(identity)}.json",
-                {"status": error.status, "step": label, "task_hash": self.task_spec.hash},
+                {"status": "UNVERIFIED", "step": label, "task_hash": self.task_spec.hash},
             )
-            raise IncompleteResponse(error.reason) from error
+            raise IncompleteResponse("No verified reply for this slot") from error
         write(
             self.request_dir / f"{digest(identity)}.json",
             {

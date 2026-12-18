@@ -208,6 +208,18 @@ class Client:
         self.require_reconciled = False
         self.validation_scope = None
         self.attempt_limit = 20
+        self.defer_receipts = False
+        self._pending = set()
+        self._consecutive_missing = 0
+
+    def _unavailable(self, request):
+        if self.defer_receipts:
+            self._pending.add(request)
+            self._consecutive_missing += 1
+            if self._consecutive_missing >= 3:
+                self.defer_receipts = False
+                raise Blocked("API_RECONCILIATION_REQUIRED", "Three consecutive unverified replies") from None
+            raise Blocked("API_RECEIPT_PENDING", "No verified reply for this slot") from None
 
     def gateway_usage_hint(self):
         """Report third-party account hints without deciding whether chat can run."""
@@ -248,7 +260,8 @@ class Client:
         for attempt in range(3):
             request, content, meta = self.ledger.start(
                 self.role, request_key, reservation, cfg.concurrency, require_reconciled=self.require_reconciled,
-                validation_scope=self.validation_scope, attempt_limit=self.attempt_limit)
+                validation_scope=self.validation_scope, attempt_limit=self.attempt_limit,
+                pending_receipts=self._pending if self.defer_receipts else ())
             if request is None:
                 return content, meta | {"cached": True}
             start = time.monotonic()
@@ -275,6 +288,7 @@ class Client:
                 payload = {"text": text, "complete": bool(text.strip()) and reason == "stop"}
                 cost = _cost(cfg.pricing, count - cached, cached, output) if cfg.pricing is not None else None
                 self.ledger.finish(request, "done", cost, payload, **meta)
+                self._consecutive_missing = 0
                 return payload, meta
             except HTTPError as error:
                 gateway_class = classify_http_error(error)
@@ -298,6 +312,8 @@ class Client:
                                    0 if known_rejection else None, http_status=error.code,
                                    gateway_class=gateway_class,
                                    elapsed_seconds=time.monotonic() - start)
+                if 500 <= error.code < 600:
+                    self._unavailable(request)
                 raise Blocked("BLOCKED_MODEL" if error.code == 404 else "BLOCKED_API",
                               f"Chat endpoint returned HTTP {error.code} ({gateway_class})") from None
             except (TimeoutError, URLError) as error:
@@ -305,14 +321,17 @@ class Client:
                 status = "API_TIMEOUT_UNCERTAIN" if timeout else "API_TRANSPORT_UNCERTAIN"
                 self.ledger.finish(request, "unknown", None, transport_status=status,
                                    elapsed_seconds=time.monotonic() - start)
+                self._unavailable(request)
                 raise Blocked(status, "Transport ended before a verifiable provider receipt") from None
             except IncompleteReceipt as error:
                 self.ledger.finish(request, "unknown", None, transport_status="API_RECEIPT_INVALID",
                                    detail=str(error), elapsed_seconds=time.monotonic()-start)
+                self._unavailable(request)
                 raise Blocked("API_RECONCILIATION_REQUIRED","Unverified chat response: "+str(error)) from None
-            except (OSError, KeyError, ValueError, TypeError, AttributeError, IndexError):
-                self.ledger.finish(request, "unknown", None, transport_status="API_RECEIPT_INVALID",
+            except (OSError, KeyError, ValueError, TypeError, AttributeError, IndexError) as error:
+                self.ledger.finish(request, "unknown", None, transport_status="API_RECEIPT_INVALID", detail=type(error).__name__,
                                    elapsed_seconds=time.monotonic() - start)
+                self._unavailable(request)
                 raise Blocked("API_RECONCILIATION_REQUIRED", "No verifiable response or billing metadata") from None
         raise Blocked("BLOCKED_API", "Chat retries exhausted")
 
@@ -330,3 +349,16 @@ def classify_http_error(error):
     if "timeout" in details or "timed out" in details or "超时" in details:
         return "upstream_timeout"
     return "upstream_error" if error.code >= 500 else "request_rejected"
+
+def receipt_policy(client):
+    """Explicit per-process opt-in for a capped, unlimited-price exploratory run."""
+    if os.getenv("COALPHA_DEFER_RECEIPTS") != "1":
+        return "halt"
+    if (not client.require_reconciled or not client.ledger.unlimited
+            or not 1 <= client.attempt_limit <= 300
+            or not (client.validation_scope or "").startswith(("formal:panel:", "formal:gf_light:"))):
+        raise ValueError("Deferred receipts require a bounded exploratory search with unlimited monetary authorization")
+    if client.ledger.uncertainty():
+        raise Blocked("API_RECONCILIATION_REQUIRED", "Resolve existing uncertainty before a fresh live session")
+    client.defer_receipts = True
+    return "retain_unknown_skip_slot"

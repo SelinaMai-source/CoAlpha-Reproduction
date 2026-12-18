@@ -1,0 +1,13 @@
+{
+  "date": "2026-12-18",
+  "previous_run": "gf-light-live-full-001",
+  "prior_attempts": 2,
+  "prior_result": "One verified guide, then a generation request without a usable receipt. No candidate or performance observed.",
+  "continuation": "gf-light-live-full-002",
+  "remaining_attempts": 298,
+  "combined_cap": 300,
+  "reason": "A second transport lost its receipt close to 62 seconds despite streaming. Intermittent HTTP 500 also affected model and usage queries. No client-side timeout cause established.",
+  "scope": "Both event searches and this continuation use the same bounded receipt policy. The two event searches retain their original caps. All thresholds, seed, model, data and review requirements are unchanged.",
+  "policy": "Only when monetary authorization is unlimited and an attempt cap is active. Keep unknown records, including possible charges. Never retry a missing key or score an absent response. Permit independent slots only in the same running client. Stop after three consecutive missing replies. Require reconciliation before a fresh session, after at least 30 minutes. Log every failure.",
+  "interpretation": "A completed schedule with missing replies can be underfilled. Report coverage separately from completion and exclude partial pools."
+}

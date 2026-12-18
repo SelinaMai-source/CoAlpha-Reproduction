@@ -15,7 +15,7 @@ from .contracts import TaskSpec, bind_run, framework_identity, identity
 from .data import KEYS, MEMBER_SCOPE
 from .factor import Factor, Sandbox
 from .fitness import EVENT_METRICS, signed
-from .llm import settings
+from .llm import receipt_policy, settings
 from .prompts import CONTRACT_VERSION
 from .search import Search, paper_fitness
 from .state import Blocked, digest, file_hash, freeze, read
@@ -627,6 +627,7 @@ def mine_panel(
     client.validation_scope = f"formal:panel:{run_id}"
     client.attempt_limit = cfg["max_transport_attempts"]
     cfg.update(
+        receipt_policy=receipt_policy(client),
         stream=getattr(client.config, "stream", False),
         model=client.config.model,
         generation_max_tokens=min(4096, client.config.generation_max_tokens),

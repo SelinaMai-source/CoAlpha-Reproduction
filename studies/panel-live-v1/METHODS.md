@@ -57,3 +57,7 @@ python scripts/audit_live.py --paper example-small --paper example-full --panel 
 ~~~
 
 Only an offline caller can invoke `iter_frozen_values` with unlabelled data after selection. It validates identities, the final pool and orientations. Check the entire overlapping history against the development export before releasing any values. Each export has exactly three columns, `date`, `instrument_id` and `value`. The manifest contains the export ID and file SHA-256. No inference request, retraining or reselection is part of replay.
+
+### Receipt handling
+
+The normal default halts on uncertain billing. The [technical continuation](transport-recovery.json) explicitly opted into `COALPHA_DEFER_RECEIPTS=1` for bounded exploratory searches with unlimited monetary authorization. A lost transport consumes an attempt and leaves an unknown billing entry. The client records the missing reply and may continue to other slots within this one live process. Same-key retries are refused. After three consecutive unverified replies the process stops. A new session still requires review of existing uncertain entries. Aged records were reconciled after 30 minutes. Archiving a failed transport makes no assertion about whether it was charged.

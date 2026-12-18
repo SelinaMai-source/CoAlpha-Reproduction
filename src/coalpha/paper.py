@@ -15,7 +15,7 @@ from .data import KEYS, MEMBER_SCOPE, OHLCV, paper_panel
 from .deep import DEEP_MODELS, WINDOW, DeepRegressor
 from .factor import Factor, Sandbox
 from .fitness import metrics
-from .llm import reference_settings, settings
+from .llm import receipt_policy, reference_settings, settings
 from .prompts import CONTRACT_VERSION, Prompts
 from .search import Search, paper_fitness
 from .snapshot import prefix_identity, provider_identity, require_prefix
@@ -314,6 +314,8 @@ def search_paper(root, profile, dataset, horizon, run_id, tuning=None, *, parent
                     "max_transport_attempts": client.attempt_limit,
                     "strict_scale": not validation and profile!="gf_light", "saturate_schedule": not validation and config.get("saturate_schedule",True),
                     "format_corrections": 1}
+    if profile == "gf_light" and not validation:
+        cfg["receipt_policy"] = receipt_policy(client)
     task = paper_task(profile, horizon)
     input_hashes = {k: manifest[k] for k in ("development_sha256", "development_calendar_sha256")}
     input_hashes["prefix"] = prefix_identity(data.inputs,days,spec["train"][1])

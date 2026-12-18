@@ -1,0 +1,24 @@
+[
+  {
+    "run": "gf-light-live-probe-002",
+    "panel": false,
+    "label": [
+      "initial",
+      "stability",
+      "batch",
+      1
+    ],
+    "requested_count": 1,
+    "state": "NOT_RETURNED"
+  },
+  {
+    "run": "gf-light-live-full-001",
+    "panel": false,
+    "label": [
+      "initial",
+      "stability"
+    ],
+    "requested_count": 3,
+    "state": "NOT_RETURNED"
+  }
+]

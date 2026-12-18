@@ -133,7 +133,7 @@ class Ledger:
                 "amount_cny": None if cost is None else cost / 1_000_000}
 
     def start(self, bucket, key, amount, concurrency, max_attempts=3, *, require_reconciled=False,
-              validation_scope=None, attempt_limit=20):
+              validation_scope=None, attempt_limit=20, pending_receipts=()):
         with self.transaction() as conn:
             attempts = list(conn.execute(
                 "SELECT state,content,metadata FROM requests WHERE key=? ORDER BY id DESC", (key,)
@@ -167,11 +167,19 @@ class Ledger:
                 raise Blocked("API_CONCURRENCY", "All configured request slots are reserved")
             isolated = bool(self.unlimited and validation_scope and attempt_limit <= 20
                             and not validation_scope.startswith("formal:"))
-            if require_reconciled and conn.execute("""
-                    SELECT 1 FROM requests WHERE state='unknown'
-                    AND (?=0 OR json_extract(metadata,'$.validation_scope')=?) LIMIT 1""",
-                    (int(isolated), validation_scope)).fetchone():
-                raise Blocked("API_RECONCILIATION_REQUIRED", "Reconcile pending gateway requests before further paid calls")
+            if require_reconciled:
+                # A live client may witness an incomplete transport during this process.
+                # Keep the original unknown state, amount and key. Only a different key
+                # in the same bounded scope can proceed. Restarting loses this allowance.
+                local = (self.unlimited and 1 <= attempt_limit <= 300 and validation_scope
+                         and validation_scope.startswith(("formal:gf_light:", "formal:panel:")))
+                uncertain = conn.execute("""
+                    SELECT id,json_extract(metadata,'$.validation_scope') FROM requests WHERE state='unknown'
+                    AND (?=0 OR json_extract(metadata,'$.validation_scope')=?)""",
+                    (int(isolated), validation_scope))
+                for idx, scope in uncertain:
+                    if not (local and scope == validation_scope and idx in pending_receipts):
+                        raise Blocked("API_RECONCILIATION_REQUIRED", "Reconcile pending gateway requests before further paid calls")
             if validation_scope and conn.execute("SELECT COUNT(*) FROM requests WHERE json_extract(metadata,'$.validation_scope')=?",
                                                  (validation_scope,)).fetchone()[0] >= attempt_limit:
                 status = "LIVE_REQUEST_LIMIT" if attempt_limit == 20 else "FORMAL_REQUEST_LIMIT"
