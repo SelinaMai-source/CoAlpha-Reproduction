@@ -188,6 +188,14 @@ def load_panel(root, inputs, schema, *, max_attempts=None, no_review=False):
     elif cfg["use_mi"] and "floors" not in info:
         cfg["floors"] = [line + [0.02] for line in cfg["floors"]]
     n = 4 + int(cfg["use_mi"])
+    if mode == "topk_event" and tail is None:
+        # Preserve the first four slots of existing panel contracts.
+        if isinstance(cfg["floors"], list):
+            cfg["floors"] = [
+                row + [0.5, 0.5] if isinstance(row, list) and len(row) == 4 else row
+                for row in cfg["floors"]
+            ]
+        n = len(EVENT_METRICS)
     if (
         not isinstance(cfg["floors"], list)
         or len(cfg["floors"]) != 2
@@ -356,7 +364,27 @@ def _year_coverage(labels, k, evaluated_days):
     }
 
 
-def event_fitness(values, labels, k):
+def _head_pairs(frame):
+    """Equal date weights. Skip tied outcomes, award half for a score tie."""
+    ordered = frame.sort_values(
+        ["date", "oriented", "instrument_id"], ascending=[True, False, True]
+    )
+    head = ordered.groupby("date", sort=False).head(5)
+    group = head.groupby("date", sort=False)
+    wins = pd.Series(0.0, index=head.index)
+    pairs = pd.Series(0, index=head.index)
+    for i in range(1, 5):
+        diff = head.target - group.target.shift(-i)
+        valid = diff.notna() & diff.ne(0)
+        tied = head.oriented.eq(group.oriented.shift(-i))
+        pairs += valid.astype(int)
+        wins += np.where(valid & tied, 0.5, (valid & diff.gt(0)).astype(float))
+    totals = pairs.groupby(head.date).sum()
+    rates = wins.groupby(head.date).sum().div(totals.replace(0, np.nan)).dropna()
+    return rates, int(totals.sum())
+
+
+def event_fitness(values, labels, k, *, direction=None):
     """Orient on development ranks, then compare top-k gain with the best attainable ranking."""
     _positive(k, "k")
     z = values.merge(labels, on=KEYS, validate="one_to_one").dropna(subset=["value", "target"])
@@ -369,7 +397,25 @@ def event_fitness(values, labels, k):
     if z.empty:
         raise ValueError("No evaluable event dates")
     base = signed(z[KEYS + ["value"]], z[KEYS + ["target"]], use_mi=False)
+    if direction is not None:
+        if type(direction) is not int or direction not in (-1, 1):
+            raise ValueError("Expected a fixed training direction of -1 or 1")
+        base["direction"] = direction
+        base["score"]["rank_ic"] = base["original"]["rank_ic"] * direction
     z["oriented"] = z.value * base["direction"]
+    hit, count = _head_pairs(z)
+    ranks = z.groupby("date")[["oriented", "target"]].rank()
+    centered = ranks - ranks.groupby(z.date).transform("mean")
+    cov = (centered.oriented * centered.target).groupby(z.date).sum()
+    ss = centered.pow(2).groupby(z.date).sum()
+    daily = cov / np.sqrt(ss.oriented * ss.target)
+    annual_ic = daily.groupby(daily.index.year).mean()
+    base["annual_rank_ic"] = {str(y): float(v) for y, v in annual_ic.items()}
+    base["head_pairs"] = count
+    base["head_days"] = len(hit)
+    base["annual_head_accuracy"] = {
+        str(y): float(v) for y, v in hit.groupby(hit.index.year).mean().items()
+    }
     g = z.groupby("date")
     z["gain"] = z.target - g.target.transform("min")
 
@@ -387,6 +433,8 @@ def event_fitness(values, labels, k):
     base.update(coverage)
     base["score"] = {
         "topk_net_return": average,
+        "head_pair_accuracy": float(hit.mean()) if len(hit) else None,
+        "annual_rank_sign_rate": float((annual_ic > 0).sum() / coverage["eligible_years"]),
         "ndcg_at_k": float((chosen.dcg / ideal.dcg).mean()),
         "rank_ic": base["score"]["rank_ic"],
         "annual_sign_rate": float(

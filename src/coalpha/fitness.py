@@ -14,7 +14,7 @@ def ratio(values):
     )
 
 
-EVENT_METRICS = ("topk_net_return", "ndcg_at_k", "rank_ic", "annual_sign_rate")
+EVENT_METRICS = ("topk_net_return", "ndcg_at_k", "rank_ic", "annual_sign_rate", "head_pair_accuracy", "annual_rank_sign_rate")
 
 
 def metric_names(config):

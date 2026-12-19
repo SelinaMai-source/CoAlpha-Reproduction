@@ -11,7 +11,7 @@ from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 from .stream import IncompleteReceipt, chat_response
-from .state import Blocked, Ledger, atomic, digest
+from .state import Blocked, Ledger, atomic, deferred_limit, digest
 
 KEYS = ("DEEPSEEK_API_KEY", "DEEPSEEK_BASE_URL", "DEEPSEEK_MODEL")
 SOURCES = (*KEYS, "DEEPSEEK_TIMEOUT", "DEEPSEEK_CONCURRENCY", "DEEPSEEK_INPUT_CNY_PER_M",
@@ -355,7 +355,7 @@ def receipt_policy(client):
     if os.getenv("COALPHA_DEFER_RECEIPTS") != "1":
         return "halt"
     if (not client.require_reconciled or not client.ledger.unlimited
-            or not 1 <= client.attempt_limit <= 300
+            or not 1 <= client.attempt_limit <= deferred_limit(client.validation_scope)
             or not (client.validation_scope or "").startswith(("formal:panel:", "formal:gf_light:"))):
         raise ValueError("Deferred receipts require a bounded exploratory search with unlimited monetary authorization")
     if client.ledger.uncertainty():

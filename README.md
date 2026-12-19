@@ -9,6 +9,8 @@ An independent implementation of CogAlpha, a framework that uses language models
 
 [Full-market daily factor library](studies/full_market/README.md) · A seven-level live search with a development-only freeze and exact causal replay.
 
+[Intraday event study](studies/intraday/README.md) · Minute aggregates, top-five pair accuracy, independent validation and read-only replay.
+
 ## Run the offline example
 
 Use Python 3.13 and the [pinned TA-Lib setup](.github/workflows/engineering.yml). No credentials, inference or market data are required for the example.

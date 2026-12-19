@@ -74,6 +74,11 @@ def lock(path, *, wait=False):
         yield
 
 
+def deferred_limit(scope):
+    """Only the registered minute study has a larger transport budget."""
+    return 400 if scope == "formal:panel:intraday-01" else 300
+
+
 class Ledger:
     """Record each attempt and enforce shared caps when monetary limits are enabled."""
 
@@ -171,7 +176,7 @@ class Ledger:
                 # A live client may witness an incomplete transport during this process.
                 # Keep the original unknown state, amount and key. Only a different key
                 # in the same bounded scope can proceed. Restarting loses this allowance.
-                local = (self.unlimited and 1 <= attempt_limit <= 300 and validation_scope
+                local = (self.unlimited and 1 <= attempt_limit <= deferred_limit(validation_scope) and validation_scope
                          and validation_scope.startswith(("formal:gf_light:", "formal:panel:")))
                 uncertain = conn.execute("""
                     SELECT id,json_extract(metadata,'$.validation_scope') FROM requests WHERE state='unknown'

@@ -7,7 +7,7 @@ name = "coalpha-reproduction"
 version = "0.1.0"
 description = "Auditable CogAlpha factor mining and paper reproduction"
 requires-python = ">=3.10"
-dependencies = ["numpy", "pandas", "pyarrow", "scipy", "scikit-learn", "lightgbm", "TA-Lib"]
+dependencies = ["numpy", "pandas", "pyarrow", "scipy", "scikit-learn", "lightgbm", "TA-Lib", "duckdb>=1.2"]
 
 [project.scripts]
 coalpha = "coalpha.cli:main"
