@@ -189,7 +189,7 @@ def test_quality_order_and_incomplete_review_do_not_trigger_code_repair(tmp_path
 
     events = []
     panel, _ = stock_data()
-    spec = {"code": "def signal(df):\n    return df.close", "mechanism": "close", "fields": ["close"], "window": 1}
+    spec = {"code": "def signal(df):\n    return df.close", "mechanism": "close", "expected_sign": 1, "fields": ["close"], "window": 1}
 
     class LocalRunner:
         def validate_values(self, factor, frame, *, enforce_window):
@@ -212,7 +212,7 @@ def test_quality_order_and_incomplete_review_do_not_trigger_code_repair(tmp_path
     prompt = prompts.generate("market_cycle", 1)
     assert 'JSON object with a "factors" array' in prompt
     assert "Output format specification" not in prompt
-    search = Search(tmp_path, ReviewClient(), prompts, LocalRunner(), {"stock": panel}, lambda *_: {},
+    search = Search(tmp_path, ReviewClient(), prompts, LocalRunner(), {"stock": panel}, lambda *_: {"original": {"rank_ic": 1.0}, "direction": 1},
                     {"run_identity": "one", "json_mode": True, "model": "fixture"}, task_spec=paper_task("paper_reference", 10))
     row = search.check(["test", 0], spec, "market_cycle", (), "initial", {})
     assert events == (["local", "code_quality_agent", "judge_agent"] if complete else ["local", "code_quality_agent"])

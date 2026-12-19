@@ -94,7 +94,7 @@ def test_repair_mechanism_rechecks_both_roles_and_rejects_stale_hash(tmp_path):
                 verdict="FLAG" if step=="judge_agent" and "correct close observable rationale" not in prompt else "PASS"
                 payload={"reviews":[dict(row,verdict=verdict) for row in schema["reviews"]]}
             return {"text":json.dumps(payload),"complete":True}, {"model":"fixture","response_id":str(len(self.calls))}
-    proposal={"code":"def f(df):\n    return df.close", "fields":["close"],"window":1,"mechanism":"incorrect"}
+    proposal={"code":"def f(df):\n    return df.close", "fields":["close"],"window":1,"mechanism":"incorrect","expected_sign":1}
     client=RepairClient()
     runner=make_search(tmp_path,2,client)
     row=runner.check(["origin"],proposal,"creative",(),"initial",{})

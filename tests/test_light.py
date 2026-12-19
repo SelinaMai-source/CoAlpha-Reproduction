@@ -103,6 +103,7 @@ class ControlledClient:
                 row.update(
                     code="def signal(df):\n    return " + expr,
                     fields=fields,
+                    expected_sign=-1 if expr.startswith("-") else 1,
                     mechanism="Generated from an offline test distribution",
                 )
             raw = json.dumps(out)

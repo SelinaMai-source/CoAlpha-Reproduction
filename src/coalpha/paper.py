@@ -16,7 +16,7 @@ from .deep import DEEP_MODELS, WINDOW, DeepRegressor
 from .factor import Factor, Sandbox
 from .fitness import metrics
 from .llm import receipt_policy, reference_settings, settings
-from .prompts import CONTRACT_VERSION, Prompts
+from .prompts import contract_version, Prompts
 from .search import Search, paper_fitness
 from .snapshot import prefix_identity, provider_identity, require_prefix
 from .state import Blocked, atomic, digest, file_hash, freeze, lock, read, write
@@ -280,7 +280,9 @@ def search_paper(root, profile, dataset, horizon, run_id, tuning=None, *, parent
         "hierarchy": True, "evolution": True, "adaptive": True, "diversified": True,
     }
     spec = dataset_spec(root, dataset)
-    config = base | (tuning or {})
+    config = {"enforce_expected_sign": True} | base | (tuning or {})
+    if type(config["enforce_expected_sign"]) is not bool:
+        raise ValueError("enforce_expected_sign must be boolean")
     if not 1<=config["max_transport_attempts"]<=base["max_transport_attempts"]:
         raise ValueError("Attempt cap outside the configured budget")
     if profile!="gf_light" and not config.get("enable_llm_review",True):
@@ -307,7 +309,7 @@ def search_paper(root, profile, dataset, horizon, run_id, tuning=None, *, parent
     if profile == "paper_reference" and not manifest.get("exact_source_asserted"):
         raise Blocked("BLOCKED_DATA", "Reference profile requires verified original data provenance")
     cfg = config | {"dataset": dataset, "horizon": horizon, "model": client.config.model,
-                    "prompt_contract": CONTRACT_VERSION, "json_mode": profile in ("deepseek_reproduction","gf_light") or config.get("json_mode",False),
+                    "prompt_contract": contract_version(config["enforce_expected_sign"]), "json_mode": profile in ("deepseek_reproduction","gf_light") or config.get("json_mode",False),
                     "generation_max_tokens": min(config["generation_max_tokens"], client.config.generation_max_tokens),
                     "generation_batch_size": min(config["generation_batch_size"], client.config.generation_batch_size),
                     "reasoning_effort": client.config.reasoning_effort, "stream":getattr(client.config,"stream",False), "minimal_live_validation": validation,
@@ -572,7 +574,7 @@ def _run_matrix(root, profile, experiment, run_id, parent_run_id, rows):
                         "hierarchy": True, "evolution": True, "adaptive": True, "diversified": True,
                     }
                     search_settings = defaults | tuning | request_settings
-                    identity = digest([dataset, horizon, search_settings, CONTRACT_VERSION, framework_identity(root)])[:20]
+                    identity = digest([dataset, horizon, search_settings, contract_version(search_settings.get("enforce_expected_sign", True)), framework_identity(root)])[:20]
                     search_id = f"{run_id[:64]}-search-{identity}"
                     _, status = search_paper(root, profile, dataset, horizon, search_id, tuning, parent_run_id=parent_run_id)
                     if status != "COMPLETE":

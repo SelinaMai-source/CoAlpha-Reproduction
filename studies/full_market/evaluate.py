@@ -1,7 +1,7 @@
 """Run one reviewed instrument formula in the numeric sandbox.
 
 The returned correlations and exported values are always in the original sign.
-Only the 5-session training RankIC determines the reported direction. Pass a
+New searches require a declared sign consistent with raw five-session training RankIC. Pass a
 separate output directory for each search and each replay. Replays accept only
 unlabelled market inputs and do not score, orient or select the factor.
 """
@@ -20,6 +20,7 @@ import pyarrow.parquet as pq
 from coalpha.contracts import definition_hash, source_hash
 from coalpha.data import KEYS, MEMBER_SCOPE
 from coalpha.factor import Factor, Sandbox
+from coalpha.fitness import expected_sign_status
 from coalpha.state import digest, file_hash
 from scipy.stats import rankdata
 from studies.full_market.panel import END, HORIZONS, INPUTS, REPLAY_END, SPLIT, START
@@ -236,7 +237,7 @@ def _stats(values, target, trade, days, offsets, horizon):
     }
 
 
-def _scores(values, trade, targets):
+def _scores(values, trade, targets, *, expected_sign=None, enforce_expected_sign=False):
     dates = values.date.to_numpy()
     offsets = np.r_[0, np.flatnonzero(dates[1:] != dates[:-1]) + 1, len(dates)]
     days = dates[offsets[:-1]]
@@ -256,7 +257,22 @@ def _scores(values, trade, targets):
             )
             for h in HORIZONS
         }
+    return orient(summary, expected_sign, enforce_expected_sign=enforce_expected_sign)
+
+
+def orient(summary, expected_sign, *, enforce_expected_sign=True):
+    """Record a rejected declaration without assigning a usable orientation."""
     primary = summary["train"]["target_5"]["rank_ic"]
+    if enforce_expected_sign or expected_sign is not None:
+        issue = expected_sign_status(expected_sign, primary)
+        return {
+            **summary,
+            "primary": "target_5",
+            "expected_sign": expected_sign,
+            "direction": None if issue else expected_sign,
+            "sign_status": issue or "PASS",
+        }
+    # Legacy archived inputs predate signed proposals.
     return {
         **summary,
         "primary": "target_5",
@@ -285,7 +301,9 @@ def _publish(values, out, key):
     return checksum
 
 
-def run(panel_path: Path, row: dict, out: Path, replay=False) -> dict:
+def run(
+    panel_path: Path, row: dict, out: Path, replay=False, *, enforce_expected_sign=False
+) -> dict:
     """Evaluate a Search trial. Persist only raw values in canonical date/ID order."""
     _require(type(replay) is bool, "Expected boolean replay")
     spec, function = _reviewed(row)
@@ -309,7 +327,15 @@ def run(panel_path: Path, row: dict, out: Path, replay=False) -> dict:
         "replay": replay,
     }
     if not replay:
-        report.update(_scores(values, trade, targets))
+        report.update(
+            _scores(
+                values,
+                trade,
+                targets,
+                expected_sign=row.get("expected_sign"),
+                enforce_expected_sign=enforce_expected_sign,
+            )
+        )
     after = path.stat()
     _require(
         (before.st_ino, before.st_size, before.st_mtime_ns)

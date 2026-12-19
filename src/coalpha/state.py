@@ -76,7 +76,7 @@ def lock(path, *, wait=False):
 
 def deferred_limit(scope):
     """Only the registered minute study has a larger transport budget."""
-    return 400 if scope == "formal:panel:intraday-01" else 300
+    return 400 if scope in ("formal:panel:intraday-01", "formal:panel:intraday-02") else 300
 
 
 class Ledger:

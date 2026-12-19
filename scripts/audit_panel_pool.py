@@ -11,6 +11,7 @@ import pandas as pd
 from coalpha.contracts import TaskSpec, identity
 from coalpha.data import KEYS
 from coalpha.factor import Factor
+from coalpha.fitness import sign_audit
 from coalpha.panel_mining import (
     _export_id,
     destination,
@@ -105,7 +106,13 @@ def _receipt(folder, row, bound, task):
     """Match each direction and formula to the immutable local trial, without executing it."""
     key = row["factor_id"]
     name = row["export_id"]
-    spec = Factor.from_dict(row)
+    strict = bound["config"].get("enforce_expected_sign", False)
+    _require(type(strict) is bool, "Invalid sign policy in frozen run")
+    spec = Factor.from_dict(row, enforce_expected_sign=strict)
+    _require(
+        not strict or sign_audit(spec.expected_sign, row) is None,
+        "Frozen orientation contradicts the declared training sign",
+    )
     spec.validate(task.fields)
     binding = identity(key, spec.code, task, spec.registered())
     _require(
@@ -180,10 +187,13 @@ def _verify_score(preset, row, selected, labels, cfg):
     # A replay must recover the original orientation as well as the realized
     # metrics. Never replace the published vector with the diagnostic result.
     raw = selected.assign(value=selected.value * row["direction"])
+    strict = cfg.get("enforce_expected_sign", False)
+    options = {"enforce_expected_sign": strict, "expected_sign": row.get("expected_sign")}
     if preset == RISK:
-        measured = tail_fitness(raw, labels, cfg["k"], cfg["tail_threshold"])
+        measured = tail_fitness(raw, labels, cfg["k"], cfg["tail_threshold"], **options)
     else:
-        measured = event_fitness(raw, labels, cfg["k"])
+        measured = event_fitness(raw, labels, cfg["k"], **options)
+    _require("status" not in measured, "Frozen score or orientation mismatch")
     checked = {k: v for k, v in measured.items() if k != "original"}
 
     def same(a, b):
@@ -203,6 +213,14 @@ def _verify_score(preset, row, selected, labels, cfg):
         all(same(v, row.get(k)) for k, v in checked.items()),
         "Frozen score or orientation mismatch",
     )
+    if strict:
+        # A safety ranking and the underlying return ranking can disagree.
+        metric = "return_rank_ic" if preset == RISK else "rank_ic"
+        _require(
+            same(measured["original"][metric], row["original"].get(metric)),
+            "Frozen raw return RankIC mismatch",
+        )
+        checked["expected_sign"] = row["expected_sign"]
     return checked
 
 

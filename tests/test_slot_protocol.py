@@ -15,7 +15,7 @@ from test_review_and_cycles import make_search, FakeClient
 
 TASK = paper_task("deepseek_reproduction", 10)
 CODE = "def f(df):\n    return df.close"
-PROP = dict(code=CODE, fields=["close"], mechanism="fixture", window=1)
+PROP = dict(code=CODE, fields=["close"], mechanism="fixture", window=1, expected_sign=1)
 
 
 def test_generation_formats_and_binding():

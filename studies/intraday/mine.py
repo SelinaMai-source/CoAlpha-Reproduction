@@ -45,7 +45,7 @@ AGENTS = tuple(
         "herding",
     }
 )
-BASE = "open high low close volume amount turnover".split()
+BASE = ["open", "high", "low", "close", "volume", "amount", "turnover"]
 UNITS = {k: "CNY/share" for k in ["open", "high", "low", "close", "intraday_vwap"]}
 UNITS.update(
     {
@@ -112,11 +112,25 @@ PLAN = {
 }
 
 
+# The published plan and its task hash are the immutable legacy protocol.
+# Only the independently scoped signed protocol can create new proposals.
+SIGNED_WORK = WORK / "signed-v1"
+SIGNED_HERE = HERE / "signed-v1"
+SIGNED_SCOPE = SCOPE.removesuffix("-01") + "-02"
+SIGNED_PLAN = PLAN | {
+    "enforce_expected_sign": True,
+    "deferred_fitness": True,
+    "direction": "Declare expected_sign before scoring. Reject missing, zero, nonfinite or contradictory primary training RankIC. Use that declaration unchanged in validation.",
+}
+
+
 class MarketPrompts(PanelPrompts):
     def __init__(self):
         super().__init__(TASK)
         self.system += " " + TASK.objective["meaning"]
         self.extra += (
+            " Include expected_sign as integer 1 or -1 for the raw factor's correlation"
+            " with future returns. The economic mechanism must justify that direction."
             " All records are stocks closing at their daily upper limit, including repeated events. "
             "One stock per call, sparse dates. Use strictly ONE same-day row per calculation. "
             "No shifts, lookbacks, rolling, indexing positions, aggregations or future operations. "
@@ -205,11 +219,11 @@ def train_probe():
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--max-attempts", type=int, required=True)
-    if parser.parse_args().max_attempts != PLAN["max_transport_attempts"]:
+    if parser.parse_args().max_attempts != SIGNED_PLAN["max_transport_attempts"]:
         parser.error("Use the registered request limit.")
     os.umask(0o077)
-    WORK.mkdir(parents=True, exist_ok=True)
-    freeze(HERE / "protocol.json", PLAN)
+    SIGNED_WORK.mkdir(parents=True, exist_ok=True)
+    freeze(SIGNED_HERE / "protocol.json", SIGNED_PLAN)
     os.environ.update(
         DEEPSEEK_MODEL=MODEL,
         DEEPSEEK_CONCURRENCY="4",
@@ -221,8 +235,8 @@ def main():
     )
     client = llm.settings(ROOT, "paper", discover=False)
     client.require_reconciled = True
-    client.validation_scope = SCOPE
-    client.attempt_limit = PLAN["max_transport_attempts"]
+    client.validation_scope = SIGNED_SCOPE
+    client.attempt_limit = SIGNED_PLAN["max_transport_attempts"]
     if client.ledger.blocking_requests() or client.config.model != MODEL:
         raise RuntimeError("Check billing receipts and requested model")
     if client.ledger.unlimited:
@@ -230,19 +244,21 @@ def main():
         llm.receipt_policy(client)
     if Preflight(ROOT).probe() != "VERIFIED":
         raise RuntimeError("Sandbox unavailable")
-    print("Preflight passed", len(AGENTS), client.ledger.scope_summary(SCOPE), flush=True)
+    print(
+        "Preflight passed", len(AGENTS), client.ledger.scope_summary(SIGNED_SCOPE), flush=True
+    )
     while not PANEL.exists():
         time.sleep(3)
     probe = train_probe()
     source = file_hash(PANEL)
     freeze(
-        WORK / "identity.json",
-        {"panel": source, "plan": digest(PLAN), "model": MODEL, "scope": SCOPE},
+        SIGNED_WORK / "identity.json",
+        {"panel": source, "plan": digest(SIGNED_PLAN), "model": MODEL, "scope": SIGNED_SCOPE},
     )
 
     def job(pair):
         layer, agent = pair
-        folder = WORK / "agents" / agent
+        folder = SIGNED_WORK / "agents" / agent
 
         def terminal_slots():
             count = 0
@@ -256,13 +272,13 @@ def main():
                     count += 1
             return count
 
-        if terminal_slots() == PLAN["candidates_per_agent"]:
+        if terminal_slots() == SIGNED_PLAN["candidates_per_agent"]:
             return
         opts = {
-            "seed": PLAN["seed"],
+            "seed": SIGNED_PLAN["seed"],
             "generation_max_tokens": 4096,
             "generation_batch_size": 2,
-            "run_identity": digest([PLAN, source, agent]),
+            "run_identity": digest([SIGNED_PLAN, source, agent]),
             "model": MODEL,
             "diversified": False,
             "json_mode": True,
@@ -271,11 +287,13 @@ def main():
             "use_mi": False,
             "max_pool_corr": 0.60,
             "enable_llm_review": True,
+            "enforce_expected_sign": True,
+            "deferred_fitness": True,
             "selection_mode": "composite_percentile",
             "format_corrections": 1,
         }
         engine = Search(
-            WORK / "agents" / agent,
+            SIGNED_WORK / "agents" / agent,
             client,
             MarketPrompts(),
             Preflight(ROOT, workers=4),
@@ -286,22 +304,25 @@ def main():
         )
         try:
             result = engine.generate(
-                ["initial", layer, agent], agent, PLAN["candidates_per_agent"]
+                ["initial", layer, agent], agent, SIGNED_PLAN["candidates_per_agent"]
             )
             interrupted = folder / "interrupted.json"
-            if interrupted.is_file() and terminal_slots() == PLAN["candidates_per_agent"]:
+            if (
+                interrupted.is_file()
+                and terminal_slots() == SIGNED_PLAN["candidates_per_agent"]
+            ):
                 interrupted.rename(folder / "resumed.json")
             print(
                 layer,
                 agent,
                 "cleared",
                 len(result),
-                client.ledger.scope_summary(SCOPE),
+                client.ledger.scope_summary(SIGNED_SCOPE),
                 flush=True,
             )
         except Blocked as exc:
             print(layer, agent, exc.status, flush=True)
-            write(WORK / "agents" / agent / "interrupted.json", {"status": exc.status})
+            write(SIGNED_WORK / "agents" / agent / "interrupted.json", {"status": exc.status})
             if exc.status not in {
                 "BLOCKED_API",
                 "API_RATE_LIMITED",
@@ -318,7 +339,7 @@ def main():
                 by_round.append(members[i])
     with ThreadPoolExecutor(4) as pool:
         list(pool.map(job, by_round))
-    print("Finished", client.ledger.scope_summary(SCOPE), flush=True)
+    print("Finished", client.ledger.scope_summary(SIGNED_SCOPE), flush=True)
 
 
 if __name__ == "__main__":

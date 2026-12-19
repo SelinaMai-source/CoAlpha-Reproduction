@@ -13,6 +13,7 @@ import tempfile
 import numpy as np
 import pandas as pd
 
+from .contracts import validate_expected_sign
 from .data import KEYS, MEMBER_SCOPE, coverage
 from .state import Blocked, digest, write
 
@@ -38,6 +39,10 @@ class Factor:
     warmup: int | None = None
     initialization: str | None = None
     stock_scope: str | None = None
+    expected_sign: int | None = None
+
+    def __post_init__(self):
+        validate_expected_sign(self.expected_sign)
 
     def validate(self, allowed):
         if (self.kind not in KINDS or not isinstance(self.mechanism, str) or not self.mechanism.strip() or
@@ -79,18 +84,20 @@ class Factor:
 
     def registered(self):
         row = asdict(self)
-        for name in ("dependency", "warmup", "initialization", "stock_scope"):
+        for name in ("dependency", "warmup", "initialization", "stock_scope", "expected_sign"):
             if row[name] is None:
                 del row[name]
         return row | {"ast_hash": self.ast_hash}
 
     @classmethod
-    def from_dict(cls, value):
+    def from_dict(cls, value, *, enforce_expected_sign=False):
+        if enforce_expected_sign:
+            validate_expected_sign(value.get("expected_sign"), required=True)
         fields = tuple(value["fields"])
         return cls(value["code"], value["mechanism"], fields, value["window"],
                    value.get("kind", "STOCK_CROSS_SECTIONAL"), value.get("clock", "close"),
                    value.get("timing"), value.get("dependency"), value.get("warmup"),
-                   value.get("initialization"), value.get("stock_scope"))
+                   value.get("initialization"), value.get("stock_scope"), value.get("expected_sign"))
 
 
 def validate_member_panel(parsed):

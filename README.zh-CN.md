@@ -14,6 +14,8 @@ CogAlpha ACL 2026 因子挖掘与复现框架，提供固定数据口径、受�
 
 [全市场日线因子库](studies/full_market/README.md) · [中文实验结果](studies/full_market/evidence/REPORT.md) · [公式与血缘](studies/full_market/evidence/frozen.json)
 
+**训练方向审核** · 新挖掘默认开启 `enforce_expected_sign`。生成和修复必须提交经济机制及整数 `expected_sign`（1 或 -1），表示原始因子值与未来收益的预期方向。训练期原始 RankIC 反向记为 `SIGN_CONTRADICTION`，零值、缺失或非有限值记为 `SIGN_UNVERIFIED`，两者都拒绝入池。旧档保留原方向和哈希，新研究的产出单独写入 `signed-v1`。
+
 ## 轻量搜索与通用面板
 
 `make demo-light` 在可用的 Bubblewrap 沙盒里跑一轮完整的 `gf_light`。用模拟模型与合成数据验证 16 个初始槽位、7 个初始角色、4 代演化、相关性拒绝和最终冻结。输出包含有效子代与冻结数量。宿主缺少隔离能力时 pytest 显示跳过，这种情况不能算作沙盒验收。测试生成的候选不会发布为研究结果。

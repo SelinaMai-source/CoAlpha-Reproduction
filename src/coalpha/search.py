@@ -9,8 +9,8 @@ import time
 from . import contracts, schedule
 from .exchange import exchange, analyses, verify_saved
 from .factor import Factor
-from .fitness import freeze_pool, select, signed, metric_names, PoolNovelty
-from .prompts import AGENTS, CONTRACT_VERSION, STYLES, VERSION
+from .fitness import freeze_pool, select, signed, metric_names, PoolNovelty, sign_audit
+from .prompts import AGENTS, STYLES, VERSION, contract_version
 from .state import Blocked, digest, freeze, lock, read, write
 
 
@@ -34,7 +34,12 @@ class Search:
         eligible=None,
     ):
         self.out, self.client, self.prompts, self.sandbox = out, client, prompts, sandbox
-        self.frames, self.fitness, self.config = frames, fitness, config
+        self.strict_sign = config.get("enforce_expected_sign", True)
+        self.deferred = config.get("deferred_fitness", False)
+        if type(self.strict_sign) is not bool or type(self.deferred) is not bool:
+            raise ValueError("enforce_expected_sign and deferred_fitness must be booleans")
+        self.frames, self.fitness = frames, fitness
+        self.config = config | {"enforce_expected_sign": self.strict_sign}
         self.task_spec = task_spec
         self.review = config.get("enable_llm_review", True)
         if type(self.review) is not bool:
@@ -108,7 +113,7 @@ class Search:
                 "model_requested": self.config.get("model"),
                 "temperature": temp,
                 "structured": structured,
-                "contract_version": CONTRACT_VERSION,
+                "contract_version": contract_version(self.strict_sign),
                 "status": "COMPLETE" if payload["complete"] else "EMPTY_OR_TRUNCATED",
             },
         )
@@ -266,7 +271,8 @@ class Search:
                 )
         prompt += "\nReturn one factor per slot. Do not use lambdas or apply."
         request = contracts.slot_prompt(
-            task, prompt, contracts.generation_schema(task, slots, example)
+            task, prompt, contracts.generation_schema(task, slots, example, enforce_expected_sign=self.strict_sign),
+            enforce_expected_sign=self.strict_sign,
         )
         budget_receipt = self.out / "batches" / f"{digest(label)}.json"
         received = {}
@@ -276,7 +282,7 @@ class Search:
 
             def decode(raw):
                 nonlocal returned_count
-                items = contracts.bind_proposals(raw, task, slots)
+                items = contracts.bind_proposals(raw, task, slots, enforce_expected_sign=self.strict_sign)
                 returned_count = len(items)
                 return items
 
@@ -348,6 +354,11 @@ class Search:
         previous = self.trials / f"{digest(trial)}.json"
         if previous.is_file():
             row = read(previous)
+            if row["status"] == "EVALUATED" and self.strict_sign:
+                spec = Factor.from_dict(row, enforce_expected_sign=True)
+                preflight = self.deferred and row.get("stage") == "preflight_only" and "score" not in row
+                if not preflight and sign_audit(spec.expected_sign, row):
+                    raise Blocked("CHECKPOINT_INTEGRITY", "Invalid training sign receipt")
             if (
                 row["status"] == "EVALUATED"
                 and self.pool_check.limit is not None
@@ -392,7 +403,7 @@ class Search:
             phase = "schema"
             stage = "code_repair_agent"
             try:
-                spec = Factor.from_dict(current)
+                spec = Factor.from_dict(current, enforce_expected_sign=self.strict_sign)
                 if self.config.get("fitness_mode") and (
                     spec.kind != "STOCK_CROSS_SECTIONAL" or spec.clock != "close"
                 ):
@@ -464,7 +475,8 @@ class Search:
                         definition={k: v for k, v in registered.items() if k != "ast_hash"},
                     )
                     review_prompt = contracts.slot_prompt(
-                        task, review_prompt, contracts.review_schema(task, [binding])
+                        task, review_prompt, contracts.review_schema(task, [binding]),
+                        enforce_expected_sign=self.strict_sign,
                     )
                     evidence = self.out / "reviews" / f"{digest(trial + [role])}.json"
                     try:
@@ -509,6 +521,11 @@ class Search:
                 )
                 phase = "fitness"
                 measured = self.fitness(spec, values)
+                preflight = self.deferred and measured == {"stage": "preflight_only"}
+                if self.strict_sign and not preflight:
+                    failure = sign_audit(spec.expected_sign, measured)
+                    if failure:
+                        return self.record(trial, row | failure | {"phase": phase, "coverage": coverage})
                 result = self.record(
                     trial,
                     row
@@ -561,13 +578,15 @@ class Search:
                                 "mechanism": "revised rationale",
                             },
                         },
+                        enforce_expected_sign=self.strict_sign,
                     )
                     replacement, meta = exchange(
                         self,
                         trial + [stage],
                         repair_prompt,
                         lambda reply: contracts.bind_proposals(
-                            reply, task, [digest(trial)], repair=binding
+                            reply, task, [digest(trial)], repair=binding,
+                            enforce_expected_sign=self.strict_sign,
                         ),
                     )
                 except (ValueError, TypeError) as error:
@@ -663,8 +682,16 @@ class Search:
             return []
         return children
 
+    def admissible(self, row):
+        return (
+            row.get("status") == "EVALUATED"
+            and row.get("review_status") == self.accepted_status
+            and row.get("task_hash") == self.task_spec.hash
+            and (not self.strict_sign or sign_audit(row.get("expected_sign"), row) is None)
+        )
+
     def freeze_pool(self, rows, size):
-        return freeze_pool(rows, size, names=self.metrics)
+        return freeze_pool([r for r in rows if self.admissible(r)], size, names=self.metrics)
 
     def run_paper(self):
         cfg = self.config
@@ -856,12 +883,8 @@ class Search:
         }
 
     def sort(self, rows, carry=(), *, initial=False):
-        reviewed = [
-            row
-            for row in rows
-            if row.get("review_status") == self.accepted_status
-            and row.get("task_hash") == self.task_spec.hash
-        ]
+        reviewed = [r for r in rows if self.admissible(r)]
+        carry = [r for r in carry if self.admissible(r)]
         parents, elite, ordered, desc = select(
             reviewed,
             self.config["quantiles"],
@@ -960,9 +983,11 @@ class Search:
 
 def paper_fitness(labels, config=None):
     cfg = config or {}
-    return lambda _, frame: signed(
+    return lambda spec, frame: signed(
         frame,
         labels,
+        expected_sign=getattr(spec, "expected_sign", None),
+        enforce_expected_sign=cfg.get("enforce_expected_sign", True),
         use_mi=cfg.get("use_mi", False),
         mi_sample_dates=cfg.get("mi_sample_dates"),
         seed=cfg.get("seed", 34),

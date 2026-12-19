@@ -78,10 +78,39 @@ def metrics(frame, *, min_mi=20, with_mi=False, use_mi=None, mi_sample_dates=Non
     }
 
 
-def signed(values, labels, **options):
+def expected_sign_status(expected_sign, raw_rank_ic):
+    """Compare *unoriented* training ranks with the ex ante economic direction."""
+    if (type(expected_sign) is not int or expected_sign not in (-1, 1)
+            or isinstance(raw_rank_ic, (bool, np.bool_))
+            or not isinstance(raw_rank_ic, (int, float, np.integer, np.floating))
+            or not np.isfinite(raw_rank_ic) or raw_rank_ic == 0):
+        return "SIGN_UNVERIFIED"
+    return "SIGN_CONTRADICTION" if expected_sign * raw_rank_ic < 0 else None
+
+
+def sign_audit(expected_sign, measured):
+    """Safety classifiers must use the forward return, not the binary proxy."""
+    original = measured.get("original", {})
+    raw = original.get("return_rank_ic", original.get("rank_ic"))
+    status = expected_sign_status(expected_sign, raw)
+    if not status and (type(measured.get("direction")) is not int
+                       or measured["direction"] != expected_sign):
+        status = "SIGN_UNVERIFIED"
+    if status:
+        return {"status": status, "original": original, "expected_sign": expected_sign,
+                "reason": f"Declared {expected_sign!r}, raw training return RankIC {raw!r}"}
+    return None
+
+
+def signed(values, labels, *, expected_sign=None, enforce_expected_sign=False, **options):
     joined = values.merge(labels, on=["date", "instrument_id"], validate="one_to_one")
     original = metrics(joined, **options)
     direction = -1 if original["rank_ic"] is not None and original["rank_ic"] < 0 else 1
+    if enforce_expected_sign:
+        rejection = sign_audit(expected_sign, {"direction": direction, "original": original})
+        if rejection:
+            return rejection
+        direction = expected_sign
     score = {
         key: (value * direction if key in METRICS[:-1] and value is not None else value)
         for key, value in original.items()
@@ -111,7 +140,10 @@ def select(
     ):
         raise ValueError("Invalid selection bounds")
     unique = {}
+    carry = [r for r in carry if r.get("status", "EVALUATED") == "EVALUATED"]
     for row in rows:
+        if row.get("status", "EVALUATED") != "EVALUATED":
+            continue
         score = row.get("score") or {}
         if all(score.get(k) is not None and np.isfinite(score[k]) for k in names):
             unique.setdefault(row["ast_hash"], row)
@@ -156,7 +188,7 @@ def select(
 
 
 def freeze_pool(rows, size=20, *, names=METRICS):
-    data = list({r["ast_hash"]: r for r in rows}.values())
+    data = list({r["ast_hash"]: r for r in rows if r.get("status", "EVALUATED") == "EVALUATED"}.values())
     if not data:
         return []
     scores = pd.DataFrame(

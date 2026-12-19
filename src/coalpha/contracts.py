@@ -5,7 +5,7 @@ from hashlib import sha256
 from pathlib import Path
 import json
 
-from .prompts import parse_json
+from .prompts import parse_json, sign_guidance
 from .state import Blocked, digest, file_hash, freeze, read
 
 SCHEMA_VERSION = 2
@@ -65,12 +65,26 @@ class TaskSpec:
     def hash(self):
         return digest(self.as_dict())
 
-    def annotate(self, prompt, response):
-        return slot_prompt(self,prompt,response)
+    def annotate(self, prompt, response, *, enforce_expected_sign=False):
+        return slot_prompt(self, prompt, response, enforce_expected_sign=enforce_expected_sign)
 
 
 def _text(value):
     return isinstance(value, str) and bool(value.strip())
+
+
+def validate_expected_sign(value, *, required=False):
+    """Only JSON integers are admissible. Python bool and float compare equal to 1."""
+    if value is None and not required:
+        return
+    if type(value) is not int or value not in (-1, 1):
+        raise ValueError("expected_sign must be the integer 1 or -1")
+
+
+def _check_declaration(row, required):
+    validate_expected_sign(row.get("expected_sign"), required=required)
+    if required and not _text(row.get("mechanism")):
+        raise ValueError("A signed definition requires a nonempty mechanism")
 
 
 def identity(candidate_id, code, task, definition=None):
@@ -84,17 +98,26 @@ def identity(candidate_id, code, task, definition=None):
 
 def definition_hash(definition):
     fields = ("code","mechanism","fields","window","kind","clock","timing","dependency","warmup","initialization","stock_scope")
+    if definition.get("expected_sign") is not None:
+        fields += ("expected_sign",)
     defaults = {"kind":"STOCK_CROSS_SECTIONAL","clock":"close"}
     return digest({k:definition.get(k,defaults.get(k)) for k in fields})
 
 
-def generation_schema(task, ids, example):
+def _signed_example(example):
+    sign = example.get("expected_sign")
+    return dict(example, expected_sign=sign if type(sign) is int and sign in (-1, 1) else 1)
+
+
+def generation_schema(task, ids, example, *, enforce_expected_sign=False):
     """Provider-facing schema. The caller retains ordered slot identities."""
+    if enforce_expected_sign:
+        example = _signed_example(example)
     return {"factors": [dict(example, slot_index=i) for i, _ in enumerate(ids)]}
 
 
-def proposals(text, task, ids):
-    return bind_proposals(text, task, ids)
+def proposals(text, task, ids, *, enforce_expected_sign=False):
+    return bind_proposals(text, task, ids, enforce_expected_sign=enforce_expected_sign)
 
 
 def review_schema(task, bindings):
@@ -129,12 +152,18 @@ def reviews(text, task, bindings, *, complete=True):
     return observed
 
 
-def replacement(text, binding):
-    result = parse_json(text)
+def replacement(text, binding, *, enforce_expected_sign=False):
+    if enforce_expected_sign:
+        from .exchange import document
+
+        result = document(text)
+    else:
+        result = parse_json(text)
     if (not isinstance(result, dict) or set(result) != set(binding) | {"replacement"}
             or any(result[k] != v for k, v in binding.items())
             or not isinstance(result["replacement"], dict)):
         raise ValueError("Repair must bind to the exact reviewed source and task")
+    _check_declaration(result["replacement"], enforce_expected_sign)
     code = result["replacement"].get("code")
     if not isinstance(code,str):
         raise ValueError("Repair requires a new complete definition")
@@ -170,8 +199,17 @@ def bind_run(path, *, task, framework, data, config, model, parent=None):
     return digest(snapshot)
 
 
-# Provider protocol v5. Full identities stay in the local evidence store.
-def slot_prompt(task, text, example):
+# Full identities stay in the local evidence store in both protocol versions.
+def slot_prompt(task, text, example, *, enforce_expected_sign=False):
+    if enforce_expected_sign:
+        if "factors" in example:
+            example = dict(example, factors=[_signed_example(row) for row in example["factors"]])
+        elif "replacement" in example:
+            example = dict(example, replacement=_signed_example(example["replacement"]))
+        elif "code" in example:
+            example = _signed_example(example)
+        if any(k in example for k in ("factors", "replacement", "code", "reviews")):
+            text = sign_guidance(text, review="reviews" in example)
     return (
         text
         + "\n"
@@ -245,12 +283,14 @@ def bind_review(raw, task, binding):
     return record
 
 
-def bind_proposals(raw, task, ids, *, repair=None):
+def bind_proposals(raw, task, ids, *, repair=None, enforce_expected_sign=False):
     from .exchange import document, code_blocks
 
     try:
         obj = document(raw)
     except json.JSONDecodeError:
+        if enforce_expected_sign:
+            raise ValueError("A JSON definition with expected_sign is required") from None
         # Never try to extract code from a malformed JSON envelope.
         if raw.lstrip().startswith(("{", "[")):
             raise
@@ -269,6 +309,7 @@ def bind_proposals(raw, task, ids, *, repair=None):
             rows = [obj["replacement"]]
     bound = {}
     for key, row in zip(ids, slots(rows, len(ids), ordered=True), strict=True):
+        _check_declaration(row, enforce_expected_sign)
         code = row.get("code")
         if not _text(code) or len(code) > 40000:
             raise ValueError("Expected bounded source")
@@ -297,6 +338,7 @@ def bind_proposals(raw, task, ids, *, repair=None):
         bound[key] = row
     if repair is not None:
         return replacement(
-            json.dumps(repair | {"replacement": next(iter(bound.values()))}), repair
+            json.dumps(repair | {"replacement": next(iter(bound.values()))}), repair,
+            enforce_expected_sign=enforce_expected_sign,
         )
     return bound

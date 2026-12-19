@@ -5,10 +5,13 @@ import os
 import time
 from concurrent.futures import ThreadPoolExecutor
 
+from coalpha.contracts import definition_hash
+from coalpha.factor import Factor
 from coalpha.state import digest, file_hash, freeze, read
 
 from .evaluate import run
-from .mine import MODEL, PANEL, TASK, WORK
+from .mine import MODEL, PANEL, SIGNED_PLAN, SIGNED_SCOPE, TASK
+from .mine import SIGNED_WORK as WORK
 
 
 def checked_trial(path):
@@ -17,6 +20,9 @@ def checked_trial(path):
         return None
     if row["model"] != MODEL or row["task_hash"] != TASK.hash:
         raise ValueError("Trial identity mismatch")
+    # Recompute the binding even when reusing cached study metrics.
+    if row["definition_hash"] != definition_hash(Factor.from_dict(row).registered()):
+        raise ValueError("Reviewed definition changed")
     for role in ("code_quality_agent", "judge_agent"):
         review = read(path.parents[1] / "reviews" / (digest(row["trial"] + [role]) + ".json"))
         if not (
@@ -39,10 +45,10 @@ def measure(path):
     dest = WORK / "metrics" / path.name
     if dest.exists():
         return
-    report = run(PANEL, row, WORK / "raw")
+    report = run(PANEL, row, WORK / "raw", enforce_expected_sign=True)
     report["source_hash"] = row["source_hash"]
     freeze(dest, report)
-    print(row["agent"], row["factor_id"][:10], "evaluated", flush=True)
+    print(row["agent"], row["factor_id"][:10], report["sign_status"], flush=True)
 
 
 def main():
@@ -50,8 +56,13 @@ def main():
     p.add_argument("--follow", action="store_true")
     args = p.parse_args()
     os.umask(0o077)
-    if file_hash(PANEL) != read(WORK / "identity.json")["panel"]:
-        raise ValueError("Panel drift")
+    if read(WORK / "identity.json") != {
+        "panel": file_hash(PANEL),
+        "plan": digest(SIGNED_PLAN),
+        "model": MODEL,
+        "scope": SIGNED_SCOPE,
+    }:
+        raise ValueError("Panel or signed protocol drift")
     active = {}
     done = set()
     with ThreadPoolExecutor(6) as pool:

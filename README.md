@@ -11,6 +11,8 @@ An independent implementation of CogAlpha, a framework that uses language models
 
 [Intraday event study](studies/intraday/README.md) · Minute aggregates, top-five pair accuracy, independent validation and read-only replay.
 
+**Training direction check** · New paper, panel and study runs require a mechanism and an integer `expected_sign` of +1 or −1 before scoring. The sign refers to future returns, even for a safety score. An opposite raw training RankIC gives `SIGN_CONTRADICTION`. Missing, zero or nonfinite evidence gives `SIGN_UNVERIFIED`. Neither case enters the pool. Historical unsigned archives retain their original orientation and hashes. Separate signed study outputs use `signed-v1`.
+
 ## Run the offline example
 
 Use Python 3.13 and the [pinned TA-Lib setup](.github/workflows/engineering.yml). No credentials, inference or market data are required for the example.

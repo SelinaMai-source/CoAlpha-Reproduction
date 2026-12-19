@@ -12,8 +12,8 @@ import pyarrow.parquet as pq
 from coalpha.state import digest, file_hash, freeze, read, write
 
 from .evaluate import run
-from .freeze import OUT
-from .mine import PANEL, PLAN, WORK
+from .freeze import OUT, SIGNED_OUT, screen
+from .mine import PANEL, PLAN, SIGNED_PLAN, SIGNED_WORK, WORK
 from .score import checked_trial
 
 KEYS = ["date", "instrument_id"]
@@ -38,13 +38,22 @@ def replay(factor, stage):
         or trial["definition_hash"] != factor["lineage"]["definition_hash"]
     ):
         raise ValueError("Frozen definition changed")
+    if PLAN.get("enforce_expected_sign") or "expected_sign" in trial:
+        expected = trial.get("expected_sign")
+        if (
+            type(expected) is not int
+            or expected != factor["definition"].get("expected_sign")
+            or expected != factor["metrics"].get("expected_sign")
+            or screen(factor["metrics"], enforce_expected_sign=True) != "PASS"
+        ):
+            raise ValueError("Unverified training declaration")
     raw = WORK / "raw" / (key + ".parquet")
     if file_hash(raw) != factor["metrics"]["sha256"]:
         raise ValueError("Development vector changed")
     full = WORK / "recomputed" / raw.name
     receipt = WORK / "recomputed" / (key + ".json")
     if not receipt.exists():
-        audit = run(WORK / "replay.parquet", trial, full.parent, replay=True)
+        audit = run(PANEL.with_name("replay.parquet"), trial, full.parent, replay=True)
         freeze(receipt, audit)
     if file_hash(full) != read(receipt)["sha256"]:
         raise ValueError("Replay hash mismatch")
@@ -90,7 +99,10 @@ def export(dest):
         and doc["factors"]
     ):
         raise ValueError("Invalid freeze receipt")
-    if file_hash(WORK / "replay.parquet") != read(WORK / "replay_audit.json")["sha256"]:
+    if (
+        file_hash(PANEL.with_name("replay.parquet"))
+        != read(PANEL.with_name("replay_audit.json"))["sha256"]
+    ):
         raise ValueError("Unverified market replay")
     if dest.exists() or dest.is_symlink():
         raise FileExistsError("Choose a new destination")
@@ -128,4 +140,10 @@ def export(dest):
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--output", type=Path, required=True)
-    export(cli.parse_args().output)
+    cli.add_argument("--legacy", action="store_true", help="Replay the unsigned archive")
+    args = cli.parse_args()
+    if not args.legacy and (
+        (SIGNED_WORK / "identity.json").exists() or (SIGNED_OUT / "frozen.json").exists()
+    ):
+        PLAN, WORK, OUT = SIGNED_PLAN, SIGNED_WORK, SIGNED_OUT
+    export(args.output)

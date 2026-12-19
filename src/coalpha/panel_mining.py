@@ -15,9 +15,9 @@ import pyarrow.parquet as pq
 from .contracts import TaskSpec, bind_run, framework_identity, identity
 from .data import KEYS, MEMBER_SCOPE
 from .factor import Factor, Sandbox
-from .fitness import EVENT_METRICS, signed
+from .fitness import EVENT_METRICS, sign_audit, signed
 from .llm import receipt_policy, settings
-from .prompts import CONTRACT_VERSION
+from .prompts import contract_version
 from .search import Search, paper_fitness
 from .state import Blocked, digest, file_hash, freeze, read
 
@@ -81,6 +81,7 @@ def load_panel(root, inputs, schema, *, max_attempts=None, no_review=False):
         "horizon",
         "max_pool_corr",
         "enable_llm_review",
+        "enforce_expected_sign",
         "selection_mode",
         "use_mi",
         "mi_sample_dates",
@@ -143,8 +144,11 @@ def load_panel(root, inputs, schema, *, max_attempts=None, no_review=False):
     elif "tail_threshold" in info:
         raise ValueError("tail_threshold applies only to left_tail_risk")
     cfg = read(root / "configs/profiles.json")["gf_light"]
+    cfg.setdefault("enforce_expected_sign", True)
     cap = cfg["max_transport_attempts"]
     cfg.update({k: info[k] for k in info.keys() & cfg.keys()})
+    if type(cfg["enforce_expected_sign"]) is not bool:
+        raise ValueError("enforce_expected_sign must be boolean")
     if no_review:
         cfg["enable_llm_review"] = False
     cap_schema = _positive(cfg["max_transport_attempts"], "max_transport_attempts")
@@ -216,7 +220,7 @@ def load_panel(root, inputs, schema, *, max_attempts=None, no_review=False):
         cost_bps=cost,
         paper=False,
         max_transport_attempts=attempts,
-        prompt_contract=CONTRACT_VERSION,
+        prompt_contract=contract_version(cfg["enforce_expected_sign"]),
         json_mode=True,
         format_corrections=1,
         strict_scale=False,
@@ -384,7 +388,7 @@ def _head_pairs(frame):
     return rates, int(totals.sum())
 
 
-def event_fitness(values, labels, k, *, direction=None):
+def event_fitness(values, labels, k, *, direction=None, expected_sign=None, enforce_expected_sign=False):
     """Orient on development ranks, then compare top-k gain with the best attainable ranking."""
     _positive(k, "k")
     z = values.merge(labels, on=KEYS, validate="one_to_one").dropna(subset=["value", "target"])
@@ -396,7 +400,12 @@ def event_fitness(values, labels, k, *, direction=None):
     ].copy()
     if z.empty:
         raise ValueError("No evaluable event dates")
-    base = signed(z[KEYS + ["value"]], z[KEYS + ["target"]], use_mi=False)
+    base = signed(z[KEYS + ["value"]], z[KEYS + ["target"]], use_mi=False,
+                  expected_sign=expected_sign, enforce_expected_sign=enforce_expected_sign)
+    if "status" in base:
+        return base
+    if enforce_expected_sign and direction is not None and direction != expected_sign:
+        raise ValueError("Cannot override the declared training sign")
     if direction is not None:
         if type(direction) is not int or direction not in (-1, 1):
             raise ValueError("Expected a fixed training direction of -1 or 1")
@@ -446,7 +455,7 @@ def event_fitness(values, labels, k, *, direction=None):
     return base
 
 
-def tail_fitness(values, labels, k, threshold=-0.05):
+def tail_fitness(values, labels, k, threshold=-0.05, *, expected_sign=None, enforce_expected_sign=False):
     """Rank safety on known net returns. Only mixed dates identify daily AUC and IC."""
     _positive(k, "k")
     if type(threshold) not in (float, int) or not -1 < threshold < 0:
@@ -472,6 +481,12 @@ def tail_fitness(values, labels, k, threshold=-0.05):
 
     high, low = avoidance(False), avoidance(True)
     direction = 1 if (high - baseline).mean() >= (low - baseline).mean() else -1
+    if enforce_expected_sign:
+        returns = signed(z[KEYS + ["value"]], z[KEYS + ["target"]], use_mi=False,
+                         expected_sign=expected_sign, enforce_expected_sign=True)
+        if "status" in returns:
+            return returns
+        direction = expected_sign
     chosen = high if direction == 1 else low
     lift = chosen - baseline
     annual = lift.groupby(lift.index.year).mean()
@@ -489,6 +504,8 @@ def tail_fitness(values, labels, k, threshold=-0.05):
     raw = signed(
         z[KEYS + ["value"]], z[KEYS + ["safe"]].rename(columns={"safe": "target"}), use_mi=False
     )["original"]
+    if enforce_expected_sign:
+        raw["return_rank_ic"] = returns["original"]["rank_ic"]
     if raw["rank_ic"] is None:
         raise ValueError("No conditional safety RankIC")
     return {
@@ -736,12 +753,14 @@ def mine_panel(
     fit = paper_fitness(dev.labels, cfg)
     if cfg.get("preset") == "left_tail_risk":
 
-        def fit(_, values):
-            return tail_fitness(values, dev.labels, cfg["k"], cfg["tail_threshold"])
+        def fit(spec, values):
+            return tail_fitness(values, dev.labels, cfg["k"], cfg["tail_threshold"],
+                expected_sign=spec.expected_sign, enforce_expected_sign=cfg["enforce_expected_sign"])
     elif cfg["fitness_mode"] == "topk_event":
 
-        def fit(_, values):
-            return event_fitness(values, dev.labels, cfg["k"])
+        def fit(spec, values):
+            return event_fitness(values, dev.labels, cfg["k"],
+                expected_sign=spec.expected_sign, enforce_expected_sign=cfg["enforce_expected_sign"])
 
     search = Search(
         out,
@@ -767,7 +786,9 @@ def mine_panel(
         hashes = out / "value_hashes.json"
         previous = read(hashes) if hashes.is_file() else {}
         for row in pool:
-            spec = Factor.from_dict(row)
+            spec = Factor.from_dict(row, enforce_expected_sign=cfg["enforce_expected_sign"])
+            if cfg["enforce_expected_sign"] and sign_audit(spec.expected_sign, row):
+                raise ValueError("Invalid export direction")
             if (
                 row["task_hash"] != dev.task.hash
                 or row["ast_hash"] != spec.ast_hash
@@ -833,7 +854,10 @@ def iter_frozen_values(root, run_id, inputs, *, sandbox):
         if name != digest(row["trial"]) or name in seen:
             raise ValueError("Invalid or duplicated frozen identifier")
         seen.add(name)
-        spec = Factor.from_dict(row)
+        strict = config.get("enforce_expected_sign", False)
+        spec = Factor.from_dict(row, enforce_expected_sign=strict)
+        if strict and sign_audit(spec.expected_sign, row):
+            raise ValueError("Changed frozen contract, identity or orientation")
         spec.validate(task.fields)
         _require_local_history(spec)
         binding = identity(name, spec.code, task, spec.registered())

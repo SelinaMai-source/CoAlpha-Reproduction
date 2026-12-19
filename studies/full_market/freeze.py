@@ -7,16 +7,20 @@ from collections import Counter
 import numpy as np
 import pandas as pd
 from coalpha.factor import Factor
-from coalpha.fitness import select
+from coalpha.fitness import expected_sign_status, select
 from coalpha.state import digest, file_hash, freeze, read
 
 from .correlation import matrix
-from .mine import AGENTS, HERE, MODEL, PANEL, PLAN, ROOT, SCOPE, WORK
+from .mine import AGENTS, HERE, MODEL, PANEL, ROOT, SIGNED_HERE
+from .mine import SIGNED_PLAN as PLAN
+from .mine import SIGNED_SCOPE as SCOPE
+from .mine import SIGNED_WORK as WORK
 from .score import checked_trial
 
 LAYERS = {name: level for level, name in AGENTS}
 METRICS = ("ic", "rank_ic", "rank_icir")
 OUT = HERE / "evidence"
+SIGNED_OUT = SIGNED_HERE / "evidence"
 
 
 def usage():
@@ -53,9 +57,20 @@ def usage():
     }
 
 
-def screen(stats):
+def screen(stats, *, enforce_expected_sign=False):
     train = stats["train"]["target_5"]
     valid = stats["validation"]["target_5"]
+    if enforce_expected_sign or "expected_sign" in stats:
+        declared = stats.get("expected_sign")
+        issue = expected_sign_status(declared, train.get("rank_ic"))
+        if issue:
+            return issue
+        if (
+            type(stats.get("direction")) is not int
+            or stats.get("direction") != declared
+            or stats.get("sign_status") != "PASS"
+        ):
+            return "SIGN_UNVERIFIED"
     if any(
         (
             r["valid_dates"] < n
@@ -101,13 +116,15 @@ def main():
     if not (WORK / "search.closed").is_file():
         raise ValueError("Close generation first")
     spend = usage()
-    if (
-        read(HERE / "protocol.json") != PLAN
-        or file_hash(PANEL) != read(WORK / "identity.json")["panel"]
-    ):
+    if read(SIGNED_HERE / "protocol.json") != PLAN or read(WORK / "identity.json") != {
+        "panel": file_hash(PANEL),
+        "plan": digest(PLAN),
+        "model": MODEL,
+        "scope": SCOPE,
+    }:
         raise ValueError("Protocol or input drift")
-    OUT.mkdir(exist_ok=True)
-    blind = read(HERE / "semantics.json")
+    SIGNED_OUT.mkdir(exist_ok=True)
+    blind = read(SIGNED_HERE / "semantics.json")
     trials = {}
     stats = {}
     registry = []
@@ -146,8 +163,11 @@ def main():
             continue
         stat = read(WORK / "metrics" / p.name)
         if not (
-            stat["source_hash"] == row["source_hash"]
+            stat["factor_id"] == key
+            and stat["source_hash"] == row["source_hash"]
             and stat["definition_hash"] == row["definition_hash"]
+            and stat.get("expected_sign") == row.get("expected_sign")
+            and type(stat.get("expected_sign")) is type(row.get("expected_sign"))
             and stat["sha256"] == file_hash(WORK / "raw" / (key + ".parquet"))
         ):
             raise ValueError("Development receipt mismatch")
@@ -161,8 +181,11 @@ def main():
         record.update(
             raw_train=stat["train"]["target_5"]["rank_ic"],
             raw_validation=stat["validation"]["target_5"]["rank_ic"],
-            gate=screen(stat),
+            expected_sign=row.get("expected_sign"),
+            gate=screen(stat, enforce_expected_sign=True),
         )
+        if record["gate"] in {"SIGN_UNVERIFIED", "SIGN_CONTRADICTION"}:
+            continue
         if record["semantics"] != "PASS":
             record["gate"] = "SEMANTIC_FLAG"
             continue
@@ -210,25 +233,32 @@ def main():
         selection_mode=PLAN["selection_mode"],
         use_mi=False,
     )
-    valid = [r for r in eligible if screen(stats[r["factor_id"]]) == "PASS"]
+    valid = [
+        r
+        for r in eligible
+        if screen(stats[r["factor_id"]], enforce_expected_sign=True) == "PASS"
+    ]
     ids = [r["factor_id"] for r in valid]
-    if not ids:
-        raise ValueError("No qualified factors")
-    corr, days = matrix(PANEL, WORK / "raw", ids)
-    chosen, why = choose(valid, corr)
-    if not chosen:
-        raise ValueError("No independent factors")
+    chosen, why = [], {}
+    if ids:
+        corr, days = matrix(PANEL, WORK / "raw", ids)
+        chosen, why = choose(valid, corr)
     for r in registry:
         k = r["factor_id"]
         if k in stats:
-            r["train_score"] = ranks["rank"].get(k)
+            r["train_score"] = ranks.get("rank", {}).get(k)
             r["decision"] = why.get(
                 k,
                 "CAP"
                 if k in ids
                 else ("PERCENTILE_OR_AST" if r["gate"] == "PASS" else r["gate"]),
             )
-    pd.DataFrame(registry).to_csv(OUT / "attempts.csv", index=False)
+    pd.DataFrame(registry).to_csv(SIGNED_OUT / "attempts.csv", index=False)
+    # A batch with no survivors still needs a rejection registry, never a lock.
+    if not ids:
+        raise ValueError("No qualified factors")
+    if not chosen:
+        raise ValueError("No independent factors")
     factors = []
     for k in chosen:
         r = trials[k]
@@ -275,8 +305,8 @@ def main():
         )
     signs = pd.Series({k: stats[k]["direction"] for k in chosen})
     pair = corr.loc[chosen, chosen].mul(signs, axis=0).mul(signs, axis=1)
-    pair.to_csv(OUT / "correlations.csv")
-    days.loc[chosen, chosen].to_csv(OUT / "common_days.csv")
+    pair.to_csv(SIGNED_OUT / "correlations.csv")
+    days.loc[chosen, chosen].to_csv(SIGNED_OUT / "common_days.csv")
     off = pair.to_numpy()[np.triu_indices(len(chosen), k=1)]
     if not np.isfinite(off).all() or (np.abs(off) >= PLAN["max_pool_corr"]).any():
         raise ValueError("Pairwise independence failed")
@@ -303,10 +333,10 @@ def main():
         "mean_corr": float(off.mean()) if len(off) else None,
         "mean_abs_corr": float(abs(off).mean()) if len(off) else None,
         "max_abs_corr": float(abs(off).max()) if len(off) else None,
-        "inputs": read(WORK / "development_audit.json"),
+        "inputs": read(PANEL.with_name("development_audit.json")),
         "factors": factors,
     }
-    freeze(OUT / "frozen.json", report)
+    freeze(SIGNED_OUT / "frozen.json", report)
     print(spend, counts, flush=True)
 
 

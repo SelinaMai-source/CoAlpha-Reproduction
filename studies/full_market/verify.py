@@ -1,5 +1,6 @@
 """Audit the public evidence offline without executing any proposed source."""
 
+import argparse
 import hashlib
 
 import numpy as np
@@ -8,8 +9,8 @@ from coalpha.contracts import definition_hash, source_hash
 from coalpha.factor import Factor
 from coalpha.state import canonical, digest, file_hash, read
 
-from .freeze import LAYERS, OUT, screen
-from .mine import PLAN, TASK, UNITS
+from .freeze import LAYERS, OUT, SIGNED_OUT, screen
+from .mine import PLAN, SIGNED_PLAN, TASK, UNITS
 
 
 def require(ok, reason):
@@ -21,10 +22,11 @@ def verify(path=OUT):
     locked = read(path / "frozen.json")
     replay = read(path / "replay.json")
     signed = locked["factors"]
+    strict = locked["protocol_hash"] == digest(SIGNED_PLAN)
     checks = read(path.parent / "semantics.json")
     require(
         locked["frozen"]
-        and locked["protocol_hash"] == digest(PLAN)
+        and (strict or locked["protocol_hash"] == digest(PLAN))
         and locked["development_sha256"] == locked["inputs"]["sha256"],
         "Input freeze",
     )
@@ -85,7 +87,8 @@ def verify(path=OUT):
         )
         m = row["metrics"]
         require(
-            screen(m) == "PASS"
+            screen(m, enforce_expected_sign=strict) == "PASS"
+            and (not strict or row["definition"].get("expected_sign") == m["direction"])
             and np.sign(m["train"]["target_5"]["rank_ic"]) == m["direction"]
             and row["train_score"] >= PLAN["min_percentile"],
             "Score or orientation",
@@ -110,4 +113,9 @@ def verify(path=OUT):
 
 
 if __name__ == "__main__":
-    print(verify(), "definitions and receipts verified")
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--signed", action="store_true", help="Audit the signed-v1 library")
+    print(
+        verify(SIGNED_OUT if parser.parse_args().signed else OUT),
+        "definitions and receipts verified",
+    )

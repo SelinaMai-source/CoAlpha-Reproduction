@@ -71,6 +71,7 @@ def test_frozen_report_is_aggregate_only_and_uses_tradable_dates(exports):
     assert result["eligible_rows"] == 36 and result["eligible_days"] == 9
     a, b = [result["batches"][p]["factors"][0] for p in (tool.STRUCTURE, tool.RISK)]
     assert a["direction"] == b["direction"] == -1
+    assert a["expected_sign"] == b["expected_sign"] == -1
     assert a["factor_id"] != b["factor_id"] and a["sha256"] == b["sha256"]
     assert a["score"]["topk_net_return"] == pytest.approx(0.065)
     assert b["score"]["topk_avoidance_lift"] == 0.5 and b["score"]["tail_auc"] == 1.0
@@ -84,6 +85,32 @@ def test_frozen_report_is_aggregate_only_and_uses_tradable_dates(exports):
     assert across["max_abs_mean_spearman"] == 1.0
     assert result["correlation"]["within_structure"]["status"] == "NOT_ESTIMABLE"
     assert result["selection_changed"] is False
+
+
+def test_tail_audit_uses_the_frozen_sign_policy_and_rechecks_raw_returns():
+    # The lower two have better downside avoidance, but raw return RankIC is positive.
+    raw = pd.DataFrame(
+        {
+            "date": pd.bdate_range("2020-01-02", periods=3).repeat(5),
+            "instrument_id": list("abcde") * 3,
+            "value": [1.0, 2.0, 3.0, 4.0, 5.0] * 3,
+        }
+    )
+    labels = raw[KEYS].assign(target=[-0.01, 0.0, 0.3, -0.1, 0.99] * 3)
+    old = {"k": 2, "tail_threshold": -0.05}
+    legacy = tool.tail_fitness(raw, labels, 2)
+    oriented = raw.assign(value=-raw.value)
+    assert tool._verify_score(tool.RISK, legacy, oriented, labels, old)["direction"] == -1
+    cfg = old | {"enforce_expected_sign": True}
+    signed = tool.tail_fitness(raw, labels, 2, enforce_expected_sign=True, expected_sign=1)
+    signed["expected_sign"] = 1
+    assert tool._verify_score(tool.RISK, signed, raw, labels, cfg)["direction"] == 1
+    for corrupted in [legacy, signed | {"expected_sign": -1}]:
+        with pytest.raises(ValueError, match="orientation"):
+            tool._verify_score(tool.RISK, corrupted, raw, labels, cfg)
+    signed["original"]["return_rank_ic"] += 0.01
+    with pytest.raises(ValueError, match="RankIC mismatch"):
+        tool._verify_score(tool.RISK, signed, raw, labels, cfg)
 
 
 def test_all_pairs_ties_missing_and_sign_cancellation():

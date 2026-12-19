@@ -14,6 +14,30 @@ AGENTS = (
 STYLES = ("light", "moderate", "creative", "divergent", "concrete")
 VERSION = "69387e2e227b031d7a76c1f7533a1c874efa96f1"
 CONTRACT_VERSION = "slot-json-v5"
+SIGNED_CONTRACT_VERSION = "slot-json-v6"
+SIGN_INSTRUCTIONS = """Each definition must include expected_sign as the JSON integer 1 or -1.
+Predict the sign of the unmodified function output's rank correlation with the declared future target.
+Use 1 if larger values predict higher returns, or -1 if larger values predict lower returns.
+Explain in mechanism how the economic hypothesis leads to that direction for the actual code,
+including subtraction, negation and ranking. Choose the sign before any evaluation.
+The example sign is illustrative. Do not copy it mechanically or fit it to observed scores."""
+SIGN_REVIEW = """Check that mechanism, the direction of the actual code and expected_sign agree.
+Trace the effect of negation, subtraction and ranking on the raw output. FLAG an absent,
+unsupported or contradictory sign and explain the discrepancy in the review reason."""
+
+
+def contract_version(enforce_expected_sign=False):
+    """Keep unsigned request metadata stable for replay."""
+    if type(enforce_expected_sign) is not bool:
+        raise ValueError("enforce_expected_sign must be boolean")
+    return SIGNED_CONTRACT_VERSION if enforce_expected_sign else CONTRACT_VERSION
+
+
+def sign_guidance(text, *, review=False):
+    guidance = SIGN_REVIEW if review else SIGN_INSTRUCTIONS
+    return text if guidance in text else text + "\n" + guidance
+
+
 RESPONSE = """Return one JSON object with a "factors" array with one short slot_index per entry. Each proposed factor has these keys:
 code (complete Python source with exactly one function of the form def name(df):; one argument,
 no type annotations, no default arguments, and define lookback constants inside the function),
@@ -65,7 +89,7 @@ class Prompts:
         stale = ("(date, ticker)", "grouped by ticker", "time series of a single stock")
         return "\n".join(line for line in content.split("\n") if not any(token in line.casefold() for token in stale))
 
-    def generate(self, name, count, *, guide=None, good="", bad=""):
+    def generate(self, name, count, *, guide=None, good="", bad="", enforce_expected_sign=False):
         text = self.load(f"seven_level_agent_hierarchy/agent_{name}")
         left, right = self.split(self.runtime_sections(text))
         if good:
@@ -74,7 +98,8 @@ class Prompts:
             bad = self.fill(self.load("shared/ineffective_factor_analysis"), ineffective_CoT=bad)
         blocks = (left, good, bad, guide or right, self.extra,
                   "Allowed pre-imported libraries are np, pd, math, stats and talib.", RESPONSE)
-        return self.fill("\n---\n".join(block for block in blocks if block), num_per_request=count)
+        prompt = self.fill("\n---\n".join(block for block in blocks if block), num_per_request=count)
+        return sign_guidance(prompt) if enforce_expected_sign else prompt
 
     @staticmethod
     def split(text):
@@ -85,20 +110,23 @@ class Prompts:
         _, guidance = self.split(self.runtime_sections(self.load(f"seven_level_agent_hierarchy/agent_{agent}")))
         return self.fill(self.load("shared/guidance_paraphrase"), guidance=self.fill(guidance,num_per_request=1), rewrite_style=style)
 
-    def evolution(self, operator, name, first, second=None, feedback=""):
+    def evolution(self, operator, name, first, second=None, feedback="", *, enforce_expected_sign=False):
         intro, _ = self.split(self.runtime_sections(self.load(f"seven_level_agent_hierarchy/agent_{name}")))
         template = "mutation_agent" if operator == "mutation" else "crossover_agent"
-        return self.fill(self.runtime_sections(self.load(f"thinking_evolution/{template}")),
+        prompt = self.fill(self.runtime_sections(self.load(f"thinking_evolution/{template}")),
                          intro=self.fill(intro,num_per_request=1), num_per_request=1,
                          extra_guidance=self.extra + "\n" + feedback, original_factor_code=first,
                          parent_factor_1_code=first, parent_factor_2_code=second or "") + "\n" + RESPONSE
+        return sign_guidance(prompt) if enforce_expected_sign else prompt
 
-    def quality(self, role, code, reason="", kind=None, definition=None):
+    def quality(self, role, code, reason="", kind=None, definition=None, *, enforce_expected_sign=False):
         text = self.runtime_sections(self.load(f"multi_agent_quality_checker/{role}"))
         text = text.replace("**FAIL**", "FLAG")
         text = self.fill(text, code=code, new_factor_code=code, old_code=code, error=reason, dynamic_feedback=reason)
         binding = "\nFull reviewed definition:\n" + json.dumps(definition or {"code":code},
                                                                ensure_ascii=False,sort_keys=True)
+        if enforce_expected_sign or (definition or {}).get("expected_sign") is not None:
+            binding = sign_guidance(binding, review=role in {"code_quality_agent", "judge_agent"})
         if role in {"code_quality_agent", "judge_agent"}:
             if kind == "TIMING_DAY":
                 layout = "The declared callable receives a unique date index."

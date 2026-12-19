@@ -133,7 +133,7 @@ def make_search(tmp_path, H, client, **overrides):
     } | overrides
     data = pd.DataFrame({"date": [pd.Timestamp("2020-01-01")], "instrument_id": ["ONE"], "close": [1.]})
     return Search(tmp_path, client, Prompts(ROOT, ["close"], 10), FakeSandbox(), {"stock": data},
-                  lambda *_: {"score": dict.fromkeys(("ic","rank_ic","icir","rank_icir","mi"), 1.0)},
+                  lambda *_: {"direction": 1, "original": {"rank_ic": 1.0}, "score": dict.fromkeys(("ic","rank_ic","icir","rank_icir","mi"), 1.0)},
                   config, task_spec=paper_task("paper_reference", 10))
 
 
@@ -203,7 +203,7 @@ def test_repair_repeats_local_and_logic_review(tmp_path, failed_role):
     events = []
     runner = make_search(tmp_path, 8, FakeClient())
     original = {"code": "def signal(df):\n    return df.close", "fields": ["close"],
-                "mechanism": "fixture", "window": 1}
+                "mechanism": "fixture", "expected_sign": 1, "window": 1}
 
     class Runner(FakeSandbox):
         def validate_values(self, spec, frame, *, enforce_window):

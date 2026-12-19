@@ -125,7 +125,7 @@ class MockProvider(PanelMock):
             reply = json.loads(body.splitlines()[-1])["required_response"]
             for item in reply.get("factors", []):
                 assert "fields" not in item
-                item.update(code="def f(df):\n    return df['volume']")
+                item.update(expected_sign=-1, code="def f(df):\n    return df['volume']")
             for item in reply.get("reviews", []):
                 item.update(verdict="PASS", reason="Test review")
             for item in reply.get("analyses", []):

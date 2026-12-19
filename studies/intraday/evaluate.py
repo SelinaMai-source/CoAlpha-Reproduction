@@ -14,12 +14,27 @@ from coalpha import llm
 from coalpha.contracts import definition_hash, source_hash
 from coalpha.data import KEYS
 from coalpha.factor import Factor
-from coalpha.fitness import daily_spearman
+from coalpha.fitness import daily_spearman, expected_sign_status
 from coalpha.panel_mining import event_fitness
 from coalpha.parallel_checks import PanelSandbox
 from coalpha.state import digest, file_hash, freeze, read, write
 
-from .mine import HERE, MODEL, PANEL, PLAN, ROOT, SCOPE, TASK, UNITS, WORK, check_inputs
+from .mine import (
+    HERE,
+    MODEL,
+    PANEL,
+    PLAN,
+    ROOT,
+    SCOPE,
+    SIGNED_HERE,
+    SIGNED_PLAN,
+    SIGNED_SCOPE,
+    SIGNED_WORK,
+    TASK,
+    UNITS,
+    WORK,
+    check_inputs,
+)
 
 EVIDENCE = HERE / "evidence"
 METRICS = ["ndcg_at_k", "head_pair_accuracy", "rank_ic", "annual_rank_sign_rate"]
@@ -37,6 +52,8 @@ TERMINAL = frozenset(
         "REPAIR_FAILED",
         "FITNESS_FAILED",
         "TRIAL_LIMIT",
+        "SIGN_CONTRADICTION",
+        "SIGN_UNVERIFIED",
     }
 )
 
@@ -164,7 +181,21 @@ def calculate(row, df):
     return PanelSandbox(ROOT).compute(verify(row), frame)
 
 
-def measure(row, panel):
+def sign_gate(report):
+    """Audit the raw training RankIC, independent of any oriented score."""
+    declared = report.get("expected_sign")
+    train = report.get("train", {})
+    issue = expected_sign_status(declared, train.get("original", {}).get("rank_ic"))
+    if issue:
+        return issue
+    if type(train.get("direction")) is not int or train.get("direction") != declared:
+        return "SIGN_UNVERIFIED"
+    return None
+
+
+def measure(row, panel, *, enforce_expected_sign=True):
+    strict = enforce_expected_sign or "expected_sign" in row
+    declared = row.get("expected_sign")
     key = row["factor_id"]
     output = WORK / "metrics" / (key + ".json")
     raw = WORK / "raw" / (key + ".parquet")
@@ -175,6 +206,15 @@ def measure(row, panel):
             or existing["definition_hash"] != row["definition_hash"]
             or existing["raw_hash"] != file_hash(raw)
             or existing["panel"] != file_hash(PANEL)
+            or (
+                strict
+                and (
+                    "expected_sign" not in existing
+                    or type(existing["expected_sign"]) is not type(declared)
+                    or existing["expected_sign"] != declared
+                    or (existing["reason"] == "eligible" and sign_gate(existing) is not None)
+                )
+            )
         ):
             raise ValueError("Cached receipt changed")
         return existing
@@ -188,10 +228,15 @@ def measure(row, panel):
         "raw_hash": file_hash(raw),
         "reason": "eligible",
     }
+    if strict:
+        report["expected_sign"] = declared
     for split in ["train", "validation"]:
+        if strict and (type(declared) is not int or declared not in (-1, 1)):
+            report["reason"] = "SIGN_UNVERIFIED"
+            break
         mask = panel.date.between(*PLAN[split]) & panel.tradable & panel.target.notna()
         coverage = float(result.loc[mask, "value"].notna().mean())
-        if coverage < PLAN["minimum_coverage"]:
+        if (not strict or split == "validation") and coverage < PLAN["minimum_coverage"]:
             report["reason"] = "sparse"
             break
         try:
@@ -200,13 +245,26 @@ def measure(row, panel):
                 panel.loc[mask, KEYS + ["target"]],
                 2,
                 direction=report["train"]["direction"] if split == "validation" else None,
+                expected_sign=declared,
+                enforce_expected_sign=strict and split == "train",
             )
         except ValueError as err:
             if str(err) != "No evaluable event dates":
                 raise
-            report["reason"] = "no_evaluable_dates"
+            report["reason"] = (
+                "SIGN_UNVERIFIED" if strict and split == "train" else "no_evaluable_dates"
+            )
             break
         report[split] = stats | {"coverage": coverage}
+        if strict and split == "train":
+            issue = sign_gate(report)
+            if issue:
+                report["reason"] = issue
+                report["train"]["direction"] = None
+                break
+            if coverage < PLAN["minimum_coverage"]:
+                report["reason"] = "sparse"
+                break
         if stats["day_coverage"] < PLAN["minimum_date_fraction"] or not stats["head_days"]:
             report["reason"] = "sparse_dates"
         elif stats["score"]["rank_ic"] <= 0 and report["reason"] == "eligible":
@@ -217,6 +275,11 @@ def measure(row, panel):
 
 
 def choose(reports, eligible):
+    for report in reports:
+        if report["reason"] == "eligible" and (
+            PLAN.get("enforce_expected_sign") or "expected_sign" in report
+        ):
+            report["reason"] = sign_gate(report) or "eligible"
     metrics = {r["id"]: r["train"]["score"] for r in reports if r["reason"] == "eligible"}
     if not metrics:
         return []
@@ -279,7 +342,14 @@ def score(preview):
         read_reviewed(p) for p, r in zip(paths, rows, strict=True) if r["status"] == "EVALUATED"
     ]
     with ThreadPoolExecutor(7) as pool:
-        results = list(pool.map(lambda r: measure(r, panel), checked))
+        results = list(
+            pool.map(
+                lambda r: measure(
+                    r, panel, enforce_expected_sign=PLAN.get("enforce_expected_sign", False)
+                ),
+                checked,
+            )
+        )
     if preview:
         return
     costs = accounting()
@@ -319,6 +389,8 @@ def score(preview):
                 "local_validation",
             )
         }
+        if "expected_sign" in row:
+            included["expected_sign"] = row["expected_sign"]
         verify(included)
         definitions.append(included | {"direction": metrics[k]["train"]["direction"]})
     freeze(EVIDENCE / "scores.json", results)
@@ -360,6 +432,12 @@ def frozen_library():
         verify(row)
         report = scores[row["factor_id"]]
         direction = row["direction"]
+        if (PLAN.get("enforce_expected_sign") or "expected_sign" in row) and (
+            sign_gate(report)
+            or row.get("expected_sign") != report.get("expected_sign")
+            or row.get("expected_sign") != direction
+        ):
+            raise ValueError("Broken expected sign")
         if (
             type(direction) is not int
             or direction not in (-1, 1)
@@ -390,7 +468,7 @@ def export(destination):
         or digest(read(EVIDENCE / "development.json")) != lock["development"]
     ):
         raise ValueError("Development audit changed")
-    path = WORK / "replay.parquet"
+    path = PANEL.with_name("replay.parquet")
     frame = inputs(path, development=False)
     archive = panel_audit(path, frame)
     pd.testing.assert_frame_equal(
@@ -463,7 +541,19 @@ if __name__ == "__main__":
     modes.add_argument("--preview", action="store_true")
     modes.add_argument("--freeze", action="store_true")
     modes.add_argument("--export", type=Path)
+    parser.add_argument(
+        "--legacy", action="store_true", help="Replay the original unsigned archive only"
+    )
     args = parser.parse_args()
+    if args.legacy and not args.export:
+        parser.error("--legacy is available only with --export")
+    if not args.legacy and (
+        not args.export
+        or (SIGNED_WORK / "identity.json").exists()
+        or (SIGNED_HERE / "evidence" / "lock.json").exists()
+    ):
+        PLAN, WORK, HERE, SCOPE = SIGNED_PLAN, SIGNED_WORK, SIGNED_HERE, SIGNED_SCOPE
+        EVIDENCE = HERE / "evidence"
     if args.export:
         export(args.export)
     else:
