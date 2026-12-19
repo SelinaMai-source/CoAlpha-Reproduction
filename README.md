@@ -7,6 +7,8 @@ An independent implementation of CogAlpha, a framework that uses language models
 
 **Reproduction status** · The engineering pipeline is testable offline. An earlier bounded search produced one initial parent and zero final factors. The [live light-profile study](studies/panel-live-v1/README.md) subsequently froze two related volume concentration factors and validated them in 2020. **Full paper metrics remain unreplicated.** See [measured results and blockers](results/diagnostics/README.md) and the [69-row experiment registry](docs/reproduction_matrix.csv).
 
+[Full-market daily factor library](studies/full_market/README.md) · A seven-level live search with a development-only freeze and exact causal replay.
+
 ## Run the offline example
 
 Use Python 3.13 and the [pinned TA-Lib setup](.github/workflows/engineering.yml). No credentials, inference or market data are required for the example.
