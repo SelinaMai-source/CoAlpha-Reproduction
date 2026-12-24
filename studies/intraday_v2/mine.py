@@ -10,6 +10,7 @@ import pandas as pd
 import pyarrow.parquet as pq
 from coalpha import llm
 from coalpha.contracts import TaskSpec
+from coalpha.exchange import verify_saved
 from coalpha.panel_mining import PanelPrompts, _require_local_history
 from coalpha.parallel_checks import PanelSandbox
 from studies.intraday.mine import AGENTS, BASE
@@ -121,6 +122,13 @@ def check_inputs(spec):
             "Use a formula docstring, instrument scope, dependency finite, window 1."
         )
     fields = set()
+    # Permit the unary pointwise transform only, never its out/where variants.
+    unary_log = {
+        call.func for call in ast.walk(fn)
+        if isinstance(call, ast.Call) and isinstance(call.func, ast.Attribute)
+        and call.func.attr == "log1p" and isinstance(call.func.value, ast.Name)
+        and call.func.value.id == "np" and len(call.args) == 1 and not call.keywords
+    }
     for node in ast.walk(fn):
         if isinstance(node, ast.Subscript):
             if not (
@@ -132,7 +140,8 @@ def check_inputs(spec):
                 raise ValueError("Use only literal input columns")
             fields.add(node.slice.value)
         if isinstance(node, ast.Attribute) and node.attr not in {"abs", "clip", "rename"}:
-            raise ValueError("Only same-row arithmetic, abs, clip and rename are allowed.")
+            if node not in unary_log:
+                raise ValueError("Only same-row arithmetic, np.log1p, abs, clip and rename are allowed.")
         if (
             isinstance(node, ast.Call)
             and isinstance(node.func, ast.Name)
@@ -186,7 +195,32 @@ def train_probe():
     )
 
 
-def main():
+def _finished(folder, pair, count):
+    """Also close an interruption between the last trial write and marker rename."""
+    slots = set()
+    for path in (folder / "trials").glob("*.json"):
+        row = read(path)
+        trial = row["trial"]
+        if (row["status"] != "REPAIR_PARENT" and len(trial) >= 4
+                and trial[:3] == ["initial", *pair] and type(trial[3]) is int):
+            slots.add(trial[3])
+    if slots != set(range(count)):
+        return False
+    interrupted = folder / "interrupted.json"
+    if interrupted.is_file():
+        interrupted.rename(folder / "resumed.json")
+    return True
+
+
+def _pending_review(folder):
+    """Resume a paid partial review before new workers can claim the same ranks."""
+    return any(
+        not (folder / "trials" / f"{read(path)['candidate_id']}.json").is_file()
+        for path in (folder / "reviews").glob("*.json")
+    )
+
+
+def main(*, pre_review_factory=None):
     parser = argparse.ArgumentParser()
     parser.add_argument("--max-attempts", type=int, required=True)
     if parser.parse_args().max_attempts != PLAN["max_transport_attempts"]:
@@ -226,24 +260,13 @@ def main():
         {"panel": source, "plan": digest(PLAN), "model": MODEL, "scope": SCOPE},
     )
 
+    # One cohort across all workers, restored before even the first batch resumes.
+    pre_review = pre_review_factory() if pre_review_factory is not None else None
+
     def job(pair):
         layer, agent = pair
         folder = WORK / "agents" / agent
 
-        def terminal_slots():
-            count = 0
-            for path in (folder / "trials").glob("*.json"):
-                row = read(path)
-                if (
-                    row["status"] != "REPAIR_PARENT"
-                    and len(row["trial"]) > 3
-                    and type(row["trial"][3]) is int
-                ):
-                    count += 1
-            return count
-
-        if terminal_slots() == PLAN["candidates_per_agent"]:
-            return
         opts = {
             "seed": PLAN["seed"],
             "generation_max_tokens": 4096,
@@ -271,17 +294,17 @@ def main():
             lambda spec, values: {"stage": "preflight_only"},
             opts,
             task_spec=TASK,
+            pre_review=pre_review,
         )
+        if pre_review is not None:
+            verify_saved(engine)
+        if _finished(folder, pair, PLAN["candidates_per_agent"]):
+            return
         try:
             result = engine.generate(
                 ["initial", layer, agent], agent, PLAN["candidates_per_agent"]
             )
-            interrupted = folder / "interrupted.json"
-            if (
-                interrupted.is_file()
-                and terminal_slots() == PLAN["candidates_per_agent"]
-            ):
-                interrupted.rename(folder / "resumed.json")
+            _finished(folder, pair, PLAN["candidates_per_agent"])
             print(
                 layer,
                 agent,
@@ -307,6 +330,12 @@ def main():
             members = [p for p in AGENTS if p[0] == layer]
             if i < len(members):
                 by_round.append(members[i])
+    if pre_review is not None:
+        # A partial review can predate the shared pre-review cache.
+        for pair in by_round.copy():
+            if _pending_review(WORK / "agents" / pair[1]):
+                job(pair)
+                by_round.remove(pair)
     with ThreadPoolExecutor(4) as pool:
         list(pool.map(job, by_round))
     print("Finished", client.ledger.scope_summary(SCOPE), flush=True)

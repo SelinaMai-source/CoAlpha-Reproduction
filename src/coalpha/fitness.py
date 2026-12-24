@@ -198,7 +198,7 @@ def freeze_pool(rows, size=20, *, names=METRICS):
     return sorted(data, key=lambda r: (-ranks[r["factor_id"]], r["ast_hash"]))[:size]
 
 
-def daily_spearman(left, right):
+def daily_spearman(left, right, *, absolute=False):
     """Re-rank pairs on common observed identifiers before averaging session correlations."""
     common = pd.concat([left.rename("a"), right.rename("b")], axis=1, join="inner").dropna()
     ranks = common.groupby(level="date").rank()
@@ -206,6 +206,8 @@ def daily_spearman(left, right):
     ss = z.pow(2).groupby(level="date").sum()
     corr = (z.a * z.b).groupby(level="date").sum() / np.sqrt(ss.a * ss.b).replace(0, np.nan)
     valid = corr.where(z.groupby(level="date").size() >= 3).dropna()
+    if absolute:
+        valid = valid.abs().clip(upper=1.0)
     return (float(valid.mean()), len(valid)) if len(valid) else (None, 0)
 
 

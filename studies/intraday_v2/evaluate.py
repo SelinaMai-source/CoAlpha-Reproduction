@@ -44,6 +44,7 @@ TERMINAL = frozenset(
         "MISSING_PROPOSAL",
         "DUPLICATE",
         "CORR_DUPLICATE",
+        "MONOTONIC_DUPLICATE",
         "HISTORICAL_DUPLICATE",
         "LOGIC_UNVERIFIED",
         "REJECTED",

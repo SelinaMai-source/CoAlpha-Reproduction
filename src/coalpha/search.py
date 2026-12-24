@@ -32,6 +32,7 @@ class Search:
         task_spec,
         novelty=None,
         eligible=None,
+        pre_review=None,
     ):
         self.out, self.client, self.prompts, self.sandbox = out, client, prompts, sandbox
         self.strict_sign = config.get("enforce_expected_sign", True)
@@ -46,6 +47,7 @@ class Search:
             raise ValueError("enable_llm_review must be boolean")
         self.accepted_status = "REVIEW_PASSED" if self.review else "LOCAL_ONLY"
         self.novelty = novelty
+        self.pre_review = pre_review
         self.metrics = metric_names(config)
         self.example_field = next(iter(task_spec.fields))
         self.pool_check = PoolNovelty(config.get("max_pool_corr", 0.75), eligible)
@@ -447,6 +449,19 @@ class Search:
                     spec, frame, enforce_window=self.config.get("enforce_window", False)
                 )
                 row["local_validation"] = coverage
+                if self.pre_review is not None:
+                    phase = "pre_review"
+                    match = self.pre_review.check(trial, spec)
+                    row["pre_review_check"] = match
+                    if match and match["mean_abs_spearman"] > match["threshold"]:
+                        return self.record(
+                            trial,
+                            row | {
+                                "status": "MONOTONIC_DUPLICATE",
+                                "duplicate_of": match["reference"],
+                                "phase": phase,
+                            },
+                        )
                 phase = "novelty"
                 match = self.pool_check.compare(values)
                 row["correlation_check"] = match
@@ -542,6 +557,9 @@ class Search:
             except (ValueError, TypeError, SyntaxError, KeyError, AssertionError) as error:
                 reason = f"{type(error).__name__}: {error}"[:1000]
                 row["phase"] = phase
+                if phase == "pre_review":
+                    # A failed reference check must not be billed as a code repair.
+                    raise Blocked("PRE_REVIEW_FAILED", reason) from error
                 if phase == "fitness":
                     return self.record(
                         trial, row | {"status": "FITNESS_FAILED", "reason": reason}

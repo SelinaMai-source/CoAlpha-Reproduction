@@ -1,12 +1,13 @@
 """Run an isolated Pro replication in a dedicated CLI process."""
 
 import argparse
+from functools import partial
 import os
 from pathlib import Path
 import shutil
 import sys
 
-from coalpha.state import file_hash, read
+from coalpha.state import file_hash, lock, read
 from studies.intraday_v2 import mine
 
 HERE = Path(__file__).resolve().parent
@@ -43,13 +44,16 @@ def main():
     os.umask(0o077)
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("mode", choices=("generate", "preview", "freeze", "export"))
-    mode = parser.parse_args().mode
+    parser.add_argument("--pre-review-max-abs-spearman", type=float, default=0.90)
+    args = parser.parse_args()
+    mode = args.mode
     configure()
     if mode == "generate":
         if (HERE / "evidence/lock.json").exists():
             raise RuntimeError("Already frozen")
         sys.argv[1:] = ["--max-attempts", str(mine.PLAN["max_transport_attempts"])]
         from .pace import Admission
+        from .dedup import restore_gate
 
         settings = mine.llm.settings
 
@@ -62,7 +66,10 @@ def main():
 
         mine.llm.settings = protected_settings
         try:
-            return mine.main()
+            with lock(WORK / "generate.lock"):
+                return mine.main(
+                    pre_review_factory=partial(restore_gate, args.pre_review_max_abs_spearman)
+                )
         finally:
             mine.llm.settings = settings
     from studies.intraday_v2 import evaluate
