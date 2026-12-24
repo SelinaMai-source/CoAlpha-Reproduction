@@ -49,3 +49,16 @@ python -m studies.intraday_v2.mine --max-attempts 300
 python -m studies.intraday_v2.evaluate --freeze
 python -m studies.intraday_v2.evaluate --export "$EXPORT_DIR"
 ~~~
+
+## 冻结后的无标签回放
+
+[回放核对](evidence/replay.json) · [回放入口](replay.py)
+
+冻结函数和筛选结果后，按日期重建 21 列基础字段。回放期间为 2018-01-02 至 2026-07-24，共 149,271 行。截至 2023 年末的 97,270 行因子值与开发导出逐值一致。后续日期仅生成因子值，不构造标签，也不计算收益或用于重新筛选。只读导出包含 `date`、`instrument_id`、`value` 三列，文件摘要见清单。
+
+将 DAILY 指向基础日线，EARLY 和 LATE 指向分钟分区，FULL_EXPORT 指向新的导出目录。
+
+~~~sh
+python -m studies.intraday_v2.replay --daily "$DAILY" --minutes "$EARLY" "$LATE" --output .local/micro_v2/replay.parquet
+python -m studies.intraday_v2.evaluate --replay .local/micro_v2/replay.parquet --export "$FULL_EXPORT"
+~~~
