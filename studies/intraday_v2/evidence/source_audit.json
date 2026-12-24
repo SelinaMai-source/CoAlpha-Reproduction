@@ -1,0 +1,124 @@
+{
+  "first": "2018-01-02",
+  "last": "2023-12-29",
+  "rows": 97270,
+  "sessions": 1457,
+  "instruments": 4862,
+  "tradable": 87875,
+  "minute_rows": 23345190,
+  "training_end": "2021-12-31",
+  "development_end": "2023-12-31",
+  "years": [
+    {
+      "year": 2018,
+      "rows": 11484,
+      "sessions": 243,
+      "minute_rows": 2756160,
+      "endpoint_groups": 0,
+      "eligible_daily_closes": 11491,
+      "without_minute_archive": 7,
+      "tradable": 10014,
+      "no_maturity": 0,
+      "volume_diff_over_0.1pct": 0,
+      "amount_diff_over_0.1pct": 0,
+      "close_diff_over_half_tick": 7,
+      "missing": {
+        "turnover": 1,
+        "min_after_first_limit_low": 13
+      }
+    },
+    {
+      "year": 2019,
+      "rows": 16022,
+      "sessions": 244,
+      "minute_rows": 3845280,
+      "endpoint_groups": 0,
+      "eligible_daily_closes": 16022,
+      "without_minute_archive": 0,
+      "tradable": 14187,
+      "no_maturity": 0,
+      "volume_diff_over_0.1pct": 0,
+      "amount_diff_over_0.1pct": 0,
+      "close_diff_over_half_tick": 0,
+      "missing": {
+        "min_after_first_limit_low": 25
+      }
+    },
+    {
+      "year": 2020,
+      "rows": 19700,
+      "sessions": 243,
+      "minute_rows": 4728000,
+      "endpoint_groups": 0,
+      "eligible_daily_closes": 19700,
+      "without_minute_archive": 0,
+      "tradable": 17518,
+      "no_maturity": 0,
+      "volume_diff_over_0.1pct": 0,
+      "amount_diff_over_0.1pct": 0,
+      "close_diff_over_half_tick": 0,
+      "missing": {
+        "min_after_first_limit_low": 48
+      }
+    },
+    {
+      "year": 2021,
+      "rows": 20907,
+      "sessions": 243,
+      "minute_rows": 5017690,
+      "endpoint_groups": 5,
+      "eligible_daily_closes": 20915,
+      "without_minute_archive": 8,
+      "tradable": 19112,
+      "no_maturity": 181,
+      "volume_diff_over_0.1pct": 0,
+      "amount_diff_over_0.1pct": 0,
+      "close_diff_over_half_tick": 0,
+      "missing": {
+        "min_after_first_limit_low": 13
+      }
+    },
+    {
+      "year": 2022,
+      "rows": 18490,
+      "sessions": 242,
+      "minute_rows": 4437646,
+      "endpoint_groups": 23,
+      "eligible_daily_closes": 18490,
+      "without_minute_archive": 0,
+      "tradable": 17215,
+      "no_maturity": 0,
+      "volume_diff_over_0.1pct": 3,
+      "amount_diff_over_0.1pct": 3,
+      "close_diff_over_half_tick": 0,
+      "missing": {
+        "turnover": 2,
+        "min_after_first_limit_low": 14
+      }
+    },
+    {
+      "year": 2023,
+      "rows": 10667,
+      "sessions": 242,
+      "minute_rows": 2560414,
+      "endpoint_groups": 167,
+      "eligible_daily_closes": 10667,
+      "without_minute_archive": 0,
+      "tradable": 9829,
+      "no_maturity": 143,
+      "volume_diff_over_0.1pct": 9,
+      "amount_diff_over_0.1pct": 9,
+      "close_diff_over_half_tick": 0,
+      "missing": {
+        "min_after_first_limit_low": 8
+      }
+    }
+  ],
+  "population": "Archived upper-limit closing events including repeated dates, no imputation.",
+  "session": "240 local minutes. Extra endpoint prints merged into the previous session bin.",
+  "target": "Adjusted close T+2 * 0.9995 / (adjusted open T+1 * 1.0005) - 1. Consecutive exchange sessions, no split crossing.",
+  "mask": "Active volume, no suspension T through T+2, exclude next-session all-OHLC upper lock. Evaluation only.",
+  "visibility": "Minute event availability by local session close. Turnover available by trade date. Archived revisions cannot establish historical publication vintages.",
+  "prior_key_and_12_field_parity": true,
+  "sha256": "5f7391c9eae4c3d9f4d795ef1f9e628d6c956fd57f79b080924ccc66dd446011"
+}

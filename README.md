@@ -1,5 +1,7 @@
 # CogAlpha reproduction
 
+[Minute microstructure study · signed proposals and separate validation](studies/intraday_v2/README.md)
+
 [![Engineering tests](https://github.com/SelinaMai-source/CoAlpha-Reproduction/actions/workflows/engineering.yml/badge.svg?branch=main)](https://github.com/SelinaMai-source/CoAlpha-Reproduction/actions/workflows/engineering.yml)
 [ACL 2026 paper](https://aclanthology.org/2026.acl-long.538/) · [Upstream prompts](https://github.com/OpenFinMind/CogAlpha_Prompt/tree/69387e2e227b031d7a76c1f7533a1c874efa96f1) · [中文指南](README.zh-CN.md) · [Author review](docs/AUTHOR_REVIEW.md)
 

@@ -1,0 +1,28 @@
+{
+  "description": "Gateway /usage model deltas. Currency from the reported unit. Account cost and actual cost are separate counters. No invoice or balance inferred.",
+  "exact_counter_match": true,
+  "invoice_available": false,
+  "marked_failed_with_audit": 1,
+  "meter_delta": {
+    "account_cost": 0.13424628,
+    "actual_cost": 81.5,
+    "cache_read_tokens": 46080,
+    "cost": 81.5,
+    "input_tokens": 303554,
+    "output_tokens": 35753,
+    "requests": 163
+  },
+  "model": "deepseek-v4.1-flash",
+  "observed_states": {
+    "done": 163,
+    "unknown": 1
+  },
+  "receipt": {
+    "cache_read_tokens": 46080,
+    "input_tokens": 303554,
+    "output_tokens": 35753,
+    "requests": 163
+  },
+  "transport_attempts": 164,
+  "unit": "USD"
+}

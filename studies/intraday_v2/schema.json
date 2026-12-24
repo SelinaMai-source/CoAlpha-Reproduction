@@ -1,0 +1,143 @@
+{
+  "fields": {
+    "open": {
+      "unit": "CNY/share",
+      "meaning": "Unadjusted daily open",
+      "visible_at": "session close",
+      "history": 1
+    },
+    "high": {
+      "unit": "CNY/share",
+      "meaning": "Unadjusted daily high",
+      "visible_at": "session close",
+      "history": 1
+    },
+    "low": {
+      "unit": "CNY/share",
+      "meaning": "Unadjusted daily low",
+      "visible_at": "session close",
+      "history": 1
+    },
+    "close": {
+      "unit": "CNY/share",
+      "meaning": "Unadjusted daily close",
+      "visible_at": "session close",
+      "history": 1
+    },
+    "volume": {
+      "unit": "shares",
+      "meaning": "Total daily share volume",
+      "visible_at": "session close",
+      "history": 1
+    },
+    "amount": {
+      "unit": "CNY",
+      "meaning": "Total daily turnover amount",
+      "visible_at": "session close",
+      "history": 1
+    },
+    "turnover": {
+      "unit": "fraction",
+      "meaning": "Daily turnover rate available by session date",
+      "visible_at": "session close",
+      "history": 1
+    },
+    "intraday_vwap": {
+      "unit": "CNY/share",
+      "meaning": "Session minute amount divided by minute share volume",
+      "visible_at": "session close",
+      "history": 1
+    },
+    "first30m_amount": {
+      "unit": "CNY",
+      "meaning": "Amount in the first 30 session minutes",
+      "visible_at": "session close",
+      "history": 1
+    },
+    "last30m_amount": {
+      "unit": "CNY",
+      "meaning": "Amount in the last 30 session minutes",
+      "visible_at": "session close",
+      "history": 1
+    },
+    "touch_limit_mins": {
+      "unit": "minutes",
+      "meaning": "Number of minute highs touching the upper limit",
+      "visible_at": "session close",
+      "history": 1
+    },
+    "first_touch_limit_frac": {
+      "unit": "fraction",
+      "meaning": "One-based first touch minute divided by 240",
+      "visible_at": "session close",
+      "history": 1
+    },
+    "min_after_first_limit_low": {
+      "unit": "CNY/share",
+      "meaning": "Lowest price strictly after the first touch minute",
+      "visible_at": "session close",
+      "history": 1
+    },
+    "non_limit_mins_after_first": {
+      "unit": "minutes",
+      "meaning": "Minutes closing below the upper limit strictly after the first touch minute",
+      "visible_at": "session close",
+      "history": 1
+    },
+    "after_first_limit_amount": {
+      "unit": "CNY",
+      "meaning": "Amount strictly after the first touch minute",
+      "visible_at": "session close",
+      "history": 1
+    },
+    "mins_3pct_to_limit": {
+      "unit": "minutes",
+      "meaning": "Elapsed session minutes from first high at least 3% above reference close to first upper-limit touch",
+      "visible_at": "session close",
+      "history": 1
+    },
+    "pre_limit_10m_amount": {
+      "unit": "CNY",
+      "meaning": "Amount in up to 10 available minutes strictly before the first touch minute",
+      "visible_at": "session close",
+      "history": 1
+    },
+    "up_min_amount": {
+      "unit": "CNY",
+      "meaning": "Amount in minutes rising versus previous minute close, first versus session open",
+      "visible_at": "session close",
+      "history": 1
+    },
+    "down_min_amount": {
+      "unit": "CNY",
+      "meaning": "Amount in minutes falling versus previous minute close, first versus session open",
+      "visible_at": "session close",
+      "history": 1
+    },
+    "seal_first30m_vol": {
+      "unit": "shares",
+      "meaning": "Volume in up to 30 available minutes strictly after first minute closing at the upper limit",
+      "visible_at": "session close",
+      "history": 1
+    },
+    "seal_last30m_vol": {
+      "unit": "shares",
+      "meaning": "Volume in the last 30 session minutes",
+      "visible_at": "session close",
+      "history": 1
+    }
+  },
+  "target_col": "target",
+  "tradable_col": "tradable",
+  "maturity_col": "matured_on",
+  "fitness_mode": "topk_event",
+  "k": 2,
+  "horizon": 2,
+  "cost_bps": 0,
+  "development_start": "2018-01-02",
+  "development_end": "2023-12-31",
+  "max_pool_corr": 0.6,
+  "enforce_expected_sign": true,
+  "enable_llm_review": true,
+  "max_transport_attempts": 300
+}
