@@ -1,5 +1,7 @@
 # CogAlpha reproduction
 
+[DeepSeek V4 Pro · intraday study, partial results](studies/intraday_pro/README.md) · [Review evidence](studies/intraday_pro/evidence/progress.json)
+
 [Minute microstructure study · signed proposals and separate validation](studies/intraday_v2/README.md)
 
 [![Engineering tests](https://github.com/SelinaMai-source/CoAlpha-Reproduction/actions/workflows/engineering.yml/badge.svg?branch=main)](https://github.com/SelinaMai-source/CoAlpha-Reproduction/actions/workflows/engineering.yml)

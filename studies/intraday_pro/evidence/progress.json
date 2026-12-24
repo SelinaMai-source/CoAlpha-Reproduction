@@ -1,0 +1,50 @@
+{
+  "date": "2026-12-24",
+  "status": "PAUSED_RATE_LIMIT",
+  "frozen": false,
+  "identity": {
+    "model": "deepseek-v4-pro",
+    "panel": "5f7391c9eae4c3d9f4d795ef1f9e628d6c956fd57f79b080924ccc66dd446011",
+    "plan": "277a81ead951ffe3987c30b20849458f741bdf66faf55dce369c1faef6c072a1",
+    "scope": "formal:panel:micro-v2-pro"
+  },
+  "training": [
+    "2018",
+    "2021"
+  ],
+  "validation": [
+    "2022",
+    "2023"
+  ],
+  "planned_slots": 56,
+  "generated": 16,
+  "slot_decisions": 11,
+  "record_counts": {
+    "CORR_DUPLICATE": 3,
+    "REPAIR_PARENT": 4,
+    "EVALUATED": 8
+  },
+  "scored_outcomes": {
+    "SIGN_CONTRADICTION": 4,
+    "head_pairs_train": 2,
+    "head_pairs_validation": 1,
+    "direction": 1
+  },
+  "selected": [],
+  "model_receipts": 29,
+  "transport_attempts": 73,
+  "http_429": 44,
+  "cancelled_before_send": 4,
+  "separate_model_probe": 1,
+  "meter_matches": true,
+  "tokens": {
+    "cache_read_tokens": 7936,
+    "input_tokens": 54242,
+    "output_tokens": 7287,
+    "total_tokens": 69465
+  },
+  "files": {
+    "reviewed.csv": "28e39b842ce14396559c8081e14755be5acacee4c16d0ce89dd0a9b53e125dca",
+    "timing_correlations.csv": "b268abdb72f953459dffc868ead30f0980f8d1b9c9e54d550e7576e1d312c6c8"
+  }
+}
