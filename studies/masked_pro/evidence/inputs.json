@@ -1,0 +1,45 @@
+{
+  "input": "5f7391c9eae4c3d9f4d795ef1f9e628d6c956fd57f79b080924ccc66dd446011",
+  "panels": {
+    "A": "ac901f9128e7e77ad28428d2ae5490302c11d2ec4ade52740e2677056b61294e",
+    "B": "4850b85d92a12aeb6c798a96e279b29ff83ba186eab8e735d7a41cdff2a684c6"
+  },
+  "years": [
+    {
+      "complete_history": 10229,
+      "events": 11484,
+      "timely_size_flow": 0,
+      "year": 2018
+    },
+    {
+      "complete_history": 14771,
+      "events": 16022,
+      "timely_size_flow": 0,
+      "year": 2019
+    },
+    {
+      "complete_history": 18002,
+      "events": 19700,
+      "timely_size_flow": 1357,
+      "year": 2020
+    },
+    {
+      "complete_history": 19670,
+      "events": 20907,
+      "timely_size_flow": 6765,
+      "year": 2021
+    },
+    {
+      "complete_history": 17794,
+      "events": 18490,
+      "timely_size_flow": 17748,
+      "year": 2022
+    },
+    {
+      "complete_history": 10404,
+      "events": 10667,
+      "timely_size_flow": 10480,
+      "year": 2023
+    }
+  ]
+}

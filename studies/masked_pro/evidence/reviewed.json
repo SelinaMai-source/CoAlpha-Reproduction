@@ -1,0 +1,128 @@
+[
+  {
+    "agent": "overhead_supply",
+    "code": "def factor(df):\n    \"\"\"Short-term participation intensity: (turnover_5 / (1 + turnover_20)) - (turnover_20 / (1 + turnover_60)).\"\"\"\n    return df['turnover_5'] / (1.0 + df['turnover_20'].clip(lower=0.0)) - df['turnover_20'] / (1.0 + df['turnover_60'].clip(lower=0.0))",
+    "definition_hash": "0773ee8e72043606a865cb71a700b84bb57153a2ba055a431b5178aa1d149d5b",
+    "expected_sign": 1,
+    "factor_id": "54f39f58effac8cff77f4bb5020db039adab090ef00a36ecc9fcb88c816f05a6",
+    "fields": [
+      "turnover_5",
+      "turnover_20",
+      "turnover_60"
+    ],
+    "mechanism": "A rise in recent turnover relative to the 20-day level, and in the 20-day level relative to the 60-day level, signals accelerating participation rather than fading pressure. Greater acceleration predicts more durable demand and higher next-open-to-following-close returns.",
+    "pre_review_check": {
+      "common_dates": 971,
+      "mean_abs_spearman": 0.6153938169899851,
+      "reference": "f5a4d55e9adf3ab04e326f6c70d1cd79fde44b75bd9cb3934244e213c609feb1",
+      "threshold": 0.9
+    },
+    "source_hash": "4c55d747201b085af5cebac8bc505b7fefee5479bef188e2cf5648524b3001ee"
+  },
+  {
+    "agent": "overhead_supply",
+    "code": "def factor(df):\n    \"\"\"Post-limit exhaustion score: (upper_60 / (1 + turnover_20)) * (volatility_5 / (1 + volatility_20)) - (lower_60 / (1 + turnover_20)). Larger values indicate more prior upper-limit closes relative to lower-limit closes, amplified when short-term volatility exceeds medium-term volatility, and normalized by recent turnover; this predicts lower (-1) next-open-to-following-close returns for stocks closing at their upper limit.\"\"\"\n    denom = 1.0 + df['turnover_20'].clip(lower=0.0)\n    vol_amp = 1.0 + (df['volatility_5'] / (1.0 + df['volatility_20'].clip(lower=0.0)))\n    return (df['upper_60'] / denom) * vol_amp - (df['lower_60'] / denom)",
+    "definition_hash": "7439d288116fe752481f9bda2cc547f331c8464d85b7e68f8d93ca5e03e7d404",
+    "expected_sign": -1,
+    "factor_id": "6dada59bd61fa99b8cc413cfec1f494982cffc5914c4fd6d34b683f5d17e6bb4",
+    "fields": [
+      "volatility_5",
+      "volatility_20",
+      "turnover_20",
+      "upper_60",
+      "lower_60"
+    ],
+    "mechanism": "The target is the next-open-to-following-close return for stocks already closing at their upper limit. A higher score means more prior upper-limit closes (upper_60) relative to lower-limit closes (lower_60), amplified when recent volatility_5 exceeds volatility_20 and scaled down by turnover_20. For a stock currently at its upper limit, more prior limit-hit history and elevated short-term volatility indicate speculative overextension and crowded, fragile demand rather than durable latent demand; heavy turnover normalization reduces the score when trading is already active. The subtraction of the lower-limit term means fewer prior lower-limit closes also raise the score, consistent with a one-sided speculative run. Higher scores therefore predict weaker post-open demand and lower returns, so the expected sign is -1.",
+    "pre_review_check": {
+      "common_dates": 971,
+      "mean_abs_spearman": 0.15050375575509287,
+      "reference": "9771e1d160f7a26ec4f4d23c4c48fda4bb52a201b231d61f94e8b382ff8aabb4",
+      "threshold": 0.9
+    },
+    "source_hash": "f7198d70dcee86933801477bd3687ca591ea87892a3ce349cf6cce31f9f1c97d"
+  },
+  {
+    "agent": "session_distribution",
+    "code": "def factor(df):\n    \"\"\"Tail-demand durability proxy: (last30m_amount / (pm_amount + 1.0)) * (up_min_volume / (down_min_volume + 1.0)). Larger values indicate late-session turnover backed by more up-minute than down-minute volume, predicting higher next-open-to-following-close returns.\"\"\"\n    tail_share = df['last30m_amount'] / (df['pm_amount'] + 1.0)\n    up_down_volume = df['up_min_volume'] / (df['down_min_volume'] + 1.0)\n    return tail_share * up_down_volume\n",
+    "definition_hash": "80e544eafc1d94b50a1b8f7f95a07a0008c26c99e47c01fe5f9f164e26ef18b7",
+    "expected_sign": 1,
+    "factor_id": "5f9fb149420d9a926cbc566324dd541f8c674e544e3b55530374ccc64cdc9d18",
+    "fields": [
+      "last30m_amount",
+      "pm_amount",
+      "up_min_volume",
+      "down_min_volume"
+    ],
+    "mechanism": "The raw product has no threshold shift: last30m_amount/(pm_amount+1) measures how concentrated completed afternoon turnover is in the closing half hour, and up_min_volume/(down_min_volume+1) measures whether completed minute volume leaned toward up minutes rather than down minutes. Multiplying them requires late-session participation to coincide with demand-confirming volume balance. Because both factors are nonnegative and the product increases monotonically with either, larger raw scores directly predict stronger post-upper-limit demand durability and therefore higher returns from the next open to the following close; the +1 guards keep both denominators positive and finite without introducing a sign reversal.",
+    "pre_review_check": {
+      "common_dates": 971,
+      "mean_abs_spearman": 0.21841969635674083,
+      "reference": "f69c6bb0163c5b81ce1cf523de189b92429bf162e47f2261673905eed868d435",
+      "threshold": 0.9
+    },
+    "source_hash": "e0fa39fd3552582f0066e5e0c32e41ed031f6a2145fa162da96512c129e48ebf"
+  },
+  {
+    "agent": "session_distribution",
+    "code": "def factor(df):\n    \"\"\"Durable up-minute demand proxy: (up_min_amount / (up_min_volume + 1.0)) * (am_amount / (first30m_amount + 1.0)) + (up_min_amount / (up_min_amount + down_min_amount + 1.0)). Larger values indicate high up-minute CNY per share plus demand spread beyond the opening burst plus a higher up-minute share of directional amount.\"\"\"\n    up_value_per_share = df['up_min_amount'] / (df['up_min_volume'] + 1.0)\n    non_opening_am = df['am_amount'] / (df['first30m_amount'] + 1.0)\n    up_amount_share = df['up_min_amount'] / (df['up_min_amount'] + df['down_min_amount'] + 1.0)\n    return up_value_per_share * non_opening_am + up_amount_share\n",
+    "definition_hash": "c547e0d2c41e9c51bd2c26001463993a3f6a1afdc21bc800b5f7aa219a2396c5",
+    "expected_sign": 1,
+    "factor_id": "ade3237d43f97ed68c7e2884a039f94628627610f16aad360b83c672da90d3b9",
+    "fields": [
+      "first30m_amount",
+      "am_amount",
+      "up_min_amount",
+      "down_min_amount",
+      "up_min_volume"
+    ],
+    "mechanism": "The score is a sum of two nonnegative terms, so larger raw values mean stronger durable demand. The first term multiplies up-minute CNY per up-minute share by the ratio of morning amount to first-half-hour amount: high CNY per up-minute share is rewarded only when morning activity is not just an opening burst, since a larger first30m_amount denominator lowers that term. The second term is up_min_amount divided by total directional amount, rewarding up-minute dominance over down-minute flow. Stocks closing at the upper limit with more corroborated up-minute demand should attract follow-through buying and rank higher on next-open-to-following-close net returns, so the expected sign is +1.",
+    "pre_review_check": {
+      "common_dates": 971,
+      "mean_abs_spearman": 0.18030937547816178,
+      "reference": "50843d8fde257d20b01d961825d4519fd743df4a972bb1c77c1bbc52311924b7",
+      "threshold": 0.9
+    },
+    "source_hash": "8df96f9718640646ec30342786f61226118989b7a27c6c37d930c5a27ac16030"
+  },
+  {
+    "agent": "volatility_and_turnover",
+    "code": "def factor(df):\n    \"\"\"Factor = amount_5 / (amount_60 + 1e-12) - volume_5 / (volume_60 + 1e-12).\"\"\"\n    a5 = df['amount_5']\n    a60 = df['amount_60']\n    v5 = df['volume_5']\n    v60 = df['volume_60']\n    return a5 / (a60.clip(lower=1e-12)) - v5 / (v60.clip(lower=1e-12))",
+    "definition_hash": "d219d387aa3787464d091a688d019fad22663c6621873708ce5886ff4cd59082",
+    "expected_sign": 1,
+    "factor_id": "50843d8fde257d20b01d961825d4519fd743df4a972bb1c77c1bbc52311924b7",
+    "fields": [
+      "volume_5",
+      "volume_60",
+      "amount_5",
+      "amount_60"
+    ],
+    "mechanism": "The factor is the short-to-long amount ratio minus the short-to-long volume ratio. A larger raw score means turnover value has accelerated more than share volume, so the average transacted price in the recent period is rising relative to the 60-session baseline. For stocks that just closed at their upper limit, value-led rather than volume-led participation is consistent with higher-quality demand and more durable continuation buying, so larger raw scores predict higher returns (score rank correlation with return is positive, expected_sign=1).",
+    "pre_review_check": {
+      "common_dates": 971,
+      "mean_abs_spearman": 0.4030125216554926,
+      "reference": "6dada59bd61fa99b8cc413cfec1f494982cffc5914c4fd6d34b683f5d17e6bb4",
+      "threshold": 0.9
+    },
+    "source_hash": "07ca4d645df119dfa1b5ace1e11461fd7ff895a278d2d43d34ff7301853a92cc"
+  },
+  {
+    "agent": "volatility_and_turnover",
+    "code": "def factor(df):\n    \"\"\"Factor = amount_5 / (amount_20 + 1e-12) - amount_20 / (amount_60 + 1e-12).\"\"\"\n    a5 = df['amount_5']\n    a20 = df['amount_20']\n    a60 = df['amount_60']\n    return a5 / (a20.clip(lower=1e-12)) - a20 / (a60.clip(lower=1e-12))",
+    "definition_hash": "85c85389d9b5acdeca992df4d72a6eeb5cb32c648450ed31fe9d26add26b2a17",
+    "expected_sign": -1,
+    "factor_id": "f5a4d55e9adf3ab04e326f6c70d1cd79fde44b75bd9cb3934244e213c609feb1",
+    "fields": [
+      "amount_5",
+      "amount_20",
+      "amount_60"
+    ],
+    "mechanism": "The raw score is the short-to-medium turnover-value ratio minus the medium-to-long ratio. A larger score means recent CNY trading amount is elevated relative to the medium window and the medium window is relatively elevated versus the long window, i.e., a recent acceleration in traded value. For stocks that just closed at their upper limit, an acceleration in traded value indicates crowded speculative participation and demand that has already been pulled forward; continuation demand from the next open to the following close is weaker, so larger scores predict lower returns. Because the code subtracts the medium-to-long ratio from the short-to-medium ratio, larger raw values correspond to more recent crowding, and the expected rank correlation with forward return is negative (-1).",
+    "pre_review_check": {
+      "common_dates": 971,
+      "mean_abs_spearman": 0.15685203329232467,
+      "reference": "af485c0731d6829d14ffc99b0d85080bcf025a8d8c88672c827cba15835c9f6a",
+      "threshold": 0.9
+    },
+    "source_hash": "6c21663e04ee3ad9892cc74db87c5832061424071cba34036dd53b9c62cf7a24"
+  }
+]

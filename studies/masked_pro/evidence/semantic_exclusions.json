@@ -1,0 +1,3 @@
+{
+  "7439d288116fe752481f9bda2cc547f331c8464d85b7e68f8d93ca5e03e7d404": "Before scoring, the implementation was found to multiply the count of upper-limit closes by 1 + v5/(1 + v20), while its docstring omits the leading 1. This changes the rank, so this definition is diagnostic only."
+}

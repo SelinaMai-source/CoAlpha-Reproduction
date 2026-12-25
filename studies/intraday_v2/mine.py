@@ -108,9 +108,10 @@ class MarketPrompts(PanelPrompts):
         )
 
 
-def check_inputs(spec):
+def check_inputs(spec, *, units=None):
+    units = UNITS if units is None else units
     _require_local_history(spec)
-    tree, _ = spec.validate(set(UNITS))
+    tree, _ = spec.validate(set(units))
     fn = next(n for n in tree.body if isinstance(n, ast.FunctionDef))
     if (
         not ast.get_docstring(fn)
@@ -150,7 +151,7 @@ def check_inputs(spec):
             raise ValueError("No reductions or indirect calls")
     if (
         fields != set(spec.fields)
-        or fields - set(UNITS)
+        or fields - set(units)
         or not (fields - set(BASE))
     ):
         raise ValueError(

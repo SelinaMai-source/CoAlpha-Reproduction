@@ -1,0 +1,391 @@
+{
+  "accounting": {
+    "done": 30
+  },
+  "model": "deepseek-v4-pro",
+  "outcomes": [
+    {
+      "channel": "A",
+      "definition_hash": "0773ee8e72043606a865cb71a700b84bb57153a2ba055a431b5178aa1d149d5b",
+      "expected_sign": 1,
+      "id": "54f39f58effac8cff77f4bb5020db039adab090ef00a36ecc9fcb88c816f05a6",
+      "reason": "SIGN_CONTRADICTION_train",
+      "statistical_result": "SIGN_CONTRADICTION_train",
+      "train": {
+        "coverage": 0.9611217964524666,
+        "expected_sign": 1,
+        "original": {
+          "ic": -0.008201219868121347,
+          "icir": -0.04093914440949698,
+          "mi": null,
+          "mi_dates": 0,
+          "rank_ic": -0.021517180463205016,
+          "rank_icir": -0.11967787852762474,
+          "valid_dates": 971
+        },
+        "reason": "Declared 1, raw training return RankIC -0.021517180463205016",
+        "status": "SIGN_CONTRADICTION"
+      }
+    },
+    {
+      "channel": "A",
+      "definition_hash": "7439d288116fe752481f9bda2cc547f331c8464d85b7e68f8d93ca5e03e7d404",
+      "expected_sign": -1,
+      "id": "6dada59bd61fa99b8cc413cfec1f494982cffc5914c4fd6d34b683f5d17e6bb4",
+      "reason": "manual_exclusion",
+      "semantic_exclusion": "Before scoring, the implementation was found to multiply the count of upper-limit closes by 1 + v5/(1 + v20), while its docstring omits the leading 1. This changes the rank, so this definition is diagnostic only.",
+      "statistical_result": "eligible",
+      "train": {
+        "annual_head_accuracy": {
+          "2018": 0.51440329218107,
+          "2019": 0.5229508196721311,
+          "2020": 0.5041152263374485,
+          "2021": 0.5162978331028123
+        },
+        "annual_net": {
+          "2018": 0.003654015636025225,
+          "2019": -0.0037165808499475057,
+          "2020": -0.0008553359023253731,
+          "2021": 0.00340901516440541
+        },
+        "annual_rank_ic": {
+          "2018": 0.020900015600508335,
+          "2019": 0.002585167539402131,
+          "2020": 0.003909905432124977,
+          "2021": -0.0075426978913167315
+        },
+        "coverage": 0.9611217964524666,
+        "day_coverage": 1.0,
+        "direction": -1,
+        "eligible_days": 971,
+        "eligible_days_by_year": {
+          "2018": 243,
+          "2019": 244,
+          "2020": 243,
+          "2021": 241
+        },
+        "eligible_years": 4,
+        "evaluated_days_by_year": {
+          "2018": 243,
+          "2019": 244,
+          "2020": 243,
+          "2021": 241
+        },
+        "evaluated_years": 4,
+        "event_days": 971,
+        "head_days": 971,
+        "head_pairs": 9708,
+        "original": {
+          "ic": -0.00019938979624149902,
+          "icir": -0.0010928733598855379,
+          "mi": null,
+          "mi_dates": 0,
+          "rank_ic": -0.004986407310748387,
+          "rank_icir": -0.027701247743493678,
+          "valid_dates": 971
+        },
+        "score": {
+          "annual_rank_sign_rate": 0.75,
+          "annual_sign_rate": 0.5,
+          "head_pair_accuracy": 0.5144467330358165,
+          "ndcg_at_k": 0.4709514004652625,
+          "rank_ic": 0.004986407310748387,
+          "topk_net_return": 0.0006125706514145999
+        },
+        "year_coverage": 1.0
+      },
+      "validation": {
+        "annual_head_accuracy": {
+          "2022": 0.5274793388429753,
+          "2023": 0.514375
+        },
+        "annual_net": {
+          "2022": -0.0014706611379552348,
+          "2023": -0.0016340979343619053
+        },
+        "annual_rank_ic": {
+          "2022": 0.012362457984918817,
+          "2023": 0.0017661645116459485
+        },
+        "coverage": 0.9758911403638515,
+        "day_coverage": 1.0,
+        "direction": -1,
+        "eligible_days": 482,
+        "eligible_days_by_year": {
+          "2022": 242,
+          "2023": 240
+        },
+        "eligible_years": 2,
+        "evaluated_days_by_year": {
+          "2022": 242,
+          "2023": 240
+        },
+        "evaluated_years": 2,
+        "event_days": 482,
+        "head_days": 482,
+        "head_pairs": 4820,
+        "original": {
+          "ic": 0.0008535187400191565,
+          "icir": 0.004774393045511599,
+          "mi": null,
+          "mi_dates": 0,
+          "rank_ic": -0.007086295259637722,
+          "rank_icir": -0.039030609851896006,
+          "valid_dates": 482
+        },
+        "score": {
+          "annual_rank_sign_rate": 1.0,
+          "annual_sign_rate": 1.0,
+          "head_pair_accuracy": 0.5209543568464731,
+          "ndcg_at_k": 0.46675001457704096,
+          "rank_ic": 0.007086295259637722,
+          "topk_net_return": -0.0015520404556680996
+        },
+        "year_coverage": 1.0
+      }
+    },
+    {
+      "channel": "B",
+      "definition_hash": "80e544eafc1d94b50a1b8f7f95a07a0008c26c99e47c01fe5f9f164e26ef18b7",
+      "expected_sign": 1,
+      "id": "5f9fb149420d9a926cbc566324dd541f8c674e544e3b55530374ccc64cdc9d18",
+      "reason": "SIGN_CONTRADICTION_train",
+      "statistical_result": "SIGN_CONTRADICTION_train",
+      "train": {
+        "coverage": 1.0,
+        "expected_sign": 1,
+        "original": {
+          "ic": -0.056673751453883064,
+          "icir": -0.338237009224445,
+          "mi": null,
+          "mi_dates": 0,
+          "rank_ic": -0.025616906194415097,
+          "rank_icir": -0.15693531756902587,
+          "valid_dates": 971
+        },
+        "reason": "Declared 1, raw training return RankIC -0.025616906194415097",
+        "status": "SIGN_CONTRADICTION"
+      }
+    },
+    {
+      "channel": "B",
+      "definition_hash": "c547e0d2c41e9c51bd2c26001463993a3f6a1afdc21bc800b5f7aa219a2396c5",
+      "expected_sign": 1,
+      "id": "ade3237d43f97ed68c7e2884a039f94628627610f16aad360b83c672da90d3b9",
+      "reason": "head_pairs_train",
+      "semantic_exclusion": "The score adds a price in CNY per share to a dimensionless ratio, raising a risk of nominal share-price exposure. Diagnostic only.",
+      "statistical_result": "head_pairs_train",
+      "train": {
+        "annual_head_accuracy": {
+          "2018": 0.4888888888888889,
+          "2019": 0.510655737704918,
+          "2020": 0.4744855967078189,
+          "2021": 0.4979253112033195
+        },
+        "annual_net": {
+          "2018": -0.007169900657157059,
+          "2019": -0.006489396056740608,
+          "2020": -0.0069544834098234296,
+          "2021": -0.0004388877272759984
+        },
+        "annual_rank_ic": {
+          "2018": 0.08492998522772316,
+          "2019": 0.06740448378796522,
+          "2020": 0.07143759674180727,
+          "2021": 0.027213482225776426
+        },
+        "coverage": 1.0,
+        "day_coverage": 1.0,
+        "direction": 1,
+        "eligible_days": 971,
+        "eligible_days_by_year": {
+          "2018": 243,
+          "2019": 244,
+          "2020": 243,
+          "2021": 241
+        },
+        "eligible_years": 4,
+        "evaluated_days_by_year": {
+          "2018": 243,
+          "2019": 244,
+          "2020": 243,
+          "2021": 241
+        },
+        "evaluated_years": 4,
+        "event_days": 971,
+        "head_days": 971,
+        "head_pairs": 9710,
+        "original": {
+          "ic": 0.023140236279027202,
+          "icir": 0.14084967796271244,
+          "mi": null,
+          "mi_dates": 0,
+          "rank_ic": 0.06282437248122709,
+          "rank_icir": 0.3403998281570091,
+          "valid_dates": 971
+        },
+        "score": {
+          "annual_rank_sign_rate": 1.0,
+          "annual_sign_rate": 1.0,
+          "head_pair_accuracy": 0.49299691040164784,
+          "ndcg_at_k": 0.4549738292009289,
+          "rank_ic": 0.06282437248122709,
+          "topk_net_return": -0.005274366537996378
+        },
+        "year_coverage": 1.0
+      }
+    },
+    {
+      "channel": "A",
+      "definition_hash": "d219d387aa3787464d091a688d019fad22663c6621873708ce5886ff4cd59082",
+      "expected_sign": 1,
+      "id": "50843d8fde257d20b01d961825d4519fd743df4a972bb1c77c1bbc52311924b7",
+      "reason": "SIGN_CONTRADICTION_train",
+      "statistical_result": "SIGN_CONTRADICTION_train",
+      "train": {
+        "coverage": 0.9611217964524666,
+        "expected_sign": 1,
+        "original": {
+          "ic": -0.006452003004633122,
+          "icir": -0.030503138161984984,
+          "mi": null,
+          "mi_dates": 0,
+          "rank_ic": -0.00527652507483359,
+          "rank_icir": -0.026247261839088855,
+          "valid_dates": 971
+        },
+        "reason": "Declared 1, raw training return RankIC -0.00527652507483359",
+        "status": "SIGN_CONTRADICTION"
+      }
+    },
+    {
+      "channel": "A",
+      "definition_hash": "85c85389d9b5acdeca992df4d72a6eeb5cb32c648450ed31fe9d26add26b2a17",
+      "expected_sign": -1,
+      "id": "f5a4d55e9adf3ab04e326f6c70d1cd79fde44b75bd9cb3934244e213c609feb1",
+      "reason": "head_pairs_validation",
+      "statistical_result": "head_pairs_validation",
+      "train": {
+        "annual_head_accuracy": {
+          "2018": 0.4946502057613169,
+          "2019": 0.4934426229508197,
+          "2020": 0.5213991769547325,
+          "2021": 0.49419087136929457
+        },
+        "annual_net": {
+          "2018": -0.010014467834692606,
+          "2019": -0.010181374985964279,
+          "2020": 0.003370509580933697,
+          "2021": -0.005137756796419908
+        },
+        "annual_rank_ic": {
+          "2018": 0.02873955231675834,
+          "2019": 0.029531096895606564,
+          "2020": 0.04304973801272681,
+          "2021": 0.014143118834217734
+        },
+        "coverage": 0.9611217964524666,
+        "day_coverage": 1.0,
+        "direction": -1,
+        "eligible_days": 971,
+        "eligible_days_by_year": {
+          "2018": 243,
+          "2019": 244,
+          "2020": 243,
+          "2021": 241
+        },
+        "eligible_years": 4,
+        "evaluated_days_by_year": {
+          "2018": 243,
+          "2019": 244,
+          "2020": 243,
+          "2021": 241
+        },
+        "evaluated_years": 4,
+        "event_days": 971,
+        "head_days": 971,
+        "head_pairs": 9710,
+        "original": {
+          "ic": -0.02264397444872937,
+          "icir": -0.12179043058731574,
+          "mi": null,
+          "mi_dates": 0,
+          "rank_ic": -0.028896886541338172,
+          "rank_icir": -0.16369738435959394,
+          "valid_dates": 971
+        },
+        "score": {
+          "annual_rank_sign_rate": 1.0,
+          "annual_sign_rate": 0.75,
+          "head_pair_accuracy": 0.5009268795056643,
+          "ndcg_at_k": 0.45427078251723646,
+          "rank_ic": 0.028896886541338172,
+          "topk_net_return": -0.005496330319439646
+        },
+        "year_coverage": 1.0
+      },
+      "validation": {
+        "annual_head_accuracy": {
+          "2022": 0.49049586776859505,
+          "2023": 0.4895833333333333
+        },
+        "annual_net": {
+          "2022": -0.0071546878318572175,
+          "2023": -0.0037280134386386676
+        },
+        "annual_rank_ic": {
+          "2022": 0.01273774215718243,
+          "2023": 0.013078422701963922
+        },
+        "coverage": 0.9758911403638515,
+        "day_coverage": 1.0,
+        "direction": -1,
+        "eligible_days": 482,
+        "eligible_days_by_year": {
+          "2022": 242,
+          "2023": 240
+        },
+        "eligible_years": 2,
+        "evaluated_days_by_year": {
+          "2022": 242,
+          "2023": 240
+        },
+        "evaluated_years": 2,
+        "event_days": 482,
+        "head_days": 482,
+        "head_pairs": 4820,
+        "original": {
+          "ic": -0.00179863656462147,
+          "icir": -0.009252414766381303,
+          "mi": null,
+          "mi_dates": 0,
+          "rank_ic": -0.012907375623463672,
+          "rank_icir": -0.07128341533916661,
+          "valid_dates": 482
+        },
+        "score": {
+          "annual_rank_sign_rate": 1.0,
+          "annual_sign_rate": 1.0,
+          "head_pair_accuracy": 0.4900414937759336,
+          "ndcg_at_k": 0.45198292083204344,
+          "rank_ic": 0.012907375623463672,
+          "topk_net_return": -0.005448459918221424
+        },
+        "year_coverage": 1.0
+      }
+    }
+  ],
+  "protocol": "9de5e1d36a9507897eaec91bcc22f7b58f4da7ae115aa824dcc08fa90b60e276",
+  "records": {
+    "EVALUATED": 6,
+    "REJECTED": 2,
+    "REPAIR_PARENT": 8
+  },
+  "selected": [],
+  "selection_order": "training oriented RankIC descending, then identifier",
+  "semantic_exclusions": {
+    "7439d288116fe752481f9bda2cc547f331c8464d85b7e68f8d93ca5e03e7d404": "Before scoring, the implementation was found to multiply the count of upper-limit closes by 1 + v5/(1 + v20), while its docstring omits the leading 1. This changes the rank, so this definition is diagnostic only.",
+    "c547e0d2c41e9c51bd2c26001463993a3f6a1afdc21bc800b5f7aa219a2396c5": "The score adds a price in CNY per share to a dimensionless ratio, raising a risk of nominal share-price exposure. Diagnostic only."
+  },
+  "slots": 8
+}

@@ -1,0 +1,21 @@
+{
+  "checked_definitions": 10,
+  "max_mean_daily_abs_spearman": 0.6153938169899851,
+  "model": "deepseek-v4-pro",
+  "original_payloads_retained_privately": true,
+  "response_hashes_sha256": "4fd427bebc6236e1634d74aa34466d807b7d7f4925f33940d9371b2740e1c9ee",
+  "responses": 30,
+  "restored_envelopes": 1,
+  "roles": {
+    "code_quality_agent": 10,
+    "code_repair_agent": 6,
+    "generation": 4,
+    "judge_agent": 8,
+    "logic_improvement_agent": 2
+  },
+  "tokens": {
+    "cached_input_tokens": 9088,
+    "input_tokens": 57092,
+    "output_tokens": 8166
+  }
+}

@@ -57,12 +57,13 @@ TERMINAL = frozenset(
 )
 
 
-def complete_slots(paths, rows):
+def complete_slots(paths, rows, *, plan=None):
     """Require the registered integer slots, each with one contiguous repair chain."""
+    plan = PLAN if plan is None else plan
     expected = {
         ("initial", layer, agent, i)
-        for layer, agent in PLAN["agents"]
-        for i in range(PLAN["candidates_per_agent"])
+        for layer, agent in plan["agents"]
+        for i in range(plan["candidates_per_agent"])
     }
     chains = {key: {} for key in expected}
     for path, row in zip(paths, rows, strict=True):
