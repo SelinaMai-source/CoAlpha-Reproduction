@@ -229,7 +229,7 @@ def screen(row, vec, prior):
         row["status"] = "LOCAL_PASS"
 
 
-def check_reviews(client, actor, spec, rows):
+def check_reviews(client, actor, spec, rows, *, request=ask):
     for role, before, after in zip(
         ROLES, ("LOCAL_PASS", "CODE_PASS"), ("CODE_PASS", "REVIEWED"), strict=True
     ):
@@ -237,7 +237,7 @@ def check_reviews(client, actor, spec, rows):
         if not pending:
             break
         prompt = review_prompt(spec, role, pending)
-        raw, sha = ask(client, actor, role, spec, prompt)
+        raw, sha = request(client, actor, role, spec, prompt)
         bindings = [
             {k: r[k] for k in ("candidate_id", "source_hash", "task_hash", "definition_hash")}
             for r in pending
