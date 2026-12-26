@@ -10,6 +10,7 @@ from coalpha.parallel_checks import PanelSandbox
 from coalpha.state import Blocked, digest, file_hash, freeze, read
 from studies.intraday_pro.dedup import MonotonicGate
 
+from .envelope import recover
 from .panel import END, FIELDS, KEYS, LABELS, ROOT, START, VISIBLE, WORK
 from .provider import FLASH, LIMIT, MODELS, PRO, ReplaySearch, audit, live, used
 from .rules import ALLOWED, RULE, LocalGate, check_formula
@@ -267,10 +268,11 @@ def generate(offline=False):
                 if offline:
                     continue
                 slots = PLAN["slots_per_agent"]
-                if not all(
+                unfinished = not all(
                     (search.trials / (digest(label + [i]) + ".json")).exists()
                     for i in range(slots)
-                ) or any(r["status"] == "REPAIR_PARENT" for r in search.all_trials()):
+                ) or any(r["status"] == "REPAIR_PARENT" for r in search.all_trials())
+                if unfinished and not recover(search, label, slots):
                     search.generate(label, agent, slots)
                 print(channel, agent, used(), flush=True)
             if not offline:

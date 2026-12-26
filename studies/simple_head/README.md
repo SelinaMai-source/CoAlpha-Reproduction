@@ -2,6 +2,28 @@
 
 This study asks whether a formula using just two or three observations can order the five strongest forecasts within a day. The [registered contract](evidence/protocol.json) fixes the feature vocabulary, training objective, provider ceiling and selection criteria before generation. The separate historical reassessment is the only imported comparator.
 
+## Findings
+
+**No new signal qualified.** One of eight proposals cleared both model reviews and failed its declared positive direction on both samples. The pre-existing comparator remains available as a historical reassessment. The [outcome record](evidence/outcome.json) links the formula, review status, correlations, sample sizes and export digest.
+
+| Channel | Initial slots | Equivalent ranks | Identical syntax tree | Over field limit | Reviewed and scored | New admissions |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Prior sessions | 4 | 2 | 1 | 1 | 0 | 0 |
+| Directional minutes | 4 | 3 | 0 | 0 | 1 | 0 |
+
+The verified proposal `fc75bc3a` measures turnover imbalance. Let *U* and *D* denote the amounts traded in rising and falling minutes. The score is **(U − D) / (U + D)**. Both amounts equal zero on some days, leaving the ratio undefined. Those observations remain missing. Minute price direction provides no direct identification of buyer type.
+
+| Split | Coverage | Directed RankIC | Top-five pairs | Pair accuracy | NDCG@2 | Mean net return of first two |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Training | 96.66% | −0.065751 | 9,709 | 46.22% | 0.377414 | −2.1343% |
+| Validation | 97.38% | −0.058880 | 4,819 | 46.98% | 0.385079 | −1.8399% |
+
+The model expected stronger upward turnover to predict higher returns. In the observed population the association runs in the opposite direction. Both pair accuracy and directed RankIC fail the registered thresholds. The sign stayed fixed. With one reviewed signal its empirical percentile is mechanically 1, and the independent direction gate still excludes it. No parent qualified for mutation. The sandbox replay covers 69,434 events with 66,702 finite values. The independent 45,995-row training prefix matched exactly.
+
+The pre-review gate found that the rising-minute share of volume tracked this amount imbalance almost perfectly, with mean absolute daily Spearman 0.998481 across 971 dates. Two versions of the historical premium spread reversed a previously tested ranking exactly. The screen also remembers locally valid formulas that later failed review. This limits redundant reviews but can exclude a better explanation of an existing ranking. The scored proposal's overlap with the historical comparator was only 0.185187. Low correlation did not ensure useful prediction.
+
+Four initial Pro requests returned eight proposals. Twelve code repairs, four code-quality reviews and one economic review brought the total to **21 verified Pro responses**. Flash had zero requests. One batch contained excess escaping around JSON metadata. The original parse failure remains in the record. The existing decoder restored its two original slots after checking that each function and mechanism appeared literally in the provider reply. Both original signs were positive. No replacement generation was requested. A subsequent model repair and an unchanged duplicate from this batch both stopped at the correlation gate.
+
 ## Event sample
 
 An observation requires an equity to close at its upper price limit after an unpaused exchange session that did not close at that limit. From the next opening price to the following close, the target subtracts five basis points on each side. Its entire measurement window must fall within the same split. The tradability mask and outcome dates never appear in model inputs.

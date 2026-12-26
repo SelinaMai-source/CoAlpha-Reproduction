@@ -293,3 +293,58 @@ def test_one_signed_exchange_duplicate_skips_both_reviews(tmp_path, monkeypatch)
     assert len(list(score.verified(model))) == 1
     runner.generate(["initial", "B", "fixture"], "fixture", 2)
     assert len(calls) == 3
+
+
+def test_rebind_rejected_envelope_without_changing_body_sign_or_slot(tmp_path, monkeypatch):
+    import json
+
+    from studies.simple_head import envelope
+
+    label = ["initial", "B", "fixture"]
+    task = mine.task("B")
+    checked = []
+    search = SimpleNamespace(
+        out=tmp_path / "fixture",
+        trials=tmp_path / "trials",
+        request_dir=tmp_path / "requests",
+        task_spec=task,
+        config={"run_identity": "fixed", "model": provider.PRO},
+        check=lambda *args: checked.append(args),
+    )
+    original = {"status": "INVALID_RESPONSE"}
+    failed = search.trials / (digest([*label, "parse"]) + ".json")
+    freeze(failed, original)
+    freeze(
+        search.out / "batches" / (digest(label) + ".json"),
+        {"label": label, "bound_count": 0, "requested_count": 1},
+    )
+    receipt = {
+        "step": label,
+        "task_hash": task.hash,
+        "status": "COMPLETE",
+        "response_sha256": "saved",
+    }
+    freeze(search.request_dir / (digest(["fixture", "fixed", label]) + ".json"), receipt)
+    source = spec(f"{UP}-{DOWN}").code
+    row = {
+        "slot_index": 0,
+        "code": source,
+        "expected_sign": -1,
+        "mechanism": "Demand exhaustion",
+    }
+    raw = json.dumps({"factors": [row]}).replace('"expected_sign"', r"\"expected_sign\"")
+    monkeypatch.setattr(envelope, "restored", lambda *_: ({"complete": True, "text": raw}, {}))
+    assert envelope.recover(search, label, 1)
+    assert read(failed) == original
+    assert checked[0][0] == [*label, 0]
+    result = checked[0][1]
+    assert (
+        result["code"] == source
+        and result["mechanism"] == row["mechanism"]
+        and result["expected_sign"] == -1
+    )
+    assert read(search.out / "recovered.json")["slot_ids"] == [digest([*label, 0])]
+    raw = raw.replace("-1", "0")
+    with pytest.raises(ValueError):
+        envelope.recover(search, label, 1)
+    assert len(checked) == 1

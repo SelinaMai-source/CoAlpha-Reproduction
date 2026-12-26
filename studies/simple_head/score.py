@@ -111,6 +111,16 @@ def order(records):
     return sorted(usable, key=lambda r: (-r["fitness"], r["id"]))
 
 
+def parent_path(model):
+    folder = WORK / model
+    original = folder / "parents.json"
+    if any(folder.glob("agents/*/recovered.json")):
+        if original.exists():
+            require(not read(original)["chosen"], "Cannot change selected parents")
+        return folder / "parents_after_envelope_recovery.json"
+    return original
+
+
 def evolve(model, client, frames, cohort):
     audit()
     registered, source = {c: [] for c in FIELDS}, {}
@@ -129,7 +139,7 @@ def evolve(model, client, frames, cohort):
         ranked = order([r for r in proposals if r["train"]["status"] in ("PASS", "HEAD")])
         if ranked:
             parents[channel] = ranked[0]["id"]
-    freeze(WORK / model / "parents.json", {"training": registered, "chosen": parents})
+    freeze(parent_path(model), {"training": registered, "chosen": parents})
     for c, key in parents.items():
         agent = "mutation_" + c + "_" + model.split("-")[-1]
         search = engine(model, c, agent, client, frames, cohort)
@@ -277,11 +287,7 @@ def freeze_results():
         "seal": seal,
         "factors": selected,
         "records": reports,
-        "parents": {
-            m: read(WORK / m / "parents.json")
-            for m in MODELS
-            if (WORK / m / "parents.json").exists()
-        },
+        "parents": {m: read(parent_path(m)) for m in MODELS if (parent_path(m)).exists()},
     }
     freeze(WORK / "frozen.json", saved)
     return saved
